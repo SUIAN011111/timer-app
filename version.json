@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 64,
+  "pageVersion": 65,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏兜底延长到20s并先渲染主界面，避免慢网络下白屏；动画优先、动画后后台模拟、模拟完才结束。"
+  "notes": "模拟完成后开屏期间预热渲染一帧，入场结束直接呈现成品，避免首帧卡顿。"
 }

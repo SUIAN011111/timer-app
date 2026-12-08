@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=64;
+<script>window.__splashHold=true;window.__BUILD_VER=65;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14686,7 +14686,7 @@ function initB3D(canvas){
       st.dirty = true;
       if(allDone) st.animT0 = 0;
     }
-    if(st.dirty && !window.__splashHold){
+    if(st.dirty && (!window.__splashHold || window.__blocksSimDone)){
       if(isFinite(st.dist) && isFinite(st.center.x) && isFinite(st.center.y) && isFinite(st.center.z)){
         camPlace(st);
         st.renderer.render(st.scene, st.camera);
