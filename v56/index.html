@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=57;
+<script>window.__splashHold=true;window.__BUILD_VER=58;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -511,20 +511,25 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 </head>
 <body>
 <script>
-/* 开屏兜底：动画若初始化失败（WebGL 不可用等），也必须进主界面 */
+/* 清理旧 Service Worker 与缓存（历史遗留，避免旧页面被钉死） */
 (function(){
-  window.addEventListener('error', function(e){
-    try{
-      var sp = document.getElementById('splash');
-      if(sp && getComputedStyle(sp).display !== 'none'){
-        sp.style.display = 'none';
-        sp.classList.add('out');
-        window.__splashHold = false;
-        if(window.__bootDone) window.__bootDone();
-        try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e2){}
-      }
-    }catch(e3){}
-  }, true);
+  try{
+    if('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations){
+      navigator.serviceWorker.getRegistrations().then(function(rs){
+        rs.forEach(function(r){ try{ r.unregister(); }catch(e){} });
+        try{
+          if(window.caches && caches.keys){
+            caches.keys().then(function(ks){
+              ks.forEach(function(k){ try{ caches.delete(k); }catch(e){} });
+            });
+          }
+        }catch(e){}
+      }).catch(function(){});
+    }
+  }catch(e){}
+})();
+/* 开屏超时兜底：只在极端情况下强制放行，不干扰正常动画 */
+(function(){
   setTimeout(function(){
     try{
       var sp = document.getElementById('splash');
@@ -533,11 +538,9 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         sp.classList.add('out');
         window.__splashHold = false;
         if(window.__bootDone) window.__bootDone();
-        try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e){}
-        if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = performance.now();
       }
     }catch(e){}
-  }, 3500);
+  }, 9000);
 })();
 </script>
 
@@ -16937,10 +16940,6 @@ window.__replayAnim = function(){
   /* 2D canvas 伪 3D：细分网格立方体 → 起伏圆锥山（还原第一版形态） */
   function fallback2D(ctx){
     try{ cv.style.display = 'block'; }catch(e){}
-    var dbg = document.createElement('div');
-    dbg.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:100001;font:12px/1.4 monospace;color:#7a6a66;background:rgba(255,255,255,.92);padding:6px 8px;border-radius:8px;max-width:92vw;word-break:break-all;box-shadow:0 2px 8px rgba(0,0,0,.08)';
-    dbg.textContent = 'v57 start';
-    document.body.appendChild(dbg);
     var CW = cv.clientWidth || 250, CH = cv.clientHeight || 250;
     var dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
@@ -17003,7 +17002,6 @@ window.__replayAnim = function(){
       try{
         _fr++;
         var el = performance.now() - tS;
-        dbg.textContent = 'v57 2d CW=' + CW + ' CH=' + CH + ' dpr=' + dpr + ' f=' + _fr + ' p=' + Math.round(Math.min(1, el / DUR) * 100);
         var p = Math.min(1, el / DUR);
 
         var rise = easeOut(Math.min(1, p/0.09));
@@ -17080,9 +17078,6 @@ window.__replayAnim = function(){
       }catch(err){
         alive = false;
         try{ console.error('splash2d error', err); }catch(e){}
-        try{
-          dbg.textContent = 'v57 ERR f=' + _fr + ': ' + (err && err.message ? err.message : String(err));
-        }catch(e2){}
         setTimeout(function(){ exit(); }, 2200);
       }
     }

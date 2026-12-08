@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 57,
+  "pageVersion": 58,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏加调试条：显示版本/渲染尺寸/帧数/错误信息，用于定位真机canvas异常"
+  "notes": "修复开屏空白/无动画根因：删除了body开头监听全局error的开屏兜底(Three.js的WebGL报错会误触发它，瞬间隐藏开屏)，超时兜底3500ms改为9000ms(原值比动画3550ms还短会砍尾巴)，并加入旧Service Worker与缓存清理逻辑。移除调试条。"
 }
