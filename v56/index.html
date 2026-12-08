@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=68;
+<script>window.__splashHold=true;window.__BUILD_VER=69;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14737,6 +14737,22 @@ function toggleStack3D(){
   const n = st.count;
   try{
     if(!st.stack){
+      // 掉落动画没播完就点击：先直接置为最终位置，避免把中途状态记录成"原样"（复原后定格在半空）
+      if(st.animT0){
+        const dmF = st.dummy || new THREE.Object3D();
+        for(let fi2 = 0; fi2 < n; fi2++){
+          const bf = st.blocks[fi2];
+          if(!bf) continue;
+          dmF.position.set(bf.x, bf.y, bf.z);
+          dmF.rotation.set(bf.rx || 0, bf.ry || 0, bf.rz || 0);
+          dmF.scale.setScalar(1);
+          dmF.updateMatrix();
+          st.mesh.setMatrixAt(fi2, dmF.matrix);
+        }
+        st.mesh.instanceMatrix.needsUpdate = true;
+        st.animT0 = 0;
+        st.dirty = true;
+      }
       const from = new Float32Array(n * 7), to = new Float32Array(n * 7);
       const m = new THREE.Matrix4(), pv = new THREE.Vector3(), qv = new THREE.Quaternion(), sv = new THREE.Vector3();
       for(let i = 0; i < n; i++){
@@ -17115,7 +17131,7 @@ window.__replayAnim = function(){
           group.position.y = 0;
 
           var spinT = Math.min(1, p / 0.40);
-          var ang = easeInOut(spinT) * Math.PI * 2;
+          var ang = (el / 1000) * 1.02;
 
           var morphT = Math.max(0, Math.min(1, (p - 0.35) / 0.33));
           var e = easeInOut(morphT);
@@ -17156,6 +17172,7 @@ window.__replayAnim = function(){
           if(ctx){ fallback2D(ctx); } else { exit(); }
         }
       }
+      try{ if(renderer.compile) renderer.compile(scene, cam); }catch(e){}
       requestAnimationFrame(frame);
       return true;
     }catch(err){
@@ -17235,7 +17252,7 @@ window.__replayAnim = function(){
 
         var yOff = 0;
 
-        var ang = easeInOut(Math.min(1, p/0.40)) * Math.PI * 2;
+        var ang = (el / 1000) * 1.02;
         var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));
 
         if(p >= MORPH_END){

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 68,
+  "pageVersion": 69,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "物理结果缓存：首次真实物理跑完存本地，之后开屏结束直接按缓存位置播放掉落动画（伪物理），不再跑物理，消除卡顿。"
+  "notes": "开屏方块转速与后期一致(1.02rad/s)、首帧预编译减少卡顿；修复掉落动画中途点击垒起/复原后定格在半空的bug。"
 }
