@@ -146,14 +146,15 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 .btn.danger{background:#FDEDEA;color:#C9604A;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 
 /* 添加 */
-.add{display:flex;gap:10px;margin:16px 0 8px;align-items:stretch}
-.add-in{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:var(--card);
-  border:.5px solid rgba(150,130,120,.09);border-radius:16px;padding:0 8px 0 17px;
+.add{display:flex;gap:10px;margin:18px 0 10px;align-items:stretch}
+.add-in{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--card);
+  border:.5px solid rgba(150,130,120,.09);border-radius:16px;padding:0 8px 0 18px;
   box-shadow:var(--shadow);transition:box-shadow .2s ease, border-color .2s ease}
 .add-in.focused{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow)}
-.add input{flex:1;min-width:0;border:none;background:transparent;padding:15px 0;font-size:16px;outline:none;color:var(--ink)}
-.add input::placeholder{color:#BDB5AE}
-.add .tag-pick{flex:none;height:33px;padding:0 12px;border-radius:11px;font-size:12.5px;margin:0;
+.add input{flex:1;min-width:0;border:none;background:transparent;padding:17px 0;font-size:16.5px;font-weight:500;letter-spacing:.2px;outline:none;color:var(--ink)}
+.add input::placeholder{color:#B2A9A2;font-weight:400;letter-spacing:.3px}
+.add-ico{flex:none;display:flex;align-items:center;justify-content:center;width:20px;height:20px;opacity:.85}
+.add .tag-pick{flex:none;height:34px;padding:0 13px;border-radius:11px;font-size:13px;margin:0;
   border:.5px solid rgba(150,130,120,.10);background:rgba(249,246,244,.95);color:var(--ink3);
   transition:background .18s ease,color .18s ease,border-color .18s ease}
 .add .tag-pick.on{background:rgba(224,175,168,.18);border-color:rgba(224,175,168,.42);color:#BE847D;font-weight:600}
@@ -198,7 +199,9 @@ nav div.on{color:var(--green-d)}
 main{padding-bottom:18px}
 
 /* ===== 动效优化 ===== */
-main{animation:pageIn .45s ease both}
+/* 注意：main 的入场动画只能动 opacity。若动画带 transform（fill-mode:both）会永久覆盖 JS 设置的 inline transform，导致横向弹性只有顶栏在动 */
+main{animation:mainFadeIn .45s ease both}
+@keyframes mainFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .grow-card{transition:box-shadow .35s ease, transform .35s ease}
 .grow-card:active{transform:scale(.995)}
@@ -639,7 +642,8 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
     <div class="add">
       <div class="add-in">
-        <input id="newTask" placeholder="新建任务，如：写字帖" maxlength="16"
+        <span class="add-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CBBFB7" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <input id="newTask" placeholder="记一件事…" maxlength="16"
                onkeydown="if(event.key==='Enter')addTask()">
         <button type="button" id="newTaskTagBtn" class="tag-pick">标签</button>
       </div>
