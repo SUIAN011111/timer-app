@@ -133,11 +133,11 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 
 /* 添加 */
 .add{display:flex;gap:10px;margin:16px 0 8px}
-.add input{flex:1;border:.5px solid rgba(150,130,120,.09);background:var(--card);border-radius:16px;padding:15px 17px;font-size:16px;
+.add input{flex:1;min-width:0;border:.5px solid rgba(150,130,120,.09);background:var(--card);border-radius:16px;padding:15px 17px;font-size:16px;
   box-shadow:var(--shadow);outline:none;color:var(--ink);transition:box-shadow .2s ease, border-color .2s ease}
 .add input::placeholder{color:#BDB5AE}
 .add input:focus{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow)}
-.add button{border:none;background:var(--green);color:#fff;border-radius:18px;padding:0 24px;
+.add button:not(.tag-pick){border:none;background:var(--green);color:#fff;border-radius:18px;padding:0 18px;flex:none;
   font-size:15px;font-weight:600;letter-spacing:.3px;
   box-shadow:0 2px 10px rgba(224,175,168,.28), inset 0 1px 0 rgba(255,255,255,.26)}
 .add button:active{transform:scale(.97)}
@@ -282,14 +282,21 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 /* ===== 统计页分页/总览 ===== */
 .t-tag{font-size:10.5px;color:var(--ink3);background:rgba(150,130,120,.07);border-radius:99px;padding:3px 9px;margin-left:auto;flex:none;letter-spacing:.3px}
 .t-tag.on{color:#C9908A;background:rgba(224,175,168,.16)}
-.tag-pick{border:.5px solid rgba(150,130,120,.1);background:rgba(255,255,255,.9);border-radius:14px;padding:0 14px;font-size:12.5px;color:var(--ink3);margin-right:8px;height:44px;letter-spacing:.4px;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s;flex:none}
+.tag-pop-mask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(250,247,245,.42);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:tpFade .18s ease}
+@keyframes tpFade{from{opacity:0}to{opacity:1}}
+.tag-pop{position:fixed;background:#fff;border-radius:18px;padding:7px;box-shadow:0 12px 40px rgba(120,90,80,.20),0 0 0 .5px rgba(150,130,120,.08);display:flex;flex-direction:column;gap:2px;animation:tpIn .2s cubic-bezier(.3,1.4,.6,1);min-width:126px;z-index:9501}
+@keyframes tpIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.tp-item{padding:11px 16px;border-radius:12px;font-size:14px;color:var(--ink);text-align:center;letter-spacing:.3px;cursor:pointer}
+.tp-item:active{background:rgba(150,130,120,.07)}
+.tp-item.on{background:rgba(224,175,168,.16);color:#C9908A;font-weight:600}
+.tag-pick{border:.5px solid rgba(150,130,120,.1);background:rgba(255,255,255,.9);border-radius:14px;padding:0 11px;font-size:12.5px;color:var(--ink3);height:46px;letter-spacing:.4px;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s;flex:none}
 .tag-pick.on{background:rgba(224,175,168,.16);color:#C9908A;border-color:rgba(224,175,168,.3)}
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:1;display:none}
-#page-ach{position:relative;z-index:1}
-#page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:1}
+#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:1;pointer-events:none;opacity:1;display:none}
+#page-ach{position:relative}
+#page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
 .sk-ico{font-size:30px;line-height:1;flex:none}
 .sk-mid{flex:1;min-width:0}
@@ -598,7 +605,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
     <div class="add">
       <input id="newTask" placeholder="新建任务，如：写字帖" maxlength="16"
              onkeydown="if(event.key==='Enter')addTask()">
-      <button type="button" id="newTaskTagBtn" class="tag-pick" onclick="cycleNewTag()">标签</button>
+      <button type="button" id="newTaskTagBtn" class="tag-pick">标签</button>
       <button onclick="addTask()">添加</button>
     </div>
     </section>
@@ -617,7 +624,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 
   <section id="page-ach" class="hide">
-    <canvas id="vineCanvas"></canvas>
     <div class="page-hd"><span>成就</span><span class="page-hd-sub" id="achSub">0 / 0</span></div>
     <div class="ach-bar"><div class="ach-bar-in" id="achBarIn"></div></div>
     <div id="achGrid" class="ach-grid"></div>
@@ -679,6 +685,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   </section>
 
 </main>
+<canvas id="vineCanvas"></canvas>
 
 <nav>
   <div class="on" id="nav-today" onclick="go('today')">
@@ -15199,6 +15206,54 @@ function stopTimer(){
   save(); renderAll(true);
 }
 let _newTag = '';
+var TAG_ALL = ['', '学习', '运动', '阅读', '工作', '其他'];
+function openTagPop(anchorEl, cur, onPick){
+  var old = document.getElementById('tagPopMask'); if(old) old.remove();
+  var mask = document.createElement('div');
+  mask.id = 'tagPopMask'; mask.className = 'tag-pop-mask';
+  var html = '<div class="tag-pop">';
+  for(var i = 0; i < TAG_ALL.length; i++){
+    var v = TAG_ALL[i];
+    html += '<div class="tp-item' + (v === (cur || '') ? ' on' : '') + '" data-v="' + v + '">' + (v || '无标签') + '</div>';
+  }
+  html += '</div>';
+  mask.innerHTML = html;
+  document.body.appendChild(mask);
+  var pop = mask.querySelector('.tag-pop');
+  var r = anchorEl.getBoundingClientRect();
+  var pw = pop.offsetWidth, ph = pop.offsetHeight;
+  var left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left + r.width / 2 - pw / 2));
+  var top = r.top - ph - 12;
+  if(top < 12) top = r.bottom + 12;
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  mask.addEventListener('click', function(e){
+    if(e.target === mask){ mask.remove(); return; }
+    var it = e.target.closest ? e.target.closest('.tp-item') : null;
+    if(it){ var v2 = it.getAttribute('data-v'); mask.remove(); onPick(v2); }
+  });
+}
+function openTaskTagPop(id, el){
+  var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
+  openTagPop(el, t.tag || '', function(v){
+    t.tag = v; save(); renderAll(false);
+    if(typeof toast === 'function') toast(v ? '标签：' + v : '已清除标签');
+  });
+}
+function bindNewTagBtn(){
+  var b = document.getElementById('newTaskTagBtn'); if(!b || b.__lp) return;
+  b.__lp = true;
+  var lpTimer = 0, lpFired = false;
+  b.addEventListener('touchstart', function(e){
+    lpFired = false;
+    lpTimer = setTimeout(function(){ lpFired = true; openTagPop(b, _newTag, function(v){ _newTag = v; b.textContent = v || '标签'; b.classList.toggle('on', !!v); }); }, 420);
+  }, { passive: true });
+  b.addEventListener('touchend', function(e){ clearTimeout(lpTimer); if(lpFired){ e.preventDefault(); } }, { passive: false });
+  b.addEventListener('touchmove', function(){ clearTimeout(lpTimer); }, { passive: true });
+  b.addEventListener('click', function(e){
+    if(lpFired){ e.preventDefault(); e.stopPropagation(); lpFired = false; return; }
+    cycleNewTag();
+  });
+}
 function cycleNewTag(){
   const T = ['', '学习', '运动', '阅读', '工作', '其他'];
   _newTag = T[(T.indexOf(_newTag) + 1) % T.length];
@@ -15219,21 +15274,23 @@ function setTag(id){
   if(typeof toast === 'function') toast(t.tag ? '标签：' + t.tag : '已清除标签');
 }
 function drawVine(){
-  var sec = document.getElementById('page-ach');
   var cv = document.getElementById('vineCanvas');
-  if(!sec || !cv) return;
+  if(!cv) return;
   var W = window.innerWidth, H = window.innerHeight;
   if(!W || H < 120) return;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  var ctx = cv.getContext('2d');
-  if(!ctx) return;
+  var ctx = cv.getContext('2d'); if(!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  var hours = totalMinutesAll() / 60;
-  var prog = Math.min(1, hours / 30);   // 30 小时长满
+  var meters = Math.floor(totalMinutesAll() / 10) * 10;
+  var lms = allLandmarks();
+  var unlocked = [];
+  for(var i0 = 0; i0 < lms.length; i0++){ if(meters >= lms[i0].h) unlocked.push(lms[i0]); }
+  // 藤蔓长度按「已解锁成就数」算（24 个爬满），不按米数——否则太空高度让藤蔓永远是 0
+  var prog = Math.min(1, unlocked.length / 24);
   if(prog <= 0.004) return;
 
   var sd = 987654321;
@@ -15254,41 +15311,12 @@ function drawVine(){
     ctx.lineWidth = 1.5; ctx.strokeStyle = stemCol + '0.5)'; ctx.stroke();
     leaf(x2, y2, ang);
   }
-  function vine(side){
-    var x = side < 0 ? 7 : W - 7;
-    var dir = side < 0 ? 1 : -1;
-    var segs = 48, pts = [];
-    var ang = -Math.PI / 2 + dir * 0.3;
-    var totalLen = H * 0.9 * prog, stepLen = totalLen / segs;
-    for(var i = 0; i < segs; i++){
-      ang += (rnd() - 0.5) * 0.88;
-      ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
-      x += Math.cos(ang) * stepLen; y -= Math.sin(ang) * stepLen * -1;
-      x = Math.max(4, Math.min(W - 4, x));
-      pts.push({ x:x, y:y });
-      if(i > 3 && i % 4 === 0 && rnd() > 0.3){
-        twig(x, y, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
-      }
-    }
-    ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.85)';
-    for(var k = 0; k < pts.length; k++){
-      if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
-      else {
-        var p0 = pts[k-1], p1 = pts[k];
-        ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
-      }
-    }
-    ctx.stroke();
-    for(var m = 2; m < pts.length; m += 3){ if(rnd() > 0.4) leaf(pts[m].x, pts[m].y, rnd() * Math.PI * 2); }
-  }
-  // 底部起始点
-  var baseY = H - 3;
-  function vineFrom(side){
+  function grow(side){
     var x = side < 0 ? 9 : W - 9, dir = side < 0 ? 1 : -1;
     var segs = 48, pts = [];
     var ang = -Math.PI / 2 + dir * 0.3;
     var totalLen = (H - 6) * 0.9 * prog, stepLen = totalLen / segs;
-    var yy = baseY;
+    var yy = H - 3;
     for(var i = 0; i < segs; i++){
       ang += (rnd() - 0.5) * 0.88;
       ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
@@ -15304,16 +15332,26 @@ function drawVine(){
     ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.85)';
     for(var k = 0; k < pts.length; k++){
       if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
-      else {
-        var p0 = pts[k-1], p1 = pts[k];
-        ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
-      }
+      else { var p0 = pts[k-1], p1 = pts[k]; ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2); }
     }
     ctx.stroke();
     for(var m = 2; m < pts.length; m += 3){ if(rnd() > 0.4) leaf(pts[m].x, pts[m].y, rnd() * Math.PI * 2); }
+    return pts;
   }
-  vineFrom(-1);
-  vineFrom(1);
+  var ptsL = grow(-1), ptsR = grow(1);
+
+  // 已解锁成就 → 藤蔓上的果实（左右交替，沿藤蔓均匀分布）
+  for(var u = 0; u < unlocked.length; u++){
+    var ratio = ((u + 1) / unlocked.length) * 0.94;
+    var arr = (u % 2 === 0) ? ptsL : ptsR;
+    var idx = Math.min(arr.length - 1, Math.max(0, Math.round(ratio * (arr.length - 1))));
+    var p = arr[idx];
+    var fx = p.x + (u % 2 === 0 ? 7 : -7);
+    ctx.beginPath(); ctx.arc(fx, p.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(224,150,145,.85)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, p.y, 5.4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(224,150,145,.24)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
 }
 function streakDays(){
   var set = {};
@@ -15452,7 +15490,7 @@ function renderTasks(){
       <div class="t-top">
         <div class="t-dot"></div>
         <div class="t-name" onclick="renameTask('${t.id}')">${esc(t.name)}</div>
-        <span class="t-tag${t.tag?' on':''}" onclick="setTag('${t.id}')">${t.tag ? esc(t.tag) : '+标签'}</span>
+        <span class="t-tag${t.tag?' on':''}" onclick="openTaskTagPop('${t.id}', this)">${t.tag ? esc(t.tag) : '+标签'}</span>
       </div>
       <div class="t-times">
         <div class="t-item">
@@ -15497,6 +15535,7 @@ function bindSwipeDelete(box){
     if(!wrap) return;
     cur = wrap; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
     dx = 0; axis = 0;
+    window.__scrolling = true;
     wrap.classList.add('dragging');
   }, { passive: true });
 
@@ -15511,9 +15550,9 @@ function bindSwipeDelete(box){
     if(axis !== 1) return;
     dx = mx;
     var base = cur.classList.contains('open') ? -84 : 0;
-    var tx = Math.max(-84, Math.min(0, base + dx));
+    var tx = Math.round(Math.max(-84, Math.min(0, base + dx)));
     var pn = panelOf(cur);
-    if(pn) pn.style.transform = 'translateX(' + tx + 'px)';
+    if(pn){ pn.style.transform = 'translateX(' + tx + 'px)'; pn.style.willChange = 'transform'; }
   }, { passive: true });
 
   box.addEventListener('touchend', function(){
@@ -15521,7 +15560,8 @@ function bindSwipeDelete(box){
     var wrap = cur; cur = null;
     wrap.classList.remove('dragging');
     var pn = panelOf(wrap);
-    if(pn) pn.style.transform = '';
+    if(pn){ pn.style.transform = ''; pn.style.willChange = ''; }
+    setTimeout(function(){ window.__scrolling = false; }, 120);
     var open = wrap.classList.contains('open');
     if(!open && dx < -38){ closeAll(wrap); wrap.classList.add('open'); }
     else if(open && dx > 38){ wrap.classList.remove('open'); }
@@ -15534,6 +15574,7 @@ function bindSwipeDelete(box){
   }, { passive: true });
 }
 bindSwipeDelete(document.getElementById('taskList'));
+try{ bindNewTagBtn(); }catch(e){}
 
 function tick(){
   if(!db.running) return;
