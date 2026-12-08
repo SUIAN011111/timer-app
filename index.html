@@ -1,7 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;</script>
+<script>window.__splashHold=true;
+window.__bootDone=function(){
+  try{
+    var els=document.querySelectorAll('.page-boot');
+    for(var i=0;i<els.length;i++) els[i].classList.add('page-in');
+  }catch(e){}
+  setTimeout(function(){
+    try{
+      var els=document.querySelectorAll('.page-boot');
+      for(var i=0;i<els.length;i++){ els[i].classList.remove('page-boot'); els[i].classList.remove('page-in'); }
+    }catch(e){}
+  },1500);
+};
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#FDF9F6">
@@ -137,7 +150,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 .add-in{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:var(--card);
   border:.5px solid rgba(150,130,120,.09);border-radius:16px;padding:0 8px 0 17px;
   box-shadow:var(--shadow);transition:box-shadow .2s ease, border-color .2s ease}
-.add-in:focus-within{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow)}
+.add-in.focused{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow)}
 .add input{flex:1;min-width:0;border:none;background:transparent;padding:15px 0;font-size:16px;outline:none;color:var(--ink)}
 .add input::placeholder{color:#BDB5AE}
 .add .tag-pick{flex:none;height:33px;padding:0 12px;border-radius:11px;font-size:12.5px;margin:0;
@@ -291,12 +304,19 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .t-tag.on{color:#C9908A;background:rgba(224,175,168,.16)}
 .tag-pop-mask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(250,247,245,.28);backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);animation:tpFade .18s ease}
 @keyframes tpFade{from{opacity:0}to{opacity:1}}
-.tag-bub{position:fixed;transform:translate(-50%,-50%);padding:9px 15px;border-radius:14px;z-index:9501;white-space:nowrap;
-  background:rgba(255,255,255,.74);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
-  box-shadow:0 6px 22px rgba(120,90,80,.15), 0 0 0 .5px rgba(150,130,120,.10);
-  font-size:13.5px;color:var(--ink);letter-spacing:.2px;animation:bubIn .22s cubic-bezier(.3,1.4,.6,1) backwards}
-@keyframes bubIn{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-.tag-bub.on{background:rgba(224,175,168,.34);color:#B0766F;font-weight:600;box-shadow:0 6px 22px rgba(200,150,145,.22), 0 0 0 1px rgba(224,175,168,.42)}
+.tag-bub{position:fixed;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;
+  padding:9px 14px 9px 12px;border-radius:20px;z-index:9501;white-space:nowrap;
+  background:linear-gradient(148deg, rgba(255,255,255,.95), rgba(255,251,249,.88));
+  backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);
+  border:.5px solid rgba(255,255,255,.92);
+  box-shadow:0 10px 28px rgba(150,110,100,.15), 0 2px 6px rgba(150,110,100,.07), inset 0 1px 0 rgba(255,255,255,.9);
+  font-size:13.5px;font-weight:500;color:#5A4E4B;letter-spacing:.3px;
+  animation:bubIn .34s cubic-bezier(.22,1.5,.4,1) backwards}
+.tag-bub .tb-ico{font-size:15px;line-height:1;display:block}
+.tag-bub.on{background:linear-gradient(148deg, rgba(249,228,224,.98), rgba(243,214,209,.95));color:#A8695F;font-weight:600;
+  border-color:rgba(224,175,168,.55);
+  box-shadow:0 10px 26px rgba(200,150,145,.24), 0 0 0 2px rgba(224,175,168,.28), inset 0 1px 0 rgba(255,255,255,.85)}
+@keyframes bubIn{from{opacity:0;transform:translate(-50%,-50%) scale(.48)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes tpIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
 
 .tag-pick{border:.5px solid rgba(150,130,120,.1);background:rgba(255,255,255,.9);border-radius:14px;padding:0 11px;font-size:12.5px;color:var(--ink3);height:46px;letter-spacing:.4px;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s;flex:none}
@@ -450,8 +470,11 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 #splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:6px;
   background:linear-gradient(170deg,#FDFAF8 0%,#FBF2EF 55%,#F7EAE6 100%);
-  transition:opacity .8s cubic-bezier(.4,0,.25,1)}
-#splash.out{opacity:0;pointer-events:none}
+  transition:opacity .8s cubic-bezier(.4,0,.25,1), transform .8s cubic-bezier(.4,0,.25,1)}
+#splash.out{opacity:0;pointer-events:none;transform:scale(1.035)}
+/* 开屏 → 主界面交叉淡入，避免硬切突兀 */
+.page-boot{opacity:0}
+.page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
 #splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
 .sp-txt{opacity:0;transform:translateY(8px);transition:opacity .6s ease .15s, transform .6s cubic-bezier(.2,.8,.3,1) .15s}
 #splash.on .sp-txt{opacity:1;transform:none}
@@ -473,6 +496,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         sp.style.display = 'none';
         sp.classList.add('out');
         window.__splashHold = false;
+        if(window.__bootDone) window.__bootDone();
         try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e2){}
       }
     }catch(e3){}
@@ -484,6 +508,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         sp.style.display = 'none';
         sp.classList.add('out');
         window.__splashHold = false;
+        if(window.__bootDone) window.__bootDone();
         try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e){}
         if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = performance.now();
       }
@@ -570,7 +595,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   <div style="font-size:12.5px;color:#a9a49c;margin-top:4px">稍等一下，马上开始</div>
 </div>
 
-<header>
+<header class="page-boot">
   <div class="wrap">
     <div class="hd-row">
       <div>
@@ -585,7 +610,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap page-boot">
 
   <section id="page-today">
 
@@ -595,7 +620,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
       <canvas id="blockCanvas"></canvas>
       <div class="grow-info">
         <div class="grow-title" id="stageName">空地</div>
-        <div class="grow-sub" id="stageSub">还没有方块，开始学习就会堆起来</div>
+        <div class="grow-sub" id="stageSub"></div>
         <div class="grow-next" id="nextHint">学满 <b>10</b> 分钟，堆下第一块</div>
         <div class="grow-tip">轻点方块堆 · 垒成立方体（再点复原）　长按看高度</div>
       </div>
@@ -15104,7 +15129,7 @@ function updateBlockText(n){
   var name, sub;
   if(n <= 0){
     name = '地面';
-    sub = '还没有方块，开始学习就往上垒';
+    sub = '';
   } else {
     name = _stg.name;
     sub = meters + ' 米 · 已堆 ' + n + ' 块';
@@ -15144,10 +15169,6 @@ function renderBlocks2D(n){
     ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
     ctx.beginPath(); ctx.ellipse(W / 2, H * 0.70, 52, 15, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(135,142,128,.85)';
-    ctx.font = '13px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('还没有方块', W / 2, H * 0.70 + 46);
     return;
   }
   const sc = layoutScene2D(n, W, H);
@@ -15227,26 +15248,59 @@ function openTagPop(anchorEl, cur, onPick){
 
   var r = anchorEl.getBoundingClientRect();
   var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  var n = TAG_ALL.length, R = 86;
-  // 上方空间不足则改走下半环
-  var up = (cy - R - 26) > 8;
-  for(var i = 0; i < n; i++){
+  var W = window.innerWidth, H = window.innerHeight;
+  var ICON = {'':'⭕','学习':'✏️','运动':'🏃','阅读':'📖','工作':'💼','其他':'✨'};
+  var GAP = 12;
+
+  // 先创建并测量，再布局，确保气泡互不重叠
+  var items = [];
+  for(var i = 0; i < TAG_ALL.length; i++){
     var v = TAG_ALL[i];
-    var t = n === 1 ? 0.5 : i / (n - 1);
-    var ang = up ? Math.PI * (1.08 + t * 0.84) : Math.PI * (0.08 + t * 0.84);
-    var x = cx + Math.cos(ang) * R;
-    var y = cy + Math.sin(ang) * R;
-    x = Math.max(52, Math.min(window.innerWidth - 52, x));
-    y = Math.max(30, Math.min(window.innerHeight - 60, y));
     var b = document.createElement('div');
     b.className = 'tag-bub' + (v === (cur || '') ? ' on' : '');
     b.setAttribute('data-v', v);
-    b.textContent = v || '无标签';
-    b.style.left = x + 'px';
-    b.style.top = y + 'px';
-    b.style.animationDelay = (i * 28) + 'ms';
+    b.innerHTML = '<span class="tb-ico">' + (ICON[v] || '') + '</span><span>' + (v || '无标签') + '</span>';
+    b.style.left = '-999px'; b.style.top = '-999px'; b.style.visibility = 'hidden';
     mask.appendChild(b);
+    items.push({ el: b, v: v, i: i });
   }
+  for(var k = 0; k < items.length; k++){ items[k].w = items[k].el.offsetWidth || 74; }
+
+  // 两行交错：近行 + 远行，屏幕再窄也不会叠
+  var rowA = items.slice(0, 3), rowB = items.slice(3);
+  var ROW_GAP = 58, BASE_LIFT = 54;
+  var upOK = (cy - ROW_GAP * 2 - BASE_LIFT) > 6;
+
+  // 先把两行 y 一起算好，再整体平移避让边界（分开 clamp 会把两行压到同一高度）
+  var yA = upOK ? (cy - BASE_LIFT) : (cy + BASE_LIFT);
+  var yB = upOK ? (cy - BASE_LIFT - ROW_GAP) : (cy + BASE_LIFT + ROW_GAP);
+  var _lo = 44, _hi = H - 60;
+  var _min = Math.min(yA, yB), _max = Math.max(yA, yB);
+  if(_min < _lo){ var _d1 = _lo - _min; yA += _d1; yB += _d1; }
+  if(_max > _hi){ var _d2 = _max - _hi; yA -= _d2; yB -= _d2; }
+
+  function placeRow(row, rowIdx){
+    if(!row.length) return;
+    var total = 0;
+    for(var q = 0; q < row.length; q++) total += row[q].w;
+    total += GAP * (row.length - 1);
+    // 整行向右端对齐按钮，但不超出屏幕
+    var startX = Math.min(W - 14 - total, Math.max(14, cx - total * 0.70));
+    if(rowIdx === 1) startX = Math.max(14, startX - 10);
+    var y = rowIdx === 0 ? yA : yB;
+    var x = startX;
+    for(var j = 0; j < row.length; j++){
+      var it = row[j];
+      it.el.style.left = (x + it.w / 2) + 'px';
+      it.el.style.top = y + 'px';
+      it.el.style.visibility = 'visible';
+      it.el.style.animationDelay = (it.i * 32) + 'ms';
+      x += it.w + GAP;
+    }
+  }
+  placeRow(rowA, 0);
+  placeRow(rowB, 1);
+
   mask.addEventListener('click', function(e){
     var it = e.target.closest ? e.target.closest('.tag-bub') : null;
     if(it){ var v2 = it.getAttribute('data-v'); mask.remove(); onPick(v2); return; }
@@ -16187,14 +16241,15 @@ function delSessionAt(taskId, startTs){
 /* ================= 页面切换 ================= */
 let curPage = 'today';
 function go(p){
+  var _changed = (curPage !== p);
   curPage = p;
   for(const x of ['today','ach','stats','set','detail']){
     const pg = document.getElementById('page-'+x);
     if(!pg) continue;
     const target = (x === p);
     pg.classList.toggle('hide', !target);
-    if(target){
-      // 重启入场动画：淡入 + 轻微上移
+    if(target && _changed){
+      // 只在真正切换页面时播一次入场动画，避免渲染刷新导致动画反复重启
       pg.classList.remove('page-anim');
       void pg.offsetWidth;
       pg.classList.add('page-anim');
@@ -16521,7 +16576,6 @@ function buildHeightSVG(meters, nOpt){
   s += '<rect y="' + gY + '" width="' + W + '" height="' + (H - gY) + '" fill="#c9d6bb"/>';
 
   if(meters <= 0 || n <= 0){
-    s += '<text x="160" y="108" text-anchor="middle" font-size="13" fill="#8A827B">还没有方块，开始学习吧</text>';
     return s + '</svg>';
   }
 
@@ -16657,6 +16711,69 @@ function closeHM(){
   else bind();
 })();
 
+/* 输入框焦点样式：手指离开即取消高亮（移动端 :focus-within 常残留） */
+(function(){
+  function bind(){
+    var inp = document.getElementById('newTask');
+    if(!inp) return;
+    var box = inp.closest('.add-in');
+    if(!box) return;
+    inp.addEventListener('focus', function(){ box.classList.add('focused'); });
+    inp.addEventListener('blur',  function(){ box.classList.remove('focused'); });
+    function clear(e){
+      if(box.contains(e.target)) return;
+      box.classList.remove('focused');
+      try{ inp.blur(); }catch(_){}
+    }
+    document.addEventListener('touchstart', clear, { passive: true });
+    document.addEventListener('mousedown', clear);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+
+/* 360° 弹性滑动：竖向沿用原生滚动，横向由 JS 做橡皮筋回弹 */
+(function(){
+  var bd = document.body;
+  var lock = null, sx = 0, sy = 0, active = false;
+  function reset(){
+    bd.style.transition = 'transform .58s cubic-bezier(.22,1.3,.36,1)';
+    bd.style.transform = 'translateX(0)';
+    active = false; lock = null;
+    setTimeout(function(){ try{ bd.style.transition = ''; bd.style.transform = ''; }catch(_){} }, 600);
+  }
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1){ lock = 'no'; return; }
+    var tg = e.target;
+    if(tg && tg.closest && tg.closest('.swipe-wrap, canvas, input, textarea, select, .tag-pop-mask, #hModal, #splash, .hm, #page-ach, .add')){
+      lock = 'no'; return;
+    }
+    lock = null; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if(lock === 'no' || !e.touches[0]) return;
+    var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if(lock === null){
+      if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if(Math.abs(dx) > Math.abs(dy) * 1.25){ lock = 'x'; }
+      else { lock = 'no'; return; }
+    }
+    if(lock === 'x'){
+      bd.style.transition = 'none';
+      var damp = dx * 0.34, lim = 64;
+      var cur = (damp > 0 ? 1 : -1) * Math.min(Math.abs(damp), lim);
+      bd.style.transform = 'translateX(' + cur.toFixed(1) + 'px)';
+      active = true;
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', function(){
+    if(lock === 'x' && active) reset(); else lock = null;
+  }, { passive: true });
+  document.addEventListener('touchcancel', function(){
+    if(lock === 'x' && active) reset(); else lock = null;
+  }, { passive: true });
+})();
+
 /* DEMO: 加载完成后移除遮罩 */
 setTimeout(function(){
   var m = document.getElementById('loadingMask');
@@ -16732,6 +16849,7 @@ window.__replayAnim = function(){
     try{
       sp.style.display = 'none';
       window.__splashHold = false;
+      if(window.__bootDone) window.__bootDone();
       var _nt = performance.now();
       if(window.__phys){ window.__phys.last = _nt; window.__phys.lastRelease = _nt; }
       if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _nt;
@@ -16753,6 +16871,7 @@ window.__replayAnim = function(){
   if(hasRunning){
     sp.style.display = 'none';
     window.__splashHold = false;
+    if(window.__bootDone) window.__bootDone();
     var _rt = performance.now();
     if(window.__phys){ window.__phys.last = _rt; window.__phys.lastRelease = _rt; }
     if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _rt;
@@ -16779,6 +16898,7 @@ window.__replayAnim = function(){
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
     if(window.__b3d && window.__b3d.animT0){ window.__b3d.animT0 = _t; }
     sp.classList.add('out');
+    if(window.__bootDone) window.__bootDone();
     setTimeout(function(){ sp.style.display = 'none'; }, 840);
   }
 
