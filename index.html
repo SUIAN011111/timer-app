@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=54;
+<script>window.__splashHold=true;window.__BUILD_VER=55;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -16933,13 +16933,13 @@ window.__replayAnim = function(){
   function fallback2D(ctx){
     try{ cv.style.display = 'block'; }catch(e){}
     var CW = cv.clientWidth || 250, CH = cv.clientHeight || 250;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
     try{ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }catch(e){}
 
     var cx = CW / 2, cy = CH / 2;
     var SZ = 2.2, HALF = SZ / 2, MX = 1.35;
-    var SEG = 6, N = SEG + 1;
+    var SEG = 4, N = SEG + 1;
 
     var faceDefs = [
       function(u,v){ return [ u*SZ-HALF, v*SZ-HALF,  HALF ]; },
@@ -16984,7 +16984,9 @@ window.__replayAnim = function(){
     var CAMZ = 8.0, K = 70, TILT = 0.30;
     var cosT = Math.cos(TILT), sinT = Math.sin(TILT);
     var VY = [], PX = [], PY = [], PZ = [];
-    var order = [];
+    var NQ = QUADS.length;
+    var orderIdx = new Array(NQ), orderDep = new Float32Array(NQ);
+    for(var z0 = 0; z0 < NQ; z0++) orderIdx[z0] = z0;
 
     function draw(){
       if(!alive) return;
@@ -17023,17 +17025,16 @@ window.__replayAnim = function(){
           PZ[k] = rz;
         }
 
-        order.length = 0;
-        for(var q = 0; q < QUADS.length; q++){
+        for(var q = 0; q < NQ; q++){
           var Q = QUADS[q];
-          order.push([q, (PZ[Q[0]] + PZ[Q[1]] + PZ[Q[2]] + PZ[Q[3]])*0.25]);
+          orderDep[q] = (PZ[Q[0]] + PZ[Q[1]] + PZ[Q[2]] + PZ[Q[3]])*0.25;
         }
-        order.sort(function(a, b){ return a[1] - b[1]; });
+        orderIdx.sort(function(a, b){ return orderDep[a] - orderDep[b]; });
 
         ctx.clearRect(0, 0, CW, CH);
 
-        for(var oi = 0; oi < order.length; oi++){
-          var qi = order[oi][0];
+        for(var oi = 0; oi < NQ; oi++){
+          var qi = orderIdx[oi];
           var Q2 = QUADS[qi];
           var hy = (VY[Q2[0]] + VY[Q2[1]] + VY[Q2[2]] + VY[Q2[3]])*0.25 + 1.05;
           var tt = Math.max(0, Math.min(1, hy/2.25));
