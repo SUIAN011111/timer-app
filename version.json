@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 43,
+  "pageVersion": 44,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "1. Service Worker 升级 v4：不再预缓存 index.html，文档请求强制 no-store 绕过 HTTP 缓存\n2. 注册 SW 加 updateViaCache:none，避免 sw.js 被 600 秒缓存钉住\n3. 页面加 no-cache meta\n4. nosp=1 用完后清理 URL 参数，避免下次打开跳过开屏动画\n5. 彻底消除「正在准备动画」残留闪现"
+  "notes": "1. 修复开屏白屏：splash 主循环加 try/catch，异常立刻降级 CSS 方块并退出\n2. 新增 5 秒铁兜底，无论何种情况都不会停在白屏\n3. 开屏简化：点开直接是旋转方块（去掉铅笔变形），转到加载好→整体上飞→淡出\n4. 开屏背景改为与主界面同一渐变，视觉不再像白屏\n5. 修复上一版残留的旧开屏代码（重复执行导致卡死）"
 }
