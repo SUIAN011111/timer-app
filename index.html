@@ -282,7 +282,14 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 /* ===== 统计页分页/总览 ===== */
 .t-tag{font-size:10.5px;color:var(--ink3);background:rgba(150,130,120,.07);border-radius:99px;padding:3px 9px;margin-left:auto;flex:none;letter-spacing:.3px}
 .t-tag.on{color:#C9908A;background:rgba(224,175,168,.16)}
-.tag-sel{border:.5px solid rgba(150,130,120,.1);background:#fff;border-radius:14px;padding:0 6px;font-size:12.5px;color:var(--ink2);margin-right:8px;height:44px;max-width:72px;-webkit-appearance:none;appearance:none;text-align:center}
+.tag-pick{border:.5px solid rgba(150,130,120,.1);background:rgba(255,255,255,.9);border-radius:14px;padding:0 14px;font-size:12.5px;color:var(--ink3);margin-right:8px;height:44px;letter-spacing:.4px;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s;flex:none}
+.tag-pick.on{background:rgba(224,175,168,.16);color:#C9908A;border-color:rgba(224,175,168,.3)}
+.tag-pick:active{transform:scale(.96)}
+*:focus{outline:none}
+*:focus-visible{outline:none}
+#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:1;display:none}
+#page-ach{position:relative;z-index:1}
+#page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:1}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
 .sk-ico{font-size:30px;line-height:1;flex:none}
 .sk-mid{flex:1;min-width:0}
@@ -378,6 +385,11 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .page-anim{animation:pageIn2 .3s cubic-bezier(.22,.9,.3,1)}
 /* 滚动惯性更顺滑 */
 body{-webkit-overflow-scrolling:touch}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+html.scrolling nav{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(255,253,252,.98) !important}
+html.scrolling header{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(251,250,249,.99) !important}
+html.scrolling .grow-card button{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 header{transition:box-shadow .3s ease, background .3s ease}
 header.scrolled{box-shadow:0 1px 14px rgba(150,130,120,.07);background:rgba(251,250,249,.92)}
 ::-webkit-scrollbar{width:0;height:0;display:none}
@@ -586,14 +598,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
     <div class="add">
       <input id="newTask" placeholder="新建任务，如：写字帖" maxlength="16"
              onkeydown="if(event.key==='Enter')addTask()">
-      <select id="newTaskTag" class="tag-sel">
-        <option value="">标签</option>
-        <option value="学习">学习</option>
-        <option value="运动">运动</option>
-        <option value="阅读">阅读</option>
-        <option value="工作">工作</option>
-        <option value="其他">其他</option>
-      </select>
+      <button type="button" id="newTaskTagBtn" class="tag-pick" onclick="cycleNewTag()">标签</button>
       <button onclick="addTask()">添加</button>
     </div>
     </section>
@@ -612,8 +617,8 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 
   <section id="page-ach" class="hide">
+    <canvas id="vineCanvas"></canvas>
     <div class="page-hd"><span>成就</span><span class="page-hd-sub" id="achSub">0 / 0</span></div>
-    <div id="streakCard"></div>
     <div class="ach-bar"><div class="ach-bar-in" id="achBarIn"></div></div>
     <div id="achGrid" class="ach-grid"></div>
   </section>
@@ -671,7 +676,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
       <div id="detailSum" style="color:#8A807A;font-size:13px;margin-top:5px">—</div>
     </div>
     <div id="detailList"></div>
-    <div class="tip">向左滑动某条记录，点「删除」即可移除该条，时长会从累计中扣除。</div>
   </section>
 
 </main>
@@ -14548,6 +14552,11 @@ function initB3D(canvas){
   }, { passive: false });
 
   function loop(){
+    // 不在今日页 或 正在滚动页面 → 跳过 3D 渲染，省 GPU（解决滚动卡顿）
+    if(curPage !== 'today' || window.__scrolling){
+      requestAnimationFrame(loop);
+      return;
+    }
     try{
     const now = performance.now();
     // 开屏动画期间：冻结物理，方块保持在出生点，等开屏结束再开始掉落
@@ -15158,6 +15167,7 @@ function renderBlocks(force){
 }
 
 window.addEventListener('resize', function(){
+  if(curPage === 'ach'){ drawVine(); return; }
   if(curPage !== 'today') return;
   if(B3D) resize3D(B3D);
   else renderBlocks(true);
@@ -15188,6 +15198,18 @@ function stopTimer(){
   db.running = null;
   save(); renderAll(true);
 }
+let _newTag = '';
+function cycleNewTag(){
+  const T = ['', '学习', '运动', '阅读', '工作', '其他'];
+  _newTag = T[(T.indexOf(_newTag) + 1) % T.length];
+  const b = document.getElementById('newTaskTagBtn');
+  if(b){ b.textContent = _newTag || '标签'; b.classList.toggle('on', !!_newTag); }
+}
+function resetNewTag(){
+  _newTag = '';
+  const b = document.getElementById('newTaskTagBtn');
+  if(b){ b.textContent = '标签'; b.classList.remove('on'); }
+}
 const TAGS = ['', '学习', '运动', '阅读', '工作', '其他'];
 function setTag(id){
   const t = db.tasks.find(x => x.id === id); if(!t) return;
@@ -15195,6 +15217,103 @@ function setTag(id){
   t.tag = TAGS[(i + 1) % TAGS.length];
   save(); renderAll(false);
   if(typeof toast === 'function') toast(t.tag ? '标签：' + t.tag : '已清除标签');
+}
+function drawVine(){
+  var sec = document.getElementById('page-ach');
+  var cv = document.getElementById('vineCanvas');
+  if(!sec || !cv) return;
+  var W = window.innerWidth, H = window.innerHeight;
+  if(!W || H < 120) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  var ctx = cv.getContext('2d');
+  if(!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  var hours = totalMinutesAll() / 60;
+  var prog = Math.min(1, hours / 30);   // 30 小时长满
+  if(prog <= 0.004) return;
+
+  var sd = 987654321;
+  function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
+  var stemCol = 'rgba(138,176,150,', leafCol = 'rgba(150,192,166,';
+
+  function leaf(x, y, ang){
+    var sz = 5 + rnd() * 5;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.ellipse(sz * 0.95, 0, sz, sz * 0.46, 0, 0, Math.PI * 2);
+    ctx.fillStyle = leafCol + (0.4 + rnd() * 0.3) + ')';
+    ctx.fill(); ctx.restore();
+  }
+  function twig(x, y, ang, len){
+    var x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    var cx = x + Math.cos(ang + 0.5) * len * 0.5, cy = y + Math.sin(ang + 0.5) * len * 0.5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = stemCol + '0.5)'; ctx.stroke();
+    leaf(x2, y2, ang);
+  }
+  function vine(side){
+    var x = side < 0 ? 7 : W - 7;
+    var dir = side < 0 ? 1 : -1;
+    var segs = 48, pts = [];
+    var ang = -Math.PI / 2 + dir * 0.3;
+    var totalLen = H * 0.9 * prog, stepLen = totalLen / segs;
+    for(var i = 0; i < segs; i++){
+      ang += (rnd() - 0.5) * 0.62;
+      ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
+      x += Math.cos(ang) * stepLen; y -= Math.sin(ang) * stepLen * -1;
+      x = Math.max(4, Math.min(W - 4, x));
+      pts.push({ x:x, y:y });
+      if(i > 3 && i % 4 === 0 && rnd() > 0.3){
+        twig(x, y, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
+      }
+    }
+    ctx.beginPath(); ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.7)';
+    for(var k = 0; k < pts.length; k++){
+      if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
+      else {
+        var p0 = pts[k-1], p1 = pts[k];
+        ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+      }
+    }
+    ctx.stroke();
+    for(var m = 2; m < pts.length; m += 3){ if(rnd() > 0.4) leaf(pts[m].x, pts[m].y, rnd() * Math.PI * 2); }
+  }
+  // 底部起始点
+  var baseY = H - 3;
+  function vineFrom(side){
+    var x = side < 0 ? 7 : W - 7, dir = side < 0 ? 1 : -1;
+    var segs = 48, pts = [];
+    var ang = -Math.PI / 2 + dir * 0.3;
+    var totalLen = (H - 6) * 0.9 * prog, stepLen = totalLen / segs;
+    var yy = baseY;
+    for(var i = 0; i < segs; i++){
+      ang += (rnd() - 0.5) * 0.62;
+      ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
+      x += Math.cos(ang) * stepLen;
+      yy += Math.sin(ang) * stepLen;
+      x = Math.max(4, Math.min(W - 4, x));
+      yy = Math.max(4, yy);
+      pts.push({ x:x, y:yy });
+      if(i > 3 && i % 4 === 0 && rnd() > 0.3){
+        twig(x, yy, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
+      }
+    }
+    ctx.beginPath(); ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.7)';
+    for(var k = 0; k < pts.length; k++){
+      if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
+      else {
+        var p0 = pts[k-1], p1 = pts[k];
+        ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+      }
+    }
+    ctx.stroke();
+    for(var m = 2; m < pts.length; m += 3){ if(rnd() > 0.4) leaf(pts[m].x, pts[m].y, rnd() * Math.PI * 2); }
+  }
+  vineFrom(-1);
+  vineFrom(1);
 }
 function streakDays(){
   var set = {};
@@ -15244,10 +15363,9 @@ function addTask(){
   const el = document.getElementById('newTask');
   const name = (el.value || '').trim();
   if(!name){ el.focus(); return; }
-  const tgEl = document.getElementById('newTaskTag');
-  db.tasks.push({ id:uid(), name: name.slice(0,16), tag: tgEl ? tgEl.value : '' });
+  db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
   el.value = '';
-  if(tgEl) tgEl.value = '';
+  resetNewTag();
   save(); renderAll(false);
 }
 function renameTask(id){
@@ -15594,7 +15712,7 @@ function achIconSVG(item, unlocked){
 }
 
 function renderAch(){
-  renderStreak();
+  requestAnimationFrame(function(){ requestAnimationFrame(drawVine); });
   const all = allLandmarks();
   const meters = Math.floor(totalMinutesAll() / 10) * 10;
   const grid = document.getElementById('achGrid');
@@ -16012,6 +16130,8 @@ function go(p){
     const nv = document.getElementById('nav-'+x);
     if(nv) nv.classList.toggle('on', x === p || (p === 'detail' && x === 'stats'));
   }
+  var _vc = document.getElementById('vineCanvas');
+  if(_vc) _vc.style.display = (p === 'ach') ? 'block' : 'none';
   if(p === 'ach') renderAch();
   if(p === 'stats') renderStats();
   if(p === 'set') renderSet();
@@ -16855,6 +16975,16 @@ function forceReload(){
   };
   window.addEventListener('scroll', onScroll, {passive:true});
   onScroll();
+  var _scT = 0;
+  window.addEventListener('scroll', function(){
+    document.documentElement.classList.add('scrolling');
+    window.__scrolling = true;
+    clearTimeout(_scT);
+    _scT = setTimeout(function(){
+      document.documentElement.classList.remove('scrolling');
+      window.__scrolling = false;
+    }, 160);
+  }, {passive:true});
 })();
 </script>
 </body>
