@@ -16161,15 +16161,7 @@ window.__replayAnim = function(){
       try{ var _o = JSON.parse(_v); if(_o && _o.running){ hasRunning = true; break; } }catch(e){}
     }
   }catch(e){}
-  // 今天已经播过一次 -> 也不再播
-  var playedToday = false;
-  try{
-    var _d = new Date();
-    var _today = _d.getFullYear() + '-' + (_d.getMonth()+1) + '-' + _d.getDate();
-    if(localStorage.getItem('splash_day') === _today) playedToday = true;
-  }catch(e){}
-
-  if(hasRunning || playedToday){
+  if(hasRunning){
     sp.style.display = 'none';
     window.__splashHold = false;
     var _rt = performance.now();
@@ -16192,10 +16184,6 @@ window.__replayAnim = function(){
   function finish(){
     if(finished) return;
     finished = true;
-    try{
-      var _d2 = new Date();
-      localStorage.setItem('splash_day', _d2.getFullYear() + '-' + (_d2.getMonth()+1) + '-' + _d2.getDate());
-    }catch(e){}
     // 放开物理：从这里开始方块才真正开始掉落
     window.__splashHold = false;
     var _t = performance.now();
