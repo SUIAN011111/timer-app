@@ -269,15 +269,6 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
   transition:transform .18s cubic-bezier(.34,1.2,.64,1), background .22s ease, box-shadow .22s ease, filter .18s ease, color .18s ease;
 }
 /* 卡片按下：轻微收缩 + 粉色光圈（“亮起来”） */
-.card:active{
-  transform:scale(.985);
-  box-shadow:0 0 0 3px rgba(242,162,151,.16), 0 8px 22px rgba(180,140,120,.10);
-  background:#FFFCFB;
-}
-.day:active,.dt-row:active{
-  transform:scale(.99);
-  box-shadow:0 0 0 3px rgba(242,162,151,.12), var(--shadow);
-}
 /* 列表行按下：淡粉底 */
 .set-item:active{background:#FDF5F2}
 /* 按钮按下：收缩 + 提亮 */
@@ -354,23 +345,30 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 <div id="cloudDot" title="云同步"></div>
 <style>#loadingMask{animation:lmFade .45s ease 1.5s forwards;}@keyframes lmFade{to{opacity:0;visibility:hidden;}}
-/* ===== APP 按压效果：整块按下去（覆盖前面所有 :active） ===== */
+/* ===== 按压效果：整块白色卡片一起轻压（无内凹、柔和） ===== */
 .btn,.r-btn,.add button,.hd-gear,.nav-item,.set-item,.acc-row,.day,.dt-row,.card,.grow-card,.ach{
   -webkit-tap-highlight-color: transparent;
-  transition: transform .1s ease, box-shadow .1s ease, background .15s ease;
+  transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .2s ease, background .2s ease, filter .2s ease;
 }
-.btn:active,.r-btn:active,.add button:active,.nav-item:active,.set-item:active,
-.acc-row:active,.day:active,.dt-row:active,.card:active,.grow-card:active,.ach:active{
-  transform: translateY(2px) scale(.982) !important;
-  box-shadow: inset 0 3px 7px rgba(0,0,0,.14), inset 0 1px 2px rgba(0,0,0,.10) !important;
+/* 整块卡片按下：轻微下沉，阴影收紧（像贴到桌面上） */
+.card:active,.day:active,.dt-row:active,.grow-card:active,.acc>summary:active,.set-item:active{
+  transform: translateY(1px) scale(.996) !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.05) !important;
   filter: none !important;
-  background-color: rgba(0,0,0,.035) !important;
 }
-.btn.primary:active{
-  background: var(--green-d) !important;
-  box-shadow: inset 0 3px 8px rgba(0,0,0,.28) !important;
+/* 卡片内的按钮：跟随整块一起动，自身不再变形 */
+.card .btn:active,.card .btn.primary:active,.card .btn.danger:active{
+  transform: none !important;
+  filter: none !important;
 }
-.hd-gear:active{ transform: translateY(-50%) translateY(2px) scale(.94) !important; }
+.card .btn.primary:active{ background: var(--green-d) !important; }
+/* 独立小按钮（不依附大卡片的） */
+.add button:active,.r-btn:active,.set-item button:active,.ach:active{
+  transform: scale(.965) !important;
+  filter: none !important;
+}
+.hd-gear:active{ transform: translateY(-50%) scale(.94) !important; }
+.nav-item:active{ transform: scale(.94) !important; }
 </style>
 <div id="loadingMask" style="position:fixed;left:0;top:0;right:0;bottom:0;background:#FCFAF6;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;font:15px/1.9 -apple-system,system-ui,sans-serif;color:#7d7a74;text-align:center;pointer-events:none">
   <div style="font-size:16px;color:#5f5c57">正在准备动画…</div>
