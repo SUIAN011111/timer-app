@@ -379,6 +379,35 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 </style>
 </head>
 <body>
+<script>
+/* 开屏兜底：动画若初始化失败（WebGL 不可用等），也必须进主界面 */
+(function(){
+  window.addEventListener('error', function(e){
+    try{
+      var sp = document.getElementById('splash');
+      if(sp && getComputedStyle(sp).display !== 'none'){
+        sp.style.display = 'none';
+        sp.classList.add('out');
+        window.__splashHold = false;
+        try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e2){}
+      }
+    }catch(e3){}
+  }, true);
+  setTimeout(function(){
+    try{
+      var sp = document.getElementById('splash');
+      if(sp && getComputedStyle(sp).display !== 'none'){
+        sp.style.display = 'none';
+        sp.classList.add('out');
+        window.__splashHold = false;
+        try{ if(window.__phys){ var t=performance.now(); window.__phys.last=t; window.__phys.lastRelease=t; } }catch(e){}
+        if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = performance.now();
+      }
+    }catch(e){}
+  }, 4200);
+})();
+</script>
+
 <div id="splash">
   <canvas id="splashCv"></canvas>
   <div class="sp-txt">
