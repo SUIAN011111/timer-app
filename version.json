@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 66,
+  "pageVersion": 67,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏预渲染方块改为持续自转，WebGL首帧角度/位置接续，消除静止→动态的突兀切换。"
+  "notes": "删除静态预渲染方块，3D方块首帧直接出现；three.min.js 加 preload 提前下载。"
 }

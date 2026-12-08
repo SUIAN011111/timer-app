@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=66;
+<script>window.__splashHold=true;window.__BUILD_VER=67;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -506,7 +506,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
 .sp-cv-wrap{position:relative;width:min(64vw,270px);height:min(64vw,270px)}
 #splashCv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#spPre{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .18s ease}
+
 .sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
 .sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
@@ -514,12 +514,12 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   box-shadow:0 10px 26px rgba(124,191,151,.35);animation:spSpin 1.5s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes spSpin{0%{transform:rotateY(0) scale(.9)}50%{transform:rotateY(180deg) scale(1)}100%{transform:rotateY(360deg) scale(.9)}}
 </style>
+<link rel="preload" as="script" href="three.min.js">
 </head>
 <body>
 <div id="splash">
   <div class="sp-cv-wrap">
     <canvas id="splashCv"></canvas>
-    <canvas id="spPre"></canvas>
   </div>
   <div class="sp-fallback" id="spCss"></div>
   <div class="sp-txt">
@@ -527,73 +527,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
     <div class="sp-sub">每 10 分钟，长高一块</div>
   </div>
 </div>
-<script>
-/* 开屏预渲染方块：不等 three.js，解析到就画；持续自转，避免静止→动态的突兀切换 */
-(function(){
-  var V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
-  var FACES=[
-    {i:[4,5,6,7], n:[0,0,1],  c:'#F4C9C2'},
-    {i:[5,1,2,6], n:[1,0,0],  c:'#E7A29A'},
-    {i:[7,6,2,3], n:[0,1,0],  c:'#FBE4DF'},
-    {i:[0,1,5,4], n:[0,-1,0], c:'#D99089'},
-    {i:[1,0,3,2], n:[0,0,-1], c:'#DE9C94'},
-    {i:[0,4,7,3], n:[-1,0,0], c:'#DCA39B'}
-  ];
-  var cv=null, g=null, raf=0, ang=0, last=0, stopped=false;
-  window.__preAng=0;
-  window.__preStop=function(){ stopped=true; if(raf) cancelAnimationFrame(raf); raf=0; };
-  function frame(ts){
-    if(stopped) return;
-    if(!cv){ cv=document.getElementById('spPre'); if(!cv){ raf=requestAnimationFrame(frame); return; } }
-    var w=cv.clientWidth||Math.min(window.innerWidth*0.64,270);
-    var h=cv.clientHeight||w;
-    var dpr=Math.min(2,window.devicePixelRatio||1);
-    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
-      cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
-      g=cv.getContext('2d');
-      if(g) g.setTransform(dpr,0,0,dpr,0,0);
-    }
-    if(!g){ g=cv.getContext('2d'); if(!g){ raf=requestAnimationFrame(frame); return; } g.setTransform(dpr,0,0,dpr,0,0); }
-    var now=ts||performance.now();
-    if(!last) last=now;
-    var dt=Math.min(50, now-last); last=now;
-    ang+=dt*0.0040; window.__preAng=ang;
-    g.clearRect(0,0,w,h);
-    var sc=Math.min(w,h)*0.26, cx=w/2, cy=h/2;
-    var ca=Math.cos(ang), sa=Math.sin(ang);
-    var ct=Math.cos(0.34), st=Math.sin(0.34);
-    var pts=[];
-    for(var i=0;i<8;i++){
-      var x=V[i][0], y=V[i][1], z=V[i][2];
-      var x1=x*ca-z*sa, z1=x*sa+z*ca;
-      var y1=y*ct-z1*st, z2=y*st+z1*ct;
-      var k=4.2/(4.2+z2);
-      pts.push([cx+x1*sc*k, cy+y1*sc*k, z2]);
-    }
-    var vis=[];
-    for(var fi=0;fi<FACES.length;fi++){
-      var F=FACES[fi], n=F.n;
-      var nx1=n[0]*ca-n[2]*sa, nz1=n[0]*sa+n[2]*ca;
-      var nz2=n[1]*st+nz1*ct;
-      if(nz2<=0.02) continue;
-      var zz=0;
-      for(var q=0;q<4;q++) zz+=pts[F.i[q]][2];
-      vis.push({f:F, z:zz/4});
-    }
-    vis.sort(function(a,b){ return a.z-b.z; });
-    for(var vi=0;vi<vis.length;vi++){
-      var FF=vis[vi].f, idx=FF.i;
-      g.beginPath();
-      g.moveTo(pts[idx[0]][0],pts[idx[0]][1]);
-      for(var j=1;j<4;j++) g.lineTo(pts[idx[j]][0],pts[idx[j]][1]);
-      g.closePath();
-      g.fillStyle=FF.c; g.fill();
-    }
-    raf=requestAnimationFrame(frame);
-  }
-  raf=requestAnimationFrame(frame);
-})();
-</script>
 
 <script>
 /* 清理旧 Service Worker 与缓存（历史遗留，避免旧页面被钉死） */
@@ -16967,17 +16900,6 @@ window.__replayAnim = function(){
   if(!sp || !cv) return;
   var exiting = false;
 
-  /* 预渲染方块由 body 顶部的自转脚本负责；这里只负责交接时停止并淡出 */
-  var preCv = document.getElementById('spPre');
-  var preHidden = false;
-  function hidePre(){
-    if(preHidden || !preCv) return;
-    preHidden = true;
-    try{ if(window.__preStop) window.__preStop(); }catch(e){}
-    preCv.style.opacity = '0';
-    setTimeout(function(){ try{ preCv.style.display = 'none'; }catch(e){} }, 220);
-  }
-
   function bootDone(){ try{ if(window.__bootDone) window.__bootDone(); }catch(e){} }
 
 
@@ -16993,7 +16915,6 @@ window.__replayAnim = function(){
   function exit(){
     if(exiting) return;
     exiting = true;
-    hidePre();
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
@@ -17142,7 +17063,6 @@ window.__replayAnim = function(){
 
       var t0 = performance.now(), DUR = 2950;
       var spinning = false, spinBase = 0;
-      var baseAng = window.__preAng || 0;
       function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
       function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
 
@@ -17155,7 +17075,7 @@ window.__replayAnim = function(){
           group.position.y = 0;
 
           var spinT = Math.min(1, p / 0.40);
-          var ang = baseAng + easeInOut(spinT) * Math.PI * 2;
+          var ang = easeInOut(spinT) * Math.PI * 2;
 
           var morphT = Math.max(0, Math.min(1, (p - 0.35) / 0.33));
           var e = easeInOut(morphT);
@@ -17184,7 +17104,6 @@ window.__replayAnim = function(){
           group.scale.setScalar(sc);
 
           renderer.render(scene, cam);
-          hidePre();
 
           if(el > DUR + 600 && isReady()){ exit(); return; }
           if(el > 14000){ exit(); return; }
@@ -17255,7 +17174,6 @@ window.__replayAnim = function(){
     var DUR = 2950, MORPH_END = 0.68;
     var tS = performance.now();
     var spinBase = 0, spinning = false, alive = true;
-    var baseAng2 = window.__preAng || 0;
     function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
     function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
 
@@ -17277,7 +17195,7 @@ window.__replayAnim = function(){
 
         var yOff = 0;
 
-        var ang = baseAng2 + easeInOut(Math.min(1, p/0.40)) * Math.PI * 2;
+        var ang = easeInOut(Math.min(1, p/0.40)) * Math.PI * 2;
         var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));
 
         if(p >= MORPH_END){
@@ -17342,7 +17260,6 @@ window.__replayAnim = function(){
           ctx.fill();
         }
 
-        hidePre();
         if(el > DUR + 600 && isReady()){ alive = false; exit(); return; }
         if(el > 14000){ alive = false; exit(); return; }
         requestAnimationFrame(draw);
