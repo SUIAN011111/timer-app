@@ -348,13 +348,13 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* ===== 按压效果：整块白色卡片一起轻压（无内凹、柔和） ===== */
 .btn,.r-btn,.add button,.hd-gear,.nav-item,.set-item,.acc-row,.day,.dt-row,.card,.grow-card,.ach{
   -webkit-tap-highlight-color: transparent;
-  transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .2s ease, background .2s ease, filter .2s ease;
+  transition: transform .2s cubic-bezier(.33,0,.2,1), box-shadow .22s ease, background .22s ease, filter .2s ease;
 }
 /* 整块卡片按下：轻微下沉，阴影收紧（像贴到桌面上） */
 .card:active,.day:active,.dt-row:active,.grow-card:active,.acc>summary:active,.set-item:active{
-  transform: translateY(1px) scale(.996) !important;
-  box-shadow: 0 1px 4px rgba(0,0,0,.05) !important;
-  filter: none !important;
+  transform: translateY(2.5px) scale(.994) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.07) !important;
+  filter: brightness(.982) !important;
 }
 /* 卡片内的按钮：跟随整块一起动，自身不再变形 */
 .card .btn:active,.card .btn.primary:active,.card .btn.danger:active{
@@ -456,6 +456,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
       <div class="set-item"><span>立即导出备份</span><button onclick="exportData()">导出</button></div>
       <div class="set-item"><span>复制数据到剪贴板</span><button onclick="copyData()">复制</button></div>
       <div class="set-item"><span>数据条数</span><span id="dbCount" style="color:#A9A39B;font-size:13px">—</span></div>
+      <div class="set-item"><span>刷新页面（拉取最新版）</span><button onclick="forceReload()">刷新</button></div>
     </div>
     <div class="set-card" style="padding:14px 16px">
       <div style="font-size:14px;font-weight:650;margin-bottom:8px">云同步（跨设备）</div>
@@ -16393,6 +16394,30 @@ window.__pwaInstall = function(){
   try{ e.prompt(); }catch(_){}
   return e.userChoice.then(function(r){ return r && r.outcome || 'done'; }).catch(function(){ return 'err'; });
 };
+</script>
+
+<script>
+function forceReload(){
+  try{ localStorage.setItem('pageVer','0'); }catch(e){}
+  try{ location.replace(location.pathname + '?t=' + Date.now()); }
+  catch(e){ location.reload(); }
+}
+(function(){
+  setTimeout(function(){
+    try{
+      fetch('version.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var v = d.pageVersion || 0;
+          var cur = localStorage.getItem('pageVer') || 0;
+          if (v && String(v) !== String(cur)) {
+            localStorage.setItem('pageVer', String(v));
+            location.replace(location.pathname + '?t=' + Date.now());
+          }
+        }).catch(function(){});
+    }catch(e){}
+  }, 2500);
+})();
 </script>
 </body>
 </html>
