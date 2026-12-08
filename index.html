@@ -16150,6 +16150,37 @@ window.__replayAnim = function(){
   if(!sp || !cv) return;
   var finished = false;
 
+  // 后台有正在计时的任务 -> 不播开屏，直接进主界面
+  var hasRunning = false;
+  try{
+    for(var _i = 0; _i < localStorage.length; _i++){
+      var _k = localStorage.key(_i);
+      if(!_k || _k.indexOf('timer_') === 0) continue;
+      var _v = localStorage.getItem(_k);
+      if(!_v || _v.indexOf('"running"') < 0) continue;
+      try{ var _o = JSON.parse(_v); if(_o && _o.running){ hasRunning = true; break; } }catch(e){}
+    }
+  }catch(e){}
+  if(hasRunning){
+    sp.style.display = 'none';
+    window.__splashHold = false;
+    var _rt = performance.now();
+    if(window.__phys){ window.__phys.last = _rt; window.__phys.lastRelease = _rt; }
+    if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _rt;
+    setTimeout(function(){
+      var t2 = performance.now();
+      if(window.__phys){ window.__phys.last = t2; window.__phys.lastRelease = t2; }
+      if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = t2;
+    }, 400);
+    return;
+  }
+
+  // 点击屏幕 -> 快速平滑收尾
+  var skipReq = false, skipping = false, skipT0 = 0, skipFrom = 0;
+  function onSkip(){ if(!skipping && !finished) skipReq = true; }
+  sp.addEventListener('touchstart', onSkip, {passive:true});
+  sp.addEventListener('mousedown', onSkip);
+
   function finish(){
     if(finished) return;
     finished = true;
@@ -16169,6 +16200,8 @@ window.__replayAnim = function(){
     d.className = 'sp-fallback';
     sp.insertBefore(d, sp.firstChild);
     sp.classList.add('on');
+    sp.addEventListener('touchstart', finish, {passive:true});
+    sp.addEventListener('mousedown', finish);
     setTimeout(finish, 1500);
   }
 
@@ -16252,6 +16285,13 @@ window.__replayAnim = function(){
     function frame(){
       var el = performance.now() - t0;
       var p = Math.min(1, el / DUR);
+
+      // 点击跳过：用 320ms 平滑推进到结束，不硬切
+      if(skipReq && !skipping){ skipping = true; skipT0 = performance.now(); skipFrom = p; skipReq = false; }
+      if(skipping){
+        var _kk = Math.min(1, (performance.now() - skipT0) / 320);
+        p = skipFrom + (1 - skipFrom) * (1 - Math.pow(1 - _kk, 2));
+      }
 
       // 阶段 1（0-9%）：从下方升起
       var rise = easeOut(Math.min(1, p / 0.09));
