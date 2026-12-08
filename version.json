@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "更新内容：\n1. 修复闪退问题（全流程容错，任何一步出错都不会崩）\n2. 若启动异常会直接显示错误信息，方便定位\n3. 主题与系统兼容性优化"
+  "notes": "更新内容：\n1. 启动时自动绕过页面缓存，改完立即生效\n2. 保留 v1.4 的闪退修复与整块按压效果"
 }
