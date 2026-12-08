@@ -404,7 +404,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = performance.now();
       }
     }catch(e){}
-  }, 4200);
+  }, 3500);
 })();
 </script>
 
@@ -16352,7 +16352,21 @@ window.__replayAnim = function(){
     setTimeout(finish, 1500);
   }
 
-  if(!window.THREE){ fallback(); return; }
+  // 先做 WebGL 能力预检测：不可用直接走 CSS 兜底，绝不碰 WebGLRenderer（避免主线程被卡死）
+  function hasWebGL(){
+    try{
+      if(!window.WebGLRenderingContext) return false;
+      var tc = document.createElement('canvas');
+      var g = tc.getContext('webgl') || tc.getContext('experimental-webgl');
+      if(!g) return false;
+      try{
+        var lose = g.getExtension('WEBGL_lose_context');
+        if(lose) lose.loseContext();
+      }catch(e2){}
+      return true;
+    }catch(e){ return false; }
+  }
+  if(!window.THREE || !hasWebGL()){ fallback(); return; }
 
   var renderer;
   try{
