@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=63;
+<script>window.__splashHold=true;window.__BUILD_VER=64;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -578,10 +578,11 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         sp.style.display = 'none';
         sp.classList.add('out');
         window.__splashHold = false;
+        try{ if(window.__flushAfterSplash) window.__flushAfterSplash(); }catch(e){}
         if(window.__bootDone) window.__bootDone();
       }
     }catch(e){}
-  }, 9000);
+  }, 20000);
 })();
 </script>
 
