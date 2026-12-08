@@ -16454,18 +16454,20 @@ function forceReload(){
 (function(){
   setTimeout(function(){
     try{
+      if(sessionStorage.getItem('pgR')) return;
       fetch('version.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.json(); })
         .then(function(d){
           var v = d.pageVersion || 0;
-          var cur = localStorage.getItem('pageVer') || 0;
-          if (v && String(v) !== String(cur)) {
-            localStorage.setItem('pageVer', String(v));
-            location.replace(location.pathname + '?t=' + Date.now() + '&nosp=1');
+          var m = (location.search || '').match(/pv=(\d+)/);
+          var cur = m ? parseInt(m[1], 10) : 0;
+          if (v && v > cur) {
+            sessionStorage.setItem('pgR', '1');
+            location.replace(location.pathname + '?pv=' + v + '&t=' + Date.now() + '&nosp=1');
           }
         }).catch(function(){});
     }catch(e){}
-  }, 2500);
+  }, 2000);
 })();
 </script>
 
