@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 49,
+  "pageVersion": 50,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "代码清理：移除 5 个无引用死函数共约 210 行（旧 buildBlocks 实现及其 solidSupport、setTag、renderStreak、towerData、hardSkip）。功能逻辑未改动，已通过语法检查与页面回归验证。"
+  "notes": "开屏回归第一版绿色配色与四段动画：方块升起→绕Y轴自转360°→长成圆锥→持续旋转不停留，直到加载完成；加载完成后微微下沉→向上飞走→淡出，首页同步淡入。打开即开始，无延迟无空白。"
 }
