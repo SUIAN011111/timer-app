@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=58;
+<script>window.__splashHold=true;window.__BUILD_VER=59;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -16924,6 +16924,7 @@ window.__replayAnim = function(){
   function fallback(){
     if(fbMade) return;
     fbMade = true;
+    if(webglSplash()) return;
     var ctx = null;
     try{ ctx = cv.getContext('2d'); }catch(e){}
     if(ctx){ fallback2D(ctx); return; }
@@ -16935,6 +16936,149 @@ window.__replayAnim = function(){
       if(isReady()){ exit(); return; }
       setTimeout(wait, 150);
     })();
+  }
+
+  /* 第一版原版：Three.js WebGL 细分网格山（BoxGeometry 8x8x8 + 顶点变形 + flatShading），配色粉色 */
+  function webglSplash(){
+    if(!window.THREE || !THREE.WebGLRenderer) return false;
+    var cv2 = document.createElement('canvas');
+    cv2.style.cssText = 'width:min(64vw,270px);height:min(64vw,270px);display:block';
+    var renderer;
+    try{
+      renderer = new THREE.WebGLRenderer({ canvas: cv2, antialias: true, alpha: true });
+    }catch(e){ return false; }
+    if(!renderer || !renderer.getContext()) return false;
+
+    var inserted = false;
+    function cleanup(){
+      try{ renderer.dispose(); }catch(e){}
+      try{ if(inserted && cv2.parentNode) cv2.parentNode.removeChild(cv2); }catch(e){}
+      try{ cv.style.display = 'block'; }catch(e){}
+    }
+
+    try{
+      var W = 270, H = 270;
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setSize(W, H, false);
+      renderer.setClearColor(0x000000, 0);
+
+      var scene = new THREE.Scene();
+      var cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+      cam.position.set(0, 2.6, 7.4);
+      cam.lookAt(0, 0.55, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.80));
+      var l1 = new THREE.DirectionalLight(0xffffff, 0.92); l1.position.set(-4.5, 8, 6); scene.add(l1);
+      var l2 = new THREE.DirectionalLight(0xFFE8E2, 0.45); l2.position.set(5, 3, -6); scene.add(l2);
+
+      var SZ = 2.2, SEG = 8;
+      var geo = new THREE.BoxGeometry(SZ, SZ, SZ, SEG, SEG, SEG);
+      var pos = geo.attributes.position;
+      var cnt = pos.count;
+      var bx = new Float32Array(cnt * 3), tx = new Float32Array(cnt * 3);
+      var MX = 1.35;
+
+      for(var i = 0; i < cnt; i++){
+        var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        bx[i*3] = x; bx[i*3+1] = y; bx[i*3+2] = z;
+        var nx = x / MX, nz = z / MX;
+        var r = Math.min(1, Math.sqrt(nx*nx + nz*nz));
+        var wob = Math.sin(nx*4.3 + 0.7)*0.13 + Math.cos(nz*3.6 - 0.4)*0.11 + Math.sin((nx+nz)*6.1)*0.05;
+        var hgt = Math.pow(1 - r, 1.55)*3.05 + wob*(0.35 + r*0.5);
+        tx[i*3] = x * (1 - r*0.52);
+        tx[i*3+1] = hgt - 1.05;
+        tx[i*3+2] = z * (1 - r*0.52);
+      }
+
+      var colors = new Float32Array(cnt * 3);
+      for(var c = 0; c < cnt; c++){
+        var hh = tx[c*3+1];
+        var t = Math.max(0, Math.min(1, (hh + 1.05) / 3.05));
+        var cr, cg, cb;
+        if(t < 0.62){
+          var k = t / 0.62;
+          cr = 0.878 + 0.060*k; cg = 0.678 + 0.130*k; cb = 0.651 + 0.130*k;
+        } else {
+          var k2 = (t - 0.62) / 0.38;
+          cr = 0.938 + 0.042*k2; cg = 0.808 + 0.141*k2; cb = 0.781 + 0.180*k2;
+        }
+        colors[c*3] = cr; colors[c*3+1] = cg; colors[c*3+2] = cb;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      var mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.04 });
+      var mesh = new THREE.Mesh(geo, mat);
+      var group = new THREE.Group();
+      group.add(mesh);
+      group.position.y = -3.2;
+      scene.add(group);
+
+      cv.style.display = 'none';
+      sp.insertBefore(cv2, sp.firstChild);
+      inserted = true;
+
+      var t0 = performance.now(), DUR = 2950;
+      var spinning = false, spinBase = 0;
+      function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+      function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+      function frame(){
+        try{
+          var el = performance.now() - t0;
+          var p = Math.min(1, el / DUR);
+
+          var rise = easeOut(Math.min(1, p / 0.09));
+          group.position.y = -3.2 + 3.2 * rise;
+
+          var spinT = Math.min(1, p / 0.40);
+          var ang = easeInOut(spinT) * Math.PI * 2;
+
+          var morphT = Math.max(0, Math.min(1, (p - 0.35) / 0.33));
+          var e = easeInOut(morphT);
+          if(morphT > 0){
+            for(var k = 0; k < cnt; k++){
+              var o = k * 3;
+              pos.setXYZ(k,
+                bx[o] + (tx[o] - bx[o]) * e,
+                bx[o+1] + (tx[o+1] - bx[o+1]) * e,
+                bx[o+2] + (tx[o+2] - bx[o+2]) * e);
+            }
+            pos.needsUpdate = true;
+            geo.computeVertexNormals();
+          }
+
+          if(p >= 0.68){
+            if(!spinning){ spinning = true; spinBase = ang; }
+            spinBase += 0.017;
+            group.rotation.y = spinBase;
+            group.position.y += Math.sin(el / 1400) * 0.02;
+          } else {
+            group.rotation.y = ang;
+          }
+
+          var sc = 1 + Math.sin(Math.min(1, p / 0.40) * Math.PI) * 0.05;
+          group.scale.setScalar(sc);
+
+          renderer.render(scene, cam);
+
+          if(el > DUR + 600 && isReady()){ exit(); return; }
+          if(el > 9000){ exit(); return; }
+          requestAnimationFrame(frame);
+        }catch(err){
+          try{ console.error('webgl splash frame error', err); }catch(e){}
+          cleanup();
+          var ctx = null;
+          try{ ctx = cv.getContext('2d'); }catch(e2){}
+          if(ctx){ fallback2D(ctx); } else { exit(); }
+        }
+      }
+      requestAnimationFrame(frame);
+      return true;
+    }catch(err){
+      try{ console.error('webgl splash error', err); }catch(e){}
+      cleanup();
+      return false;
+    }
   }
 
   /* 2D canvas 伪 3D：细分网格立方体 → 起伏圆锥山（还原第一版形态） */
