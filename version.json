@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 56,
+  "pageVersion": 57,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "关键修复：HTML 从4.5MB瘦身到718KB。把3MB的104张山景照片数据外置为 photos.json 异步加载（不再阻塞首屏），把800KB的Three.js从base64内嵌改为独立 three.min.js。此前每次打开都要下载并解析4.5MB单文件HTML，手机上极易白屏/超时。"
+  "notes": "开屏加调试条：显示版本/渲染尺寸/帧数/错误信息，用于定位真机canvas异常"
 }

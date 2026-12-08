@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=56;
+<script>window.__splashHold=true;window.__BUILD_VER=57;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -16937,6 +16937,10 @@ window.__replayAnim = function(){
   /* 2D canvas 伪 3D：细分网格立方体 → 起伏圆锥山（还原第一版形态） */
   function fallback2D(ctx){
     try{ cv.style.display = 'block'; }catch(e){}
+    var dbg = document.createElement('div');
+    dbg.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:100001;font:12px/1.4 monospace;color:#7a6a66;background:rgba(255,255,255,.92);padding:6px 8px;border-radius:8px;max-width:92vw;word-break:break-all;box-shadow:0 2px 8px rgba(0,0,0,.08)';
+    dbg.textContent = 'v57 start';
+    document.body.appendChild(dbg);
     var CW = cv.clientWidth || 250, CH = cv.clientHeight || 250;
     var dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
@@ -16993,10 +16997,13 @@ window.__replayAnim = function(){
     var orderIdx = new Array(NQ), orderDep = new Float32Array(NQ);
     for(var z0 = 0; z0 < NQ; z0++) orderIdx[z0] = z0;
 
+    var _fr = 0;
     function draw(){
       if(!alive) return;
       try{
+        _fr++;
         var el = performance.now() - tS;
+        dbg.textContent = 'v57 2d CW=' + CW + ' CH=' + CH + ' dpr=' + dpr + ' f=' + _fr + ' p=' + Math.round(Math.min(1, el / DUR) * 100);
         var p = Math.min(1, el / DUR);
 
         var rise = easeOut(Math.min(1, p/0.09));
@@ -17073,7 +17080,10 @@ window.__replayAnim = function(){
       }catch(err){
         alive = false;
         try{ console.error('splash2d error', err); }catch(e){}
-        exit();
+        try{
+          dbg.textContent = 'v57 ERR f=' + _fr + ': ' + (err && err.message ? err.message : String(err));
+        }catch(e2){}
+        setTimeout(function(){ exit(); }, 2200);
       }
     }
     requestAnimationFrame(draw);
