@@ -345,6 +345,15 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 <div id="cloudDot" title="云同步"></div>
 <style>#loadingMask{animation:lmFade .45s ease 1.5s forwards;}@keyframes lmFade{to{opacity:0;visibility:hidden;}}
+
+/* ===== 点击粒子：从指尖散开 ===== */
+.pt{position:fixed;width:5px;height:5px;border-radius:50%;pointer-events:none;z-index:99998;
+  will-change:transform,opacity;
+  animation:ptFly .46s cubic-bezier(.15,.75,.3,1) forwards}
+@keyframes ptFly{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2)}
+}
 /* ===== 设置页列表：去掉大白板，每项独立成卡（粒粒分明） ===== */
 .set-card.set-list{
   background: transparent !important;
@@ -372,7 +381,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .btn,.r-btn,.add button,.set-item button,.hd-gear,.nav-item,.set-item,.acc>summary,
 .day,.dt-row,.card,.grow-card,.ach,.swipe-del,.t-dot,.acc-row{
   -webkit-tap-highlight-color: transparent;
-  transition: transform .15s cubic-bezier(.33,0,.2,1), filter .15s ease, opacity .15s ease;
+  transition: transform .2s cubic-bezier(.34,1.45,.64,1), filter .15s ease, opacity .15s ease;
 }
 /* 卡片：极轻微缩（保持整体感，不做下沉） */
 .card:active,.grow-card:active{
@@ -16457,6 +16466,45 @@ function forceReload(){
         }).catch(function(){});
     }catch(e){}
   }, 2500);
+})();
+</script>
+
+<script>
+/* ===== 点击粒子 ===== */
+(function(){
+  var SEL = 'button,.btn,.r-btn,.set-item,.card,.grow-card,.nav-item,.hd-gear,.ach,.day,.dt-row,.acc>summary,.swipe-del,.add button,.set-item button';
+  var _t0 = null;
+  function spawn(x, y){
+    var colors = ['#7CB49A','#9CCBB2','#FFFFFF'];
+    for(var i=0;i<7;i++){
+      var p = document.createElement('div');
+      p.className = 'pt';
+      var ang = (Math.PI*2/7)*i + Math.random()*0.6;
+      var dist = 16 + Math.random()*20;
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.setProperty('--dx', (Math.cos(ang)*dist).toFixed(1)+'px');
+      p.style.setProperty('--dy', (Math.sin(ang)*dist).toFixed(1)+'px');
+      p.style.background = colors[i % colors.length];
+      p.style.width = p.style.height = (3 + Math.random()*3).toFixed(1)+'px';
+      document.body.appendChild(p);
+      setTimeout((function(el){ return function(){ if(el && el.parentNode) el.parentNode.removeChild(el); }; })(p), 520);
+    }
+  }
+  document.addEventListener('touchstart', function(e){
+    var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if(!t || !e.touches || !e.touches[0]){ _t0 = null; return; }
+    _t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if(!_t0) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if(t){
+      var dx = Math.abs(t.clientX - _t0.x), dy = Math.abs(t.clientY - _t0.y);
+      if(dx < 10 && dy < 10) spawn(_t0.x, _t0.y);
+    }
+    _t0 = null;
+  }, { passive: true });
 })();
 </script>
 </body>
