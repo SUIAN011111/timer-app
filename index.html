@@ -16732,15 +16732,24 @@ function closeHM(){
   else bind();
 })();
 
-/* 360° 弹性滑动：竖向沿用原生滚动，横向由 JS 做橡皮筋回弹 */
+/* 360° 弹性滑动：竖向沿用原生滚动，横向由 JS 做橡皮筋回弹
+   注意：不能用 body 的 transform（会让 nav 等 fixed 元素脱离视口），逐个位移 header/main/nav */
 (function(){
-  var bd = document.body;
+  var els = [];
+  function collect(){
+    els = [document.querySelector('header'), document.querySelector('main'), document.querySelector('nav')].filter(Boolean);
+  }
+  function apply(v, tr){
+    for(var i = 0; i < els.length; i++){
+      els[i].style.transition = tr;
+      els[i].style.transform = v;
+    }
+  }
   var lock = null, sx = 0, sy = 0, active = false;
   function reset(){
-    bd.style.transition = 'transform .58s cubic-bezier(.22,1.3,.36,1)';
-    bd.style.transform = 'translateX(0)';
+    apply('translateX(0)', 'transform .58s cubic-bezier(.22,1.3,.36,1)');
     active = false; lock = null;
-    setTimeout(function(){ try{ bd.style.transition = ''; bd.style.transform = ''; }catch(_){} }, 600);
+    setTimeout(function(){ try{ apply('', ''); }catch(_){} }, 600);
   }
   document.addEventListener('touchstart', function(e){
     if(e.touches.length !== 1){ lock = 'no'; return; }
@@ -16748,6 +16757,7 @@ function closeHM(){
     if(tg && tg.closest && tg.closest('.swipe-wrap, canvas, input, textarea, select, .tag-pop-mask, #hModal, #splash, .hm, #page-ach, .add')){
       lock = 'no'; return;
     }
+    collect();
     lock = null; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener('touchmove', function(e){
@@ -16759,10 +16769,9 @@ function closeHM(){
       else { lock = 'no'; return; }
     }
     if(lock === 'x'){
-      bd.style.transition = 'none';
       var damp = dx * 0.34, lim = 64;
       var cur = (damp > 0 ? 1 : -1) * Math.min(Math.abs(damp), lim);
-      bd.style.transform = 'translateX(' + cur.toFixed(1) + 'px)';
+      apply('translateX(' + cur.toFixed(1) + 'px)', 'none');
       active = true;
     }
   }, { passive: true });
