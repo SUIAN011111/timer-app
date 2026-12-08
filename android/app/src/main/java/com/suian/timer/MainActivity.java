@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final String START_URL = "https://suian011111.github.io/timer-app/";
     private static final String VERSION_URL = "https://suian011111.github.io/timer-app/version.json";
-    private static final int MY_VERSION = 3;
+    private static final int MY_VERSION = 4;
     private static final int BAR_COLOR = 0xFFF7F5F0;
 
     private long pendingDownloadId = -1;
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
                         String notes = o.optString("notes", "");
                         runOnUiThread(() -> {
                             if (vc > MY_VERSION && !url.isEmpty()) showUpdateDialog(vc, name, notes, url);
-                            else Toast.makeText(MainActivity.this, "已是最新版本 v1.2", Toast.LENGTH_SHORT).show();
+                            else Toast.makeText(MainActivity.this, "已是最新版本 v1.3", Toast.LENGTH_SHORT).show();
                         });
                     } catch (Exception e) {
                         runOnUiThread(() -> Toast.makeText(MainActivity.this, "检查失败，请检查网络", Toast.LENGTH_SHORT).show());
