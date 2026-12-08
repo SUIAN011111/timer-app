@@ -25,17 +25,17 @@
 
 <style>
 :root{
-  --bg:#FCFAF6;
+  --bg:#FDF9F7;
   --card:#FFFFFF;
-  --ink:#453F39;
-  --ink2:#7C7268;
-  --ink3:#ADA294;
-  --green:#DFA77C;
-  --green-d:#C68D63;
-  --green-l:#FBF2E9;
+  --ink:#453E3B;
+  --ink2:#7C726C;
+  --ink3:#ADA29C;
+  --green:#EFA9A1;
+  --green-d:#D98F87;
+  --green-l:#FDF1EE;
   --orange:#FFC08A;
-  --line:#F2ECE4;
-  --shadow:0 1px 2px rgba(150,120,95,.05), 0 6px 20px rgba(150,120,95,.08);
+  --line:#F6EDEA;
+  --shadow:0 1px 2px rgba(170,130,120,.05), 0 6px 20px rgba(170,130,120,.08);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
@@ -79,7 +79,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 /* 正在计时 */
 .running{background:linear-gradient(135deg,#F5A99C 0%,#F8BCAF 55%,#FBCFC4 100%);color:#fff;border-radius:22px;
   padding:16px 18px;margin:14px 0 4px;display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 10px 26px rgba(223,167,124,.30)}
+  box-shadow:0 10px 26px rgba(239,169,161,.30)}
 .running.hide{display:none}
 .r-name{font-size:13px;opacity:.92;margin-bottom:2px}
 .r-time{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
@@ -90,10 +90,10 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 /* 任务卡 */
 .card{background:var(--card);border-radius:22px;padding:16px 16px 14px;margin:12px 0;
   box-shadow:var(--shadow)}
-.card.active{outline:2px solid rgba(223,167,124,.55)}
+.card.active{outline:2px solid rgba(239,169,161,.55)}
 .t-top{display:flex;align-items:center;gap:10px}
 .t-dot{width:10px;height:10px;border-radius:50%;background:#DCD6CE;flex:none}
-.card.active .t-dot{background:var(--green);box-shadow:0 0 0 4px rgba(223,167,124,.20);animation:pulse 1.6s infinite}
+.card.active .t-dot{background:var(--green);box-shadow:0 0 0 4px rgba(239,169,161,.20);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .t-name{font-size:17px;font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-more{color:#CFC8BF;font-size:20px;padding:2px 6px;line-height:1}
@@ -270,7 +270,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 }
 /* 卡片按下：轻微收缩 + 粉色光圈（“亮起来”） */
 /* 列表行按下：淡粉底 */
-.set-item:active{background:#FAF4EC}
+.set-item:active{background:#FDF4F1}
 /* 按钮按下：收缩 + 提亮 */
 .btn:active,.add button:active{transform:scale(.95);filter:brightness(1.06)}
 .btn.primary:active{background:var(--green-d);filter:brightness(1.04)}
@@ -321,7 +321,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* ---- 开屏动画 ---- */
 #splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:6px;
-  background:linear-gradient(170deg,#FDFAF5 0%,#FBF4EA 55%,#F7EEE1 100%);
+  background:linear-gradient(170deg,#FDFAF8 0%,#FBF2EF 55%,#F7EAE6 100%);
   transition:opacity .8s cubic-bezier(.4,0,.25,1)}
 #splash.out{opacity:0;pointer-events:none}
 #splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
@@ -16299,7 +16299,7 @@ window.__replayAnim = function(){
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.78));
     var l1 = new THREE.DirectionalLight(0xffffff, 0.92); l1.position.set(-4.5, 8, 6); scene.add(l1);
-    var l2 = new THREE.DirectionalLight(0xF6E0C8, 0.42); l2.position.set(5, 3, -6); scene.add(l2);
+    var l2 = new THREE.DirectionalLight(0xF6DCD6, 0.42); l2.position.set(5, 3, -6); scene.add(l2);
 
     var SZ = 2.2, SEG = 8;
     var geo = new THREE.BoxGeometry(SZ, SZ, SZ, SEG, SEG, SEG);
@@ -16331,10 +16331,10 @@ window.__replayAnim = function(){
       var cr, cg, cb;
       if(t < 0.62){
         var k = t / 0.62;
-        cr = 0.82 + 0.10 * k; cg = 0.65 + 0.08 * k; cb = 0.50 + 0.10 * k;
+        cr = 0.88 + 0.06 * k; cg = 0.68 + 0.10 * k; cb = 0.65 + 0.10 * k;
       } else {
         var k2 = (t - 0.62) / 0.38;
-        cr = 0.88 + 0.09 * k2; cg = 0.77 + 0.17 * k2; cb = 0.63 + 0.28 * k2;
+        cr = 0.93 + 0.05 * k2; cg = 0.80 + 0.15 * k2; cb = 0.76 + 0.20 * k2;
       }
       colors[c * 3] = cr; colors[c * 3 + 1] = cg; colors[c * 3 + 2] = cb;
     }
@@ -16477,7 +16477,7 @@ function forceReload(){
   var SEL = 'button,.btn,.r-btn,.set-item,.card,.grow-card,.nav-item,.hd-gear,.ach,.day,.dt-row,.acc>summary,.swipe-del,.add button,.set-item button';
   var _t0 = null;
   function spawn(x, y){
-    var colors = ['#DFA77C','#F0C9A8','#FFFFFF'];
+    var colors = ['#EFA9A1','#F5C8C2','#FFFFFF'];
     for(var i=0;i<7;i++){
       var p = document.createElement('div');
       p.className = 'pt';
