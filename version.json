@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
+  "notes": "更新内容：\n1. 状态栏、导航栏与页面同色，去掉黑边\n2. 修复设置页按钮点击无响应（原生弹窗）\n3. 按钮改为整块下沉的立体按压效果\n4. 新增应用内自动更新"
+}
