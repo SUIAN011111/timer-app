@@ -15261,7 +15261,7 @@ function drawVine(){
     var ang = -Math.PI / 2 + dir * 0.3;
     var totalLen = H * 0.9 * prog, stepLen = totalLen / segs;
     for(var i = 0; i < segs; i++){
-      ang += (rnd() - 0.5) * 0.62;
+      ang += (rnd() - 0.5) * 0.88;
       ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
       x += Math.cos(ang) * stepLen; y -= Math.sin(ang) * stepLen * -1;
       x = Math.max(4, Math.min(W - 4, x));
@@ -15270,7 +15270,7 @@ function drawVine(){
         twig(x, y, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
       }
     }
-    ctx.beginPath(); ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.7)';
+    ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.85)';
     for(var k = 0; k < pts.length; k++){
       if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
       else {
@@ -15284,13 +15284,13 @@ function drawVine(){
   // 底部起始点
   var baseY = H - 3;
   function vineFrom(side){
-    var x = side < 0 ? 7 : W - 7, dir = side < 0 ? 1 : -1;
+    var x = side < 0 ? 9 : W - 9, dir = side < 0 ? 1 : -1;
     var segs = 48, pts = [];
     var ang = -Math.PI / 2 + dir * 0.3;
     var totalLen = (H - 6) * 0.9 * prog, stepLen = totalLen / segs;
     var yy = baseY;
     for(var i = 0; i < segs; i++){
-      ang += (rnd() - 0.5) * 0.62;
+      ang += (rnd() - 0.5) * 0.88;
       ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
       x += Math.cos(ang) * stepLen;
       yy += Math.sin(ang) * stepLen;
@@ -15301,7 +15301,7 @@ function drawVine(){
         twig(x, yy, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
       }
     }
-    ctx.beginPath(); ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.7)';
+    ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.85)';
     for(var k = 0; k < pts.length; k++){
       if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
       else {
