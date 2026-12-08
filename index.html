@@ -353,7 +353,25 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 </div>
 
 <div id="cloudDot" title="云同步"></div>
-<style>#loadingMask{animation:lmFade .45s ease 1.5s forwards;}@keyframes lmFade{to{opacity:0;visibility:hidden;}}</style>
+<style>#loadingMask{animation:lmFade .45s ease 1.5s forwards;}@keyframes lmFade{to{opacity:0;visibility:hidden;}}
+/* ===== APP 按压效果：整块按下去（覆盖前面所有 :active） ===== */
+.btn,.r-btn,.add button,.hd-gear,.nav-item,.set-item,.acc-row,.day,.dt-row,.card,.grow-card,.ach{
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease, box-shadow .1s ease, background .15s ease;
+}
+.btn:active,.r-btn:active,.add button:active,.nav-item:active,.set-item:active,
+.acc-row:active,.day:active,.dt-row:active,.card:active,.grow-card:active,.ach:active{
+  transform: translateY(2px) scale(.982) !important;
+  box-shadow: inset 0 3px 7px rgba(0,0,0,.14), inset 0 1px 2px rgba(0,0,0,.10) !important;
+  filter: none !important;
+  background-color: rgba(0,0,0,.035) !important;
+}
+.btn.primary:active{
+  background: var(--green-d) !important;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,.28) !important;
+}
+.hd-gear:active{ transform: translateY(-50%) translateY(2px) scale(.94) !important; }
+</style>
 <div id="loadingMask" style="position:fixed;left:0;top:0;right:0;bottom:0;background:#FCFAF6;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;font:15px/1.9 -apple-system,system-ui,sans-serif;color:#7d7a74;text-align:center;pointer-events:none">
   <div style="font-size:16px;color:#5f5c57">正在准备动画…</div>
   <div style="font-size:12.5px;color:#a9a49c;margin-top:4px">稍等一下，马上开始</div>
@@ -15678,7 +15696,7 @@ async function loadHandle(){
 
 async function pickBackupFile(){
   if(!window.showSaveFilePicker){
-    alert('当前浏览器不支持自动备份，请用「立即导出备份」手动保存到文件管理。');
+    alert('当前环境不支持「自动备份到文件」。\n\n请用下面的「立即导出备份」，文件会保存到手机的「下载」文件夹，之后用「选择备份文件导入」恢复即可。');
     return;
   }
   try{
@@ -15764,6 +15782,10 @@ async function importFromFile(inp){
 /* ================= 导出 / 导入 ================= */
 function exportData(){
   const data = JSON.stringify(db, null, 2);
+  const fname = '时间累积备份_' + dayKey(Date.now()) + '.json';
+  if(window.AndroidBridge && window.AndroidBridge.saveFile){
+    try{ window.AndroidBridge.saveFile(fname, data); return; }catch(e){}
+  }
   const blob = new Blob([data], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -15773,6 +15795,9 @@ function exportData(){
 }
 function copyData(){
   const data = JSON.stringify(db);
+  if(window.AndroidBridge && window.AndroidBridge.copyText){
+    try{ window.AndroidBridge.copyText(data); return; }catch(e){}
+  }
   const done = ()=>alert('已复制，可粘贴到备忘录保存');
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(data).then(done).catch(()=>fallbackCopy(data, done));
