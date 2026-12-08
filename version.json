@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 46,
+  "pageVersion": 48,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "Service Worker 注册 URL 版本化为 sw.js?v=4；页面启动自动检测旧 SW 并注销重载一次，之后永久免手动清缓存。"
+  "notes": "1. 修复开屏空白：CSS 方块与文字默认可见，不再依赖 JS 成功\n2. 开屏背景恢复暖色渐变（此前误改成顶部纯白，看着像白屏）\n3. 移除「有计时任务就跳过开屏」「nosp=1 跳过开屏」逻辑，开屏每次都会播\n4. 去掉旧 SW 自愈的强制 reload（这是「连跳两次」的原因），改为只注销不重载\n5. 版本自检重载不再附带 nosp=1"
 }

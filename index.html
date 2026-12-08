@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=46;
+<script>window.__splashHold=true;window.__BUILD_VER=48;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -494,15 +494,14 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* ---- 开屏动画 ---- */
 #splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:6px;
-  background:radial-gradient(130% 90% at 50% -10%, #FFFFFF 0%, var(--bg) 42%, #F8F5F3 100%);
+  background:linear-gradient(170deg,#FDFAF8 0%,#FBF2EF 55%,#F7EAE6 100%);
   transition:opacity .8s cubic-bezier(.4,0,.25,1), transform .8s cubic-bezier(.4,0,.25,1)}
 #splash.out{opacity:0;pointer-events:none;transform:scale(1.035)}
 /* 开屏 → 主界面交叉淡入，避免硬切突兀 */
 .page-boot{opacity:0}
 .page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
-#splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
-.sp-txt{opacity:0;transform:translateY(8px);transition:opacity .6s ease .15s, transform .6s cubic-bezier(.2,.8,.3,1) .15s}
-#splash.on .sp-txt{opacity:1;transform:none}
+#splashCv{width:min(64vw,270px);height:min(64vw,270px);display:none}
+.sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
 .sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
 .sp-fallback{width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#F5C8C2,#EFA9A1);
@@ -544,6 +543,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 <div id="splash">
   <canvas id="splashCv"></canvas>
+  <div class="sp-fallback" id="spCss"></div>
   <div class="sp-txt">
     <div class="sp-title">时间累积</div>
     <div class="sp-sub">每 10 分钟，长高一块</div>
@@ -17080,23 +17080,10 @@ window.__replayAnim = function(){
     }catch(e){}
   }
 
+  // 历史遗留的 ?nosp=1 只清理 URL，不再跳过开屏（否则用户永远看不到开屏动画）
   if((location.search||'').indexOf('nosp=1') >= 0){
     try{ history.replaceState(null, '', location.pathname); }catch(e){}
-    hardSkip();
-    return;
   }
-
-  var hasRunning = false;
-  try{
-    for(var _i = 0; _i < localStorage.length; _i++){
-      var _k = localStorage.key(_i);
-      if(!_k || _k.indexOf('timer_') === 0) continue;
-      var _v = localStorage.getItem(_k);
-      if(!_v || _v.indexOf('"running"') < 0) continue;
-      try{ var _o = JSON.parse(_v); if(_o && _o.running){ hasRunning = true; break; } }catch(e){}
-    }
-  }catch(e){}
-  if(hasRunning){ hardSkip(); return; }
 
   var skipReq = false;
   sp.addEventListener('touchstart', function(){ if(!exiting) skipReq = true; }, {passive:true});
@@ -17130,10 +17117,8 @@ window.__replayAnim = function(){
     if(fbMade) return;
     fbMade = true;
     try{ cv.style.display = 'none'; }catch(e){}
-    var d = document.createElement('div');
-    d.className = 'sp-fallback';
-    sp.insertBefore(d, sp.firstChild);
-    sp.classList.add('on');
+    var d = document.getElementById('spCss');
+    if(d) d.style.display = 'block';
     (function wait(){
       if(exiting) return;
       if(isReady()){ exit(); return; }
@@ -17220,7 +17205,11 @@ window.__replayAnim = function(){
     group.add(mesh);
     scene.add(group);
 
-    sp.classList.add('on');
+    try{
+      cv.style.display = 'block';
+      var _cssBlk = document.getElementById('spCss');
+      if(_cssBlk) _cssBlk.style.display = 'none';
+    }catch(e){}
 
     var SPIN0 = 620, MORPH = 820;
     var spinY = 0, alive = true;
@@ -17284,12 +17273,11 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register(SW_VER, {updateViaCache:'none'}).then(function(reg){
     window.__swReady = true;
     if(reg && reg.update) reg.update().catch(function(){});
-    /* 自愈：若页面仍被旧版 Service Worker 控制，注销并重载一次（只做一次，防死循环） */
+    /* 旧版 SW 仍在控制：只注销，不重载（重载会造成闪跳），下次打开自然换新 */
     try{
       var c = navigator.serviceWorker.controller;
-      if(c && c.scriptURL.indexOf('sw.js?v=4') < 0 && sessionStorage.getItem('swFixDone') !== '1'){
-        sessionStorage.setItem('swFixDone','1');
-        reg.unregister().then(function(){ location.reload(); }).catch(function(){});
+      if(c && c.scriptURL.indexOf('sw.js?v=4') < 0){
+        reg.unregister().catch(function(){});
       }
     }catch(_){}
   }).catch(function(e){
@@ -17333,7 +17321,7 @@ function forceReload(){
           var cur = window.__BUILD_VER || 0;
           if (v && v > cur) {
             sessionStorage.setItem('pgR', '1');
-            location.replace(location.pathname + '?pv=' + v + '&t=' + Date.now() + '&nosp=1');
+            location.replace(location.pathname + '?pv=' + v + '&t=' + Date.now());
           }
         }).catch(function(){});
     }catch(e){}
