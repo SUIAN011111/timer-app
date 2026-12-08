@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=60;
+<script>window.__splashHold=true;window.__BUILD_VER=61;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -500,7 +500,9 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* 开屏 → 主界面交叉淡入，避免硬切突兀 */
 .page-boot{opacity:0}
 .page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
-#splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
+.sp-cv-wrap{position:relative;width:min(64vw,270px);height:min(64vw,270px)}
+#splashCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#spPre{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .18s ease}
 .sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
 .sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
@@ -510,6 +512,41 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 </style>
 </head>
 <body>
+<div id="splash">
+  <div class="sp-cv-wrap">
+    <canvas id="splashCv"></canvas>
+    <canvas id="spPre"></canvas>
+  </div>
+  <div class="sp-fallback" id="spCss"></div>
+  <div class="sp-txt">
+    <div class="sp-title">时间累积</div>
+    <div class="sp-sub">每 10 分钟，长高一块</div>
+  </div>
+</div>
+<script>
+/* 开屏预渲染方块：不等 three.js，解析到就画，和白色页面同步出现 */
+(function(){
+  function paint(){
+    var c=document.getElementById('spPre'); if(!c) return;
+    var w=c.clientWidth||Math.min(window.innerWidth*0.64,270);
+    var h=c.clientHeight||w;
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+    var g=c.getContext('2d'); if(!g) return;
+    g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+    var a=Math.min(w,h)*0.21, b=a*0.577, cx=w/2, cy=h/2;
+    g.beginPath(); g.moveTo(cx,cy-b*2); g.lineTo(cx+a,cy-b); g.lineTo(cx,cy); g.lineTo(cx-a,cy-b); g.closePath();
+    g.fillStyle='#F9DCD6'; g.fill();
+    g.beginPath(); g.moveTo(cx-a,cy-b); g.lineTo(cx,cy); g.lineTo(cx,cy+b*2); g.lineTo(cx-a,cy+b); g.closePath();
+    g.fillStyle='#E7A29A'; g.fill();
+    g.beginPath(); g.moveTo(cx+a,cy-b); g.lineTo(cx,cy); g.lineTo(cx,cy+b*2); g.lineTo(cx+a,cy+b); g.closePath();
+    g.fillStyle='#F1BCB4'; g.fill();
+  }
+  paint();
+  requestAnimationFrame(paint);
+})();
+</script>
+
 <script>
 /* 清理旧 Service Worker 与缓存（历史遗留，避免旧页面被钉死） */
 (function(){
@@ -544,14 +581,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 })();
 </script>
 
-<div id="splash">
-  <canvas id="splashCv"></canvas>
-  <div class="sp-fallback" id="spCss"></div>
-  <div class="sp-txt">
-    <div class="sp-title">时间累积</div>
-    <div class="sp-sub">每 10 分钟，长高一块</div>
-  </div>
-</div>
 
 <div id="cloudDot" title="云同步"></div>
 <style>/* loadingMask 已移除，直接进开屏动画 */
@@ -16875,6 +16904,38 @@ window.__replayAnim = function(){
   if(!sp || !cv) return;
   var exiting = false;
 
+  /* 预渲染方块：HTML 一解析就立刻画出来，填补 WebGL 首帧前的空白 */
+  var preCv = document.getElementById('spPre');
+  var preHidden = false;
+  function hidePre(){
+    if(preHidden || !preCv) return;
+    preHidden = true;
+    preCv.style.opacity = '0';
+    setTimeout(function(){ try{ preCv.style.display = 'none'; }catch(e){} }, 220);
+  }
+  function drawPreCube(){
+    if(!preCv) return;
+    try{
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var r = preCv.getBoundingClientRect();
+      var w = Math.round(r.width) || 270, h = Math.round(r.height) || 270;
+      preCv.width = Math.round(w * dpr); preCv.height = Math.round(h * dpr);
+      var g = preCv.getContext('2d'); if(!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      var a = Math.min(w, h) * 0.21, b = a * 0.577;
+      var cx = w / 2, cy = h / 2;
+      g.beginPath(); g.moveTo(cx, cy - b*2); g.lineTo(cx + a, cy - b); g.lineTo(cx, cy); g.lineTo(cx - a, cy - b); g.closePath();
+      g.fillStyle = '#F9DCD6'; g.fill();
+      g.beginPath(); g.moveTo(cx - a, cy - b); g.lineTo(cx, cy); g.lineTo(cx, cy + b*2); g.lineTo(cx - a, cy + b); g.closePath();
+      g.fillStyle = '#E7A29A'; g.fill();
+      g.beginPath(); g.moveTo(cx + a, cy - b); g.lineTo(cx, cy); g.lineTo(cx, cy + b*2); g.lineTo(cx + a, cy + b); g.closePath();
+      g.fillStyle = '#F1BCB4'; g.fill();
+    }catch(e){}
+  }
+  drawPreCube();
+  window.addEventListener('resize', function(){ if(!preHidden) drawPreCube(); });
+
   function bootDone(){ try{ if(window.__bootDone) window.__bootDone(); }catch(e){} }
 
 
@@ -16890,6 +16951,7 @@ window.__replayAnim = function(){
   function exit(){
     if(exiting) return;
     exiting = true;
+    hidePre();
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
@@ -16942,7 +17004,7 @@ window.__replayAnim = function(){
   function webglSplash(){
     if(!window.THREE || !THREE.WebGLRenderer) return false;
     var cv2 = document.createElement('canvas');
-    cv2.style.cssText = 'width:min(64vw,270px);height:min(64vw,270px);display:block';
+    cv2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
     var renderer;
     try{
       renderer = new THREE.WebGLRenderer({ canvas: cv2, antialias: true, alpha: true });
@@ -17010,11 +17072,13 @@ window.__replayAnim = function(){
       var mesh = new THREE.Mesh(geo, mat);
       var group = new THREE.Group();
       group.add(mesh);
-      group.position.y = -3.2;
+      group.position.y = -0.9;
       scene.add(group);
 
       cv.style.display = 'none';
-      sp.insertBefore(cv2, sp.firstChild);
+      var _wrap = sp.querySelector('.sp-cv-wrap');
+      if(_wrap){ _wrap.insertBefore(cv2, _wrap.firstChild); }
+      else { sp.insertBefore(cv2, sp.firstChild); }
       inserted = true;
 
       var t0 = performance.now(), DUR = 2950;
@@ -17027,8 +17091,8 @@ window.__replayAnim = function(){
           var el = performance.now() - t0;
           var p = Math.min(1, el / DUR);
 
-          var rise = easeOut(Math.min(1, p / 0.09));
-          group.position.y = -3.2 + 3.2 * rise;
+          var rise = easeOut(Math.min(1, p / 0.05));
+          group.position.y = -0.9 + 0.9 * rise;
 
           var spinT = Math.min(1, p / 0.40);
           var ang = easeInOut(spinT) * Math.PI * 2;
@@ -17060,6 +17124,7 @@ window.__replayAnim = function(){
           group.scale.setScalar(sc);
 
           renderer.render(scene, cam);
+          hidePre();
 
           if(el > DUR + 600 && isReady()){ exit(); return; }
           if(el > 9000){ exit(); return; }
@@ -17148,8 +17213,9 @@ window.__replayAnim = function(){
         var el = performance.now() - tS;
         var p = Math.min(1, el / DUR);
 
-        var rise = easeOut(Math.min(1, p/0.09));
-        var yOff = -3.2 + 3.2*rise;
+        var rise = easeOut(Math.min(1, p/0.05));
+        var yOff = -0.9 + 0.9*rise;
+        hidePre();
 
         var ang = easeInOut(Math.min(1, p/0.40)) * Math.PI * 2;
         var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));

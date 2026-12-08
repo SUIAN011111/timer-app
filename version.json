@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 60,
+  "pageVersion": 61,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "临时演示版：根目录内置900块方块石（累计150小时），用于查看满堆效果。最终版将移除该演示覆盖。"
+  "notes": "开屏方块提前：splash提前到body首位+预渲染方块，打开瞬间即见方块；升起距离缩短。根目录仍含900块临时演示。"
 }
