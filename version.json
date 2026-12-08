@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 44,
+  "pageVersion": 45,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "1. 修复开屏白屏：splash 主循环加 try/catch，异常立刻降级 CSS 方块并退出\n2. 新增 5 秒铁兜底，无论何种情况都不会停在白屏\n3. 开屏简化：点开直接是旋转方块（去掉铅笔变形），转到加载好→整体上飞→淡出\n4. 开屏背景改为与主界面同一渐变，视觉不再像白屏\n5. 修复上一版残留的旧开屏代码（重复执行导致卡死）"
+  "notes": "开屏动画连贯合并：旋转方块 → 长成铅笔山 → 持续旋转 → 加载好整体上飞淡出。flatShading 下移除每帧法线重算，性能更稳。"
 }
