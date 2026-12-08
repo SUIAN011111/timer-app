@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 40,
+  "pageVersion": 41,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "1. 修复横向弹性只有顶栏在动（main 入场动画的 transform 覆盖了位移）\n2. 新建任务输入框加图标、字号与留白微调，placeholder 更简洁\n3. 保留：标签气泡两行布局 / 高亮修复 / 动画防重播 / 交叉淡入 / 文案删除"
+  "notes": "1. 标签可自定义：长按气泡进入编辑态（抖动 + 右上角 ×），点「＋新建」添加标签，最多 12 个，自动保存\n2. 删除标签时自动清空使用该标签的任务\n3. 输入框聚焦时轻微上浮，键盘弹起后平滑滚到可见位置\n4. 点输入框任意位置都能直接输入"
 }

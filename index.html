@@ -149,8 +149,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 .add{display:flex;gap:10px;margin:18px 0 10px;align-items:stretch}
 .add-in{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--card);
   border:.5px solid rgba(150,130,120,.09);border-radius:16px;padding:0 8px 0 18px;
-  box-shadow:var(--shadow);transition:box-shadow .2s ease, border-color .2s ease}
-.add-in.focused{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow)}
+  box-shadow:var(--shadow);transition:box-shadow .26s ease, border-color .26s ease, transform .32s cubic-bezier(.22,1.12,.36,1)}
+.add-in.focused{border-color:rgba(224,175,168,.5);box-shadow:0 0 0 3px rgba(224,175,168,.14), var(--shadow);transform:translateY(-2px)}
 .add input{flex:1;min-width:0;border:none;background:transparent;padding:17px 0;font-size:16.5px;font-weight:500;letter-spacing:.2px;outline:none;color:var(--ink)}
 .add input::placeholder{color:#B2A9A2;font-weight:400;letter-spacing:.3px}
 .add-ico{flex:none;display:flex;align-items:center;justify-content:center;width:20px;height:20px;opacity:.85}
@@ -321,6 +321,25 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
   box-shadow:0 10px 26px rgba(200,150,145,.24), 0 0 0 2px rgba(224,175,168,.28), inset 0 1px 0 rgba(255,255,255,.85)}
 @keyframes bubIn{from{opacity:0;transform:translate(-50%,-50%) scale(.48)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes tpIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+
+/* ===== 标签编辑态 ===== */
+.tag-bub.edit{animation:bubShake .42s ease-in-out infinite;animation-delay:0ms !important}
+@keyframes bubShake{0%,100%{transform:translate(-50%,-50%) rotate(0deg)}25%{transform:translate(-50%,-50%) rotate(-2.4deg)}75%{transform:translate(-50%,-50%) rotate(2.4deg)}}
+.tag-bub .tb-x{position:absolute;top:-7px;right:-7px;width:19px;height:19px;border-radius:50%;
+  background:#E3928A;color:#fff;font-style:normal;font-size:12px;line-height:19px;text-align:center;
+  box-shadow:0 2px 7px rgba(190,110,100,.42);display:none;cursor:pointer;font-weight:600}
+.tag-bub.edit .tb-x{display:block}
+.tag-bub.tag-add{background:transparent;border:1.2px dashed rgba(190,160,152,.72);color:#B08A84;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.tag-hint{position:fixed;left:50%;transform:translateX(-50%);top:120px;white-space:nowrap;
+  z-index:9502;font-size:11.5px;color:#A2938C;background:rgba(255,255,255,.86);padding:5px 13px;border-radius:99px;
+  letter-spacing:.4px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;animation:tpFade .2s ease}
+.tag-new-box{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9503;
+  display:flex;gap:8px;align-items:center;background:#fff;border-radius:16px;padding:10px 10px 10px 16px;
+  box-shadow:0 16px 44px rgba(120,90,80,.22);animation:tpIn .22s cubic-bezier(.22,1.4,.4,1)}
+.tag-new-inp{border:none;outline:none;font-size:15px;width:128px;color:var(--ink);background:transparent}
+.tag-new-inp::placeholder{color:#C0B7B0}
+.tag-new-ok{border:none;background:var(--green);color:#fff;border-radius:11px;padding:8px 14px;font-size:13.5px;font-weight:600}
 
 .tag-pick{border:.5px solid rgba(150,130,120,.1);background:rgba(255,255,255,.9);border-radius:14px;padding:0 11px;font-size:12.5px;color:var(--ink3);height:46px;letter-spacing:.4px;outline:none;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,border-color .2s;flex:none}
 .tag-pick.on{background:rgba(224,175,168,.16);color:#C9908A;border-color:rgba(224,175,168,.3)}
@@ -15243,7 +15262,40 @@ function stopTimer(){
   save(); renderAll(true);
 }
 let _newTag = '';
-var TAG_ALL = ['', '学习', '运动', '阅读', '工作', '其他'];
+var TAG_DEFAULT = ['', '学习', '运动', '阅读', '工作', '其他'];
+var TAG_ALL = (function(){
+  try{
+    var s = localStorage.getItem('timer_tags_v1');
+    if(s){
+      var a = JSON.parse(s);
+      if(Array.isArray(a)){
+        a = a.filter(function(x){ return typeof x === 'string' && x.length > 0 && x.length <= 8; });
+        a.unshift('');
+        if(a.length > 1) return a;
+      }
+    }
+  }catch(e){}
+  return TAG_DEFAULT.slice();
+})();
+function saveTags(){ try{ localStorage.setItem('timer_tags_v1', JSON.stringify(TAG_ALL)); }catch(e){} }
+var TAG_ICON = {'':'⭕','学习':'✏️','运动':'🏃','阅读':'📖','工作':'💼','其他':'✨','健身':'💪','写作':'✍️','考试':'📝','复盘':'🔁'};
+
+function delTag(v){
+  var idx = TAG_ALL.indexOf(v);
+  if(idx <= 0) return;
+  TAG_ALL.splice(idx, 1); saveTags();
+  var n = 0;
+  (db.tasks || []).forEach(function(t){ if(t.tag === v){ t.tag = ''; n++; } });
+  if(n) save();
+  if(_newTag === v){ _newTag = ''; syncNewTagBtn(); }
+  if(typeof renderAll === 'function') renderAll(false);
+  if(typeof toast === 'function') toast(n ? '已删除「' + v + '」，' + n + ' 个任务已清空标签' : '已删除「' + v + '」');
+}
+function syncNewTagBtn(){
+  var b = document.getElementById('newTaskTagBtn');
+  if(b){ b.textContent = _newTag || '标签'; b.classList.toggle('on', !!_newTag); }
+}
+
 function openTagPop(anchorEl, cur, onPick){
   var old = document.getElementById('tagPopMask'); if(old) old.remove();
   var mask = document.createElement('div');
@@ -15253,61 +15305,144 @@ function openTagPop(anchorEl, cur, onPick){
   var r = anchorEl.getBoundingClientRect();
   var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   var W = window.innerWidth, H = window.innerHeight;
-  var ICON = {'':'⭕','学习':'✏️','运动':'🏃','阅读':'📖','工作':'💼','其他':'✨'};
-  var GAP = 12;
+  var GAP = 12, editing = false;
 
-  // 先创建并测量，再布局，确保气泡互不重叠
-  var items = [];
-  for(var i = 0; i < TAG_ALL.length; i++){
-    var v = TAG_ALL[i];
-    var b = document.createElement('div');
-    b.className = 'tag-bub' + (v === (cur || '') ? ' on' : '');
-    b.setAttribute('data-v', v);
-    b.innerHTML = '<span class="tb-ico">' + (ICON[v] || '') + '</span><span>' + (v || '无标签') + '</span>';
-    b.style.left = '-999px'; b.style.top = '-999px'; b.style.visibility = 'hidden';
-    mask.appendChild(b);
-    items.push({ el: b, v: v, i: i });
-  }
-  for(var k = 0; k < items.length; k++){ items[k].w = items[k].el.offsetWidth || 74; }
+  var hint = document.createElement('div');
+  hint.className = 'tag-hint';
+  hint.textContent = '长按气泡可编辑标签';
+  mask.appendChild(hint);
 
-  // 两行交错：近行 + 远行，屏幕再窄也不会叠
-  var rowA = items.slice(0, 3), rowB = items.slice(3);
-  var ROW_GAP = 58, BASE_LIFT = 54;
-  var upOK = (cy - ROW_GAP * 2 - BASE_LIFT) > 6;
-
-  // 先把两行 y 一起算好，再整体平移避让边界（分开 clamp 会把两行压到同一高度）
-  var yA = upOK ? (cy - BASE_LIFT) : (cy + BASE_LIFT);
-  var yB = upOK ? (cy - BASE_LIFT - ROW_GAP) : (cy + BASE_LIFT + ROW_GAP);
-  var _lo = 44, _hi = H - 60;
-  var _min = Math.min(yA, yB), _max = Math.max(yA, yB);
-  if(_min < _lo){ var _d1 = _lo - _min; yA += _d1; yB += _d1; }
-  if(_max > _hi){ var _d2 = _max - _hi; yA -= _d2; yB -= _d2; }
-
-  function placeRow(row, rowIdx){
-    if(!row.length) return;
-    var total = 0;
-    for(var q = 0; q < row.length; q++) total += row[q].w;
-    total += GAP * (row.length - 1);
-    // 整行向右端对齐按钮，但不超出屏幕
-    var startX = Math.min(W - 14 - total, Math.max(14, cx - total * 0.70));
-    if(rowIdx === 1) startX = Math.max(14, startX - 10);
-    var y = rowIdx === 0 ? yA : yB;
-    var x = startX;
-    for(var j = 0; j < row.length; j++){
-      var it = row[j];
-      it.el.style.left = (x + it.w / 2) + 'px';
-      it.el.style.top = y + 'px';
-      it.el.style.visibility = 'visible';
-      it.el.style.animationDelay = (it.i * 32) + 'ms';
-      x += it.w + GAP;
+  function render(){
+    Array.prototype.slice.call(mask.querySelectorAll('.tag-bub')).forEach(function(n){ n.remove(); });
+    var items = [];
+    for(var i = 0; i < TAG_ALL.length; i++){
+      var v = TAG_ALL[i];
+      var b = document.createElement('div');
+      b.className = 'tag-bub' + (v === (cur || '') && !editing ? ' on' : '') + (editing ? ' edit' : '');
+      b.setAttribute('data-v', v);
+      var ico = TAG_ICON[v] || '🏷';
+      b.innerHTML = '<span class="tb-ico">' + ico + '</span><span>' + (v || '无标签') + '</span>' + (v ? '<i class="tb-x">×</i>' : '');
+      b.style.left = '-999px'; b.style.top = '-999px'; b.style.visibility = 'hidden';
+      mask.appendChild(b);
+      items.push({ el: b, v: v, i: items.length });
     }
+    if(editing){
+      var ab = document.createElement('div');
+      ab.className = 'tag-bub tag-add edit';
+      ab.innerHTML = '<span class="tb-ico">＋</span><span>新建</span>';
+      ab.style.left = '-999px'; ab.style.top = '-999px'; ab.style.visibility = 'hidden';
+      mask.appendChild(ab);
+      items.push({ el: ab, v: '__ADD__', i: items.length });
+    }
+    for(var k = 0; k < items.length; k++){ items[k].w = items[k].el.offsetWidth || 74; }
+
+    var per = 3, rows = [];
+    for(var q = 0; q < items.length; q += per) rows.push(items.slice(q, q + per));
+    var ROW_GAP = 56, BASE_LIFT = 54;
+    var spanY = (rows.length - 1) * ROW_GAP;
+    var upOK = (cy - spanY - BASE_LIFT - 22) > 6;
+    var ys = rows.map(function(_, idx){
+      return upOK ? (cy - BASE_LIFT - (rows.length - 1 - idx) * ROW_GAP)
+                  : (cy + BASE_LIFT + idx * ROW_GAP);
+    });
+    var _lo = 46, _hi = H - 74;
+    var _min = Math.min.apply(null, ys), _max = Math.max.apply(null, ys);
+    if(_min < _lo){ var d1 = _lo - _min; ys = ys.map(function(y){ return y + d1; }); _min += d1; _max += d1; }
+    if(_max > _hi){ var d2 = _max - _hi; ys = ys.map(function(y){ return y - d2; }); _min -= d2; _max -= d2; }
+
+    // 提示条跟着气泡组上方走，不遮住输入框
+    hint.style.top = Math.max(10, _min - 38) + 'px';
+    hint.style.bottom = 'auto';
+
+    rows.forEach(function(row, idx){
+      var total = 0;
+      row.forEach(function(it){ total += it.w; });
+      total += GAP * (row.length - 1);
+      var startX = Math.min(W - 14 - total, Math.max(14, cx - total * 0.70));
+      if(idx % 2 === 1) startX = Math.max(14, startX - 10);
+      var x = startX;
+      row.forEach(function(it){
+        it.el.style.left = (x + it.w / 2) + 'px';
+        it.el.style.top = ys[idx] + 'px';
+        it.el.style.visibility = 'visible';
+        if(!editing) it.el.style.animationDelay = (it.i * 32) + 'ms';
+        x += it.w + GAP;
+      });
+    });
   }
-  placeRow(rowA, 0);
-  placeRow(rowB, 1);
+  render();
+
+  function enterEdit(){
+    if(editing) return;
+    editing = true;
+    hint.textContent = '点 × 删除标签，点「＋新建」添加';
+    render();
+    try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+  }
+
+  // 长按气泡 → 进入编辑态
+  var lpT = 0;
+  mask.addEventListener('touchstart', function(e){
+    var b = e.target.closest && e.target.closest('.tag-bub');
+    if(!b) return;
+    clearTimeout(lpT);
+    lpT = setTimeout(function(){ enterEdit(); }, 480);
+  }, { passive: true });
+  ['touchmove', 'touchend', 'touchcancel'].forEach(function(ev){
+    mask.addEventListener(ev, function(){ clearTimeout(lpT); }, { passive: true });
+  });
+
+  function askNewTag(){
+    if(mask.querySelector('.tag-new-box')) return;
+    var box = document.createElement('div');
+    box.className = 'tag-new-box';
+    box.innerHTML = '<input class="tag-new-inp" maxlength="6" placeholder="新标签名"><button class="tag-new-ok">添加</button>';
+    mask.appendChild(box);
+    var inp = box.querySelector('input');
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+    function commit(){
+      var v = (inp.value || '').trim();
+      if(!v){ box.remove(); return; }
+      if(v.length > 6){ v = v.slice(0, 6); }
+      if(TAG_ALL.indexOf(v) >= 0){ if(typeof toast === 'function') toast('已经有这个标签了'); return; }
+      if(TAG_ALL.length >= 12){ if(typeof toast === 'function') toast('最多 12 个标签'); return; }
+      TAG_ALL.push(v); saveTags();
+      box.remove();
+      render();
+      if(typeof toast === 'function') toast('已添加标签「' + v + '」');
+    }
+    box.querySelector('.tag-new-ok').addEventListener('click', function(e){ e.stopPropagation(); commit(); });
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); commit(); } });
+    box.addEventListener('click', function(e){ e.stopPropagation(); });
+  }
 
   mask.addEventListener('click', function(e){
-    var it = e.target.closest ? e.target.closest('.tag-bub') : null;
-    if(it){ var v2 = it.getAttribute('data-v'); mask.remove(); onPick(v2); return; }
+    var xb = e.target.closest && e.target.closest('.tb-x');
+    if(xb){
+      e.stopPropagation();
+      var bb = xb.closest('.tag-bub');
+      var dv = bb.getAttribute('data-v');
+      bb.style.transition = 'transform .18s ease, opacity .18s ease';
+      bb.style.transform = 'translate(-50%,-50%) scale(.6)';
+      bb.style.opacity = '0';
+      setTimeout(function(){ delTag(dv); render(); }, 170);
+      return;
+    }
+    var ab = e.target.closest && e.target.closest('.tag-add');
+    if(ab){ e.stopPropagation(); askNewTag(); return; }
+    var it = e.target.closest && e.target.closest('.tag-bub');
+    if(it){
+      if(editing) return;
+      var v2 = it.getAttribute('data-v');
+      mask.remove(); onPick(v2); return;
+    }
+    if(e.target.closest && e.target.closest('.tag-new-box')) return;
+    if(editing){
+      editing = false;
+      hint.textContent = '长按气泡可编辑标签';
+      render();
+      return;
+    }
     mask.remove();
   });
 }
@@ -15324,7 +15459,7 @@ function bindNewTagBtn(){
   var lpTimer = 0, lpFired = false;
   b.addEventListener('touchstart', function(e){
     lpFired = false;
-    lpTimer = setTimeout(function(){ lpFired = true; openTagPop(b, _newTag, function(v){ _newTag = v; b.textContent = v || '标签'; b.classList.toggle('on', !!v); }); }, 420);
+    lpTimer = setTimeout(function(){ lpFired = true; openTagPop(b, _newTag, function(v){ _newTag = v; syncNewTagBtn(); }); }, 420);
   }, { passive: true });
   b.addEventListener('touchend', function(e){ clearTimeout(lpTimer); if(lpFired){ e.preventDefault(); } }, { passive: false });
   b.addEventListener('touchmove', function(){ clearTimeout(lpTimer); }, { passive: true });
@@ -15334,9 +15469,10 @@ function bindNewTagBtn(){
   });
 }
 function cycleNewTag(){
-  const T = ['', '学习', '运动', '阅读', '工作', '其他'];
-  _newTag = T[(T.indexOf(_newTag) + 1) % T.length];
-  const b = document.getElementById('newTaskTagBtn');
+  var T = TAG_ALL;
+  var i = T.indexOf(_newTag);
+  _newTag = T[(i + 1) % T.length];
+  syncNewTagBtn();
   if(b){ b.textContent = _newTag || '标签'; b.classList.toggle('on', !!_newTag); }
 }
 function resetNewTag(){
@@ -16724,6 +16860,18 @@ function closeHM(){
     if(!box) return;
     inp.addEventListener('focus', function(){ box.classList.add('focused'); });
     inp.addEventListener('blur',  function(){ box.classList.remove('focused'); });
+    // 点输入框任意位置（图标/留白）都能直接输入
+    box.addEventListener('click', function(e){
+      if(e.target.closest && e.target.closest('.tag-pick')) return;
+      if(document.activeElement !== inp) inp.focus();
+    });
+    // 键盘弹起后平滑滚到可见位置，避免输入框被顶掉
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize', function(){
+        if(document.activeElement !== inp) return;
+        setTimeout(function(){ try{ box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(_){} }, 140);
+      });
+    }
     function clear(e){
       if(box.contains(e.target)) return;
       box.classList.remove('focused');
