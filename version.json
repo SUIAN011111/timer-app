@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 65,
+  "pageVersion": 66,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "模拟完成后开屏期间预热渲染一帧，入场结束直接呈现成品，避免首帧卡顿。"
+  "notes": "开屏预渲染方块改为持续自转，WebGL首帧角度/位置接续，消除静止→动态的突兀切换。"
 }
