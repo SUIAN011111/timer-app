@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 42,
+  "pageVersion": 43,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "1. 删除「正在准备动画」遮罩，打开直接进开屏\n2. 开屏山形持续旋转直到界面加载好，之后下沉→上滑→淡出露出首页\n3. 修复开屏播两次（版本自检改为页内 BUILD_VER 比对，不再重载）\n4. 弹性滑动改为指数阻尼橡皮筋：越拉越紧拉不走，松手回弹带过冲\n5. 横滑时卡片层层错开浮动，整页有被拖动挤压的质感\n6. 上下滚动到顶/底继续拖也有阻尼回弹"
+  "notes": "1. Service Worker 升级 v4：不再预缓存 index.html，文档请求强制 no-store 绕过 HTTP 缓存\n2. 注册 SW 加 updateViaCache:none，避免 sw.js 被 600 秒缓存钉住\n3. 页面加 no-cache meta\n4. nosp=1 用完后清理 URL 参数，避免下次打开跳过开屏动画\n5. 彻底消除「正在准备动画」残留闪现"
 }

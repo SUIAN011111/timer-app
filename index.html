@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=42;
+<script>window.__splashHold=true;window.__BUILD_VER=43;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -16,6 +16,9 @@ window.__bootDone=function(){
 };
 </script>
 <meta charset="utf-8">
+<meta name="timer-nocache" http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#FDF9F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17069,6 +17072,7 @@ window.__replayAnim = function(){
   // 自动更新触发的重载（?nosp=1）-> 跳过开屏动画
   if((location.search||'').indexOf('nosp=1') >= 0){
     try{
+      try{ history.replaceState(null, '', location.pathname); }catch(e){}
       sp.style.display = 'none';
       window.__splashHold = false;
       bootDone();
@@ -17294,7 +17298,7 @@ window.__replayAnim = function(){
 window.__deferredPrompt = null;
 window.__pwaInstallable = false;
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js').then(function(reg){
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(function(reg){
     window.__swReady = true;
     if(reg && reg.update) reg.update().catch(function(){});
   }).catch(function(e){
