@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 67,
+  "pageVersion": 68,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "删除静态预渲染方块，3D方块首帧直接出现；three.min.js 加 preload 提前下载。"
+  "notes": "物理结果缓存：首次真实物理跑完存本地，之后开屏结束直接按缓存位置播放掉落动画（伪物理），不再跑物理，消除卡顿。"
 }
