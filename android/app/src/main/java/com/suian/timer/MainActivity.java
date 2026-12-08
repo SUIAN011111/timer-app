@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final String START_URL = "https://suian011111.github.io/timer-app/";
     private static final String VERSION_URL = "https://suian011111.github.io/timer-app/version.json";
-    private static final int MY_VERSION = 5;
+    private static final int MY_VERSION = 6;
     private static final int BAR_COLOR = 0xFFF7F5F0;
 
     private long pendingDownloadId = -1;
@@ -139,7 +139,18 @@ public class MainActivity extends Activity {
         try { wv.addJavascriptInterface(new Bridge(), "AndroidBridge"); } catch (Throwable ignored) { }
 
         setContentView(wv);
-        wv.loadUrl(START_URL);
+        // 缓存绕过：超过 30 分钟未加载则带时间戳强制取最新页面
+        String startUrl = START_URL;
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("timer_pref", MODE_PRIVATE);
+            long last = sp.getLong("lastLoad", 0L);
+            long now = System.currentTimeMillis();
+            if (now - last > 1800000L) {
+                startUrl = START_URL + "?t=" + now;
+                sp.edit().putLong("lastLoad", now).apply();
+            }
+        } catch (Throwable ignored) { }
+        wv.loadUrl(startUrl);
 
         try { registerDownloadReceiver(); } catch (Throwable ignored) { }
         try { wv.postDelayed(() -> { try { checkUpdate(); } catch (Throwable ignored) { } }, 2500); }
@@ -311,7 +322,7 @@ public class MainActivity extends Activity {
                             runOnUiThread(() -> {
                                 try {
                                     if (vc > MY_VERSION && !url.isEmpty()) showUpdateDialog(vc, name, notes, url);
-                                    else Toast.makeText(MainActivity.this, "已是最新版本 v1.4", Toast.LENGTH_SHORT).show();
+                                    else Toast.makeText(MainActivity.this, "已是最新版本 v1.5", Toast.LENGTH_SHORT).show();
                                 } catch (Throwable ignored) { }
                             });
                         } catch (Throwable e) {
