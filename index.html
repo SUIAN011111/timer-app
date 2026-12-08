@@ -16161,7 +16161,15 @@ window.__replayAnim = function(){
       try{ var _o = JSON.parse(_v); if(_o && _o.running){ hasRunning = true; break; } }catch(e){}
     }
   }catch(e){}
-  if(hasRunning){
+  // 今天已经播过一次 -> 也不再播
+  var playedToday = false;
+  try{
+    var _d = new Date();
+    var _today = _d.getFullYear() + '-' + (_d.getMonth()+1) + '-' + _d.getDate();
+    if(localStorage.getItem('splash_day') === _today) playedToday = true;
+  }catch(e){}
+
+  if(hasRunning || playedToday){
     sp.style.display = 'none';
     window.__splashHold = false;
     var _rt = performance.now();
@@ -16184,6 +16192,10 @@ window.__replayAnim = function(){
   function finish(){
     if(finished) return;
     finished = true;
+    try{
+      var _d2 = new Date();
+      localStorage.setItem('splash_day', _d2.getFullYear() + '-' + (_d2.getMonth()+1) + '-' + _d2.getDate());
+    }catch(e){}
     // 放开物理：从这里开始方块才真正开始掉落
     window.__splashHold = false;
     var _t = performance.now();
@@ -16341,11 +16353,35 @@ window.__replayAnim = function(){
 })();
 </script>
 <script>
+/* ===== PWA：注册 Service Worker + 捕获安装能力 ===== */
+window.__deferredPrompt = null;
+window.__pwaInstallable = false;
 if('serviceWorker' in navigator){
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    window.__swReady = true;
+    if(reg && reg.update) reg.update().catch(function(){});
+  }).catch(function(e){
+    window.__swError = String(e && e.message || e);
+    try{ console.error('[SW] register failed:', e); }catch(_){}
   });
 }
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  window.__deferredPrompt = e;
+  window.__pwaInstallable = true;
+  try{ document.documentElement.setAttribute('data-pwa-installable','1'); }catch(_){}
+});
+window.addEventListener('appinstalled', function(){
+  window.__deferredPrompt = null;
+  try{ document.documentElement.removeAttribute('data-pwa-installable'); }catch(_){}
+});
+window.__pwaInstall = function(){
+  var e = window.__deferredPrompt;
+  if(!e) return Promise.resolve('no-prompt');
+  window.__deferredPrompt = null;
+  try{ e.prompt(); }catch(_){}
+  return e.userChoice.then(function(r){ return r && r.outcome || 'done'; }).catch(function(){ return 'err'; });
+};
 </script>
 </body>
 </html>
