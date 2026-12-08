@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 50,
+  "pageVersion": 51,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏回归第一版绿色配色与四段动画：方块升起→绕Y轴自转360°→长成圆锥→持续旋转不停留，直到加载完成；加载完成后微微下沉→向上飞走→淡出，首页同步淡入。打开即开始，无延迟无空白。"
+  "notes": "开屏兜底路径重写：不再用 CSS 二维方块，改为 2D canvas 手写 3D 投影渲染立方体→圆锥。无 WebGL 的设备也能看到完整四段动画（升起、自转360°、变圆锥、持续旋转）+ 下沉上飞淡出。canvas 默认显示以保证 WebGL 上下文创建可靠。"
 }

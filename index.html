@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=50;
+<script>window.__splashHold=true;window.__BUILD_VER=51;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -500,11 +500,11 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* 开屏 → 主界面交叉淡入，避免硬切突兀 */
 .page-boot{opacity:0}
 .page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
-#splashCv{width:min(64vw,270px);height:min(64vw,270px);display:none}
+#splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
 .sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
 .sp-title{font-size:20px;font-weight:800;color:#4a5d47;letter-spacing:2px;text-align:center}
 .sp-sub{font-size:11.5px;color:#9aa79a;margin-top:5px;letter-spacing:.6px;text-align:center}
-.sp-fallback{width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#a8d8b9,#7cbf97);
+.sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#a8d8b9,#7cbf97);
   box-shadow:0 10px 26px rgba(124,191,151,.35);animation:spSpin 1.5s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes spSpin{0%{transform:rotateY(0) scale(.9)}50%{transform:rotateY(180deg) scale(1)}100%{transform:rotateY(360deg) scale(.9)}}
 </style>
@@ -16916,7 +16916,10 @@ window.__replayAnim = function(){
   function fallback(){
     if(fbMade) return;
     fbMade = true;
-    try{ cv.style.display = 'none'; }catch(e){}
+    var ctx = null;
+    try{ ctx = cv.getContext('2d'); }catch(e){}
+    if(ctx){ fallback2D(ctx); return; }
+    // 连 2D 上下文都拿不到：退回 CSS 方块
     var d = document.getElementById('spCss');
     if(d) d.style.display = 'block';
     (function wait(){
@@ -16924,6 +16927,132 @@ window.__replayAnim = function(){
       if(isReady()){ exit(); return; }
       setTimeout(wait, 150);
     })();
+  }
+
+  /* 2D canvas 伪 3D：立方体 → 方锥，四段动画与 WebGL 版一致 */
+  function fallback2D(ctx){
+    try{ cv.style.display = 'block'; }catch(e){}
+    var CW = cv.clientWidth || 250, CH = cv.clientHeight || 250;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
+    try{ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }catch(e){}
+
+    var cx = CW / 2, cy = CH / 2;
+    var S = 0.95;
+    var R = 1.06, RTOP = 0.035, HTOP = 1.78;
+
+    var CUBE = [
+      [-S,-S,-S],[ S,-S,-S],[ S,-S, S],[-S,-S, S],
+      [-S, S,-S],[ S, S,-S],[ S, S, S],[-S, S, S]
+    ];
+    var CONE = [
+      [-R,-S,-R],[ R,-S,-R],[ R,-S, R],[-R,-S, R],
+      [-RTOP,HTOP,-RTOP],[ RTOP,HTOP,-RTOP],[ RTOP,HTOP, RTOP],[-RTOP,HTOP, RTOP]
+    ];
+    var FACES = [
+      [0,1,2,3],
+      [4,5,6,7],
+      [3,2,6,7],
+      [1,0,4,5],
+      [0,3,7,4],
+      [2,1,5,6]
+    ];
+
+    var DUR = 2950, MORPH_END = 0.68;
+    var tS = performance.now();
+    var spinBase = 0, spinning = false, alive = true;
+
+    function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+    function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
+
+    var V = [], P2 = [];
+
+    function draw(){
+      if(!alive) return;
+      try{
+        var el = performance.now() - tS;
+        var p = Math.min(1, el / DUR);
+
+        var rise = easeOut(Math.min(1, p / 0.09));
+        var yOff = -1.25 + 1.25 * rise;
+
+        var ang = easeInOut(Math.min(1, p / 0.40)) * Math.PI * 2;
+        var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35) / 0.33)));
+
+        if(p >= MORPH_END){
+          if(!spinning){ spinning = true; spinBase = ang; }
+          spinBase += 0.030;
+          ang = spinBase;
+          yOff += Math.sin(el / 1400) * 0.05;
+        }
+
+        for(var i = 0; i < 8; i++){
+          V[i] = [
+            CUBE[i][0] + (CONE[i][0] - CUBE[i][0]) * morph,
+            CUBE[i][1] + (CONE[i][1] - CUBE[i][1]) * morph + yOff,
+            CUBE[i][2] + (CONE[i][2] - CUBE[i][2]) * morph
+          ];
+        }
+
+        var cosA = Math.cos(ang), sinA = Math.sin(ang);
+        var CAMZ = 5.2, K = 64;
+        for(var j = 0; j < 8; j++){
+          var v = V[j];
+          var rx = v[0] * cosA + v[2] * sinA;
+          var rz = -v[0] * sinA + v[2] * cosA;
+          var ry = v[1];
+          var sc = CAMZ / (CAMZ + rz);
+          P2[j] = [cx + rx * sc * K, cy - ry * sc * K, rz];
+        }
+
+        ctx.clearRect(0, 0, CW, CH);
+
+        var order = [];
+        for(var f = 0; f < 6; f++){
+          var idx = FACES[f];
+          var zsum = P2[idx[0]][2] + P2[idx[1]][2] + P2[idx[2]][2] + P2[idx[3]][2];
+          order.push([f, zsum / 4]);
+        }
+        order.sort(function(a, b){ return a[1] - b[1]; });
+
+        for(var oi = 0; oi < 6; oi++){
+          var fi = order[oi][0];
+          var ix = FACES[fi];
+
+          var hy = (V[ix[0]][1] + V[ix[1]][1] + V[ix[2]][1] + V[ix[3]][1]) / 4;
+          var tt = Math.max(0, Math.min(1, (hy + S) / (HTOP + S)));
+          var cr, cg, cb;
+          if(tt < 0.62){
+            var ka = tt / 0.62;
+            cr = 140 + 60*ka; cg = 200 - 5*ka; cb = 158 + 6*ka;
+          } else {
+            var kb = (tt - 0.62) / 0.38;
+            cr = 200 + 52*kb; cg = 195 + 55*kb; cb = 164 + 82*kb;
+          }
+          var shade = 0.90 + 0.10 * Math.abs(Math.cos(ang + fi * 1.05));
+
+          ctx.beginPath();
+          ctx.moveTo(P2[ix[0]][0], P2[ix[0]][1]);
+          ctx.lineTo(P2[ix[1]][0], P2[ix[1]][1]);
+          ctx.lineTo(P2[ix[2]][0], P2[ix[2]][1]);
+          ctx.lineTo(P2[ix[3]][0], P2[ix[3]][1]);
+          ctx.closePath();
+          ctx.fillStyle = 'rgb(' + Math.round(cr*shade) + ',' + Math.round(cg*shade) + ',' + Math.round(cb*shade) + ')';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.30)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        if(isReady()){ alive = false; exit(); return; }
+        requestAnimationFrame(draw);
+      }catch(err){
+        alive = false;
+        try{ console.error('splash2d error', err); }catch(e){}
+        exit();
+      }
+    }
+    requestAnimationFrame(draw);
   }
 
   function hasWebGL(){
