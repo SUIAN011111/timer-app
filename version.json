@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 52,
+  "pageVersion": 53,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "配色恢复粉色系（暖粉背景、粉色山体、深棕标题），不再改动；开屏持续旋转速度从 0.030 降到 0.017（约 6 秒一圈），与 WebGL 版一致。"
+  "notes": "修复开屏空白：彻底移除 WebGL 开屏路径，统一用 2D canvas 伪 3D。此前鸿蒙 ArkWeb 上 WebGL 检测通过但渲染异常，canvas 被绑定 webgl 后无法再取 2d 上下文，导致兜底失效、开屏只剩文字。同时删除约 140 行不可达的 WebGL 开屏代码。"
 }
