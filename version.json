@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 53,
+  "pageVersion": 54,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复开屏空白：彻底移除 WebGL 开屏路径，统一用 2D canvas 伪 3D。此前鸿蒙 ArkWeb 上 WebGL 检测通过但渲染异常，canvas 被绑定 webgl 后无法再取 2d 上下文，导致兜底失效、开屏只剩文字。同时删除约 140 行不可达的 WebGL 开屏代码。"
+  "notes": "修复开屏跳两次：页面内 __BUILD_VER 与 version.json 版本号不同步，导致加载 2 秒后误判有新版本自动重载、开屏播两遍。同时修复动画只播到 68% 就退出的问题（MIN_SHOW 2000ms 早于动画 2950ms，导致成形后停留与持续旋转被砍掉）。开屏形态改为细分网格（SEG=6）+ 俯视投影 + 屏幕空间法线明暗，还原第一版的方块自转→隆起成山的变换方式，配色保持粉色。"
 }

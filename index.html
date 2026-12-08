@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=52;
+<script>window.__splashHold=true;window.__BUILD_VER=54;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -16929,7 +16929,7 @@ window.__replayAnim = function(){
     })();
   }
 
-  /* 2D canvas 伪 3D：立方体 → 方锥，四段动画与 WebGL 版一致 */
+  /* 2D canvas 伪 3D：细分网格立方体 → 起伏圆锥山（还原第一版形态） */
   function fallback2D(ctx){
     try{ cv.style.display = 'block'; }catch(e){}
     var CW = cv.clientWidth || 250, CH = cv.clientHeight || 250;
@@ -16938,34 +16938,53 @@ window.__replayAnim = function(){
     try{ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }catch(e){}
 
     var cx = CW / 2, cy = CH / 2;
-    var S = 0.95;
-    var R = 1.06, RTOP = 0.035, HTOP = 1.78;
+    var SZ = 2.2, HALF = SZ / 2, MX = 1.35;
+    var SEG = 6, N = SEG + 1;
 
-    var CUBE = [
-      [-S,-S,-S],[ S,-S,-S],[ S,-S, S],[-S,-S, S],
-      [-S, S,-S],[ S, S,-S],[ S, S, S],[-S, S, S]
+    var faceDefs = [
+      function(u,v){ return [ u*SZ-HALF, v*SZ-HALF,  HALF ]; },
+      function(u,v){ return [ u*SZ-HALF, v*SZ-HALF, -HALF ]; },
+      function(u,v){ return [ -HALF,     v*SZ-HALF, u*SZ-HALF ]; },
+      function(u,v){ return [  HALF,     v*SZ-HALF, u*SZ-HALF ]; },
+      function(u,v){ return [ u*SZ-HALF,  HALF,     v*SZ-HALF ]; },
+      function(u,v){ return [ u*SZ-HALF, -HALF,     v*SZ-HALF ]; }
     ];
-    var CONE = [
-      [-R,-S,-R],[ R,-S,-R],[ R,-S, R],[-R,-S, R],
-      [-RTOP,HTOP,-RTOP],[ RTOP,HTOP,-RTOP],[ RTOP,HTOP, RTOP],[-RTOP,HTOP, RTOP]
-    ];
-    var FACES = [
-      [0,1,2,3],
-      [4,5,6,7],
-      [3,2,6,7],
-      [1,0,4,5],
-      [0,3,7,4],
-      [2,1,5,6]
-    ];
+
+    var BX = [], TX = [], QUADS = [];
+    for(var f = 0; f < 6; f++){
+      var base = BX.length;
+      for(var j = 0; j < N; j++){
+        for(var i = 0; i < N; i++){
+          var pt = faceDefs[f](i/SEG, j/SEG);
+          var x = pt[0], y = pt[1], z = pt[2];
+          BX.push([x, y, z]);
+          var nx = x/MX, nz = z/MX;
+          var rr = Math.min(1, Math.sqrt(nx*nx + nz*nz));
+          var wob = Math.sin(nx*4.3 + 0.7)*0.24 + Math.cos(nz*3.6 - 0.4)*0.20 + Math.sin((nx+nz)*6.1)*0.10;
+          var hgt = Math.pow(1 - rr, 1.20)*2.25 + wob*(0.40 + rr*0.55);
+          var ty = hgt - 1.05;
+          if(y <= -HALF + 1e-6) ty = -1.05;
+          TX.push([ x*(1 - rr*0.20), ty, z*(1 - rr*0.20) ]);
+        }
+      }
+      for(var j2 = 0; j2 < SEG; j2++){
+        for(var i2 = 0; i2 < SEG; i2++){
+          var a = base + j2*N + i2;
+          QUADS.push([a, a+1, a+N+1, a+N]);
+        }
+      }
+    }
 
     var DUR = 2950, MORPH_END = 0.68;
     var tS = performance.now();
     var spinBase = 0, spinning = false, alive = true;
-
     function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
     function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
 
-    var V = [], P2 = [];
+    var CAMZ = 8.0, K = 70, TILT = 0.30;
+    var cosT = Math.cos(TILT), sinT = Math.sin(TILT);
+    var VY = [], PX = [], PY = [], PZ = [];
+    var order = [];
 
     function draw(){
       if(!alive) return;
@@ -16973,78 +16992,77 @@ window.__replayAnim = function(){
         var el = performance.now() - tS;
         var p = Math.min(1, el / DUR);
 
-        var rise = easeOut(Math.min(1, p / 0.09));
-        var yOff = -1.25 + 1.25 * rise;
+        var rise = easeOut(Math.min(1, p/0.09));
+        var yOff = -3.2 + 3.2*rise;
 
-        var ang = easeInOut(Math.min(1, p / 0.40)) * Math.PI * 2;
-        var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35) / 0.33)));
+        var ang = easeInOut(Math.min(1, p/0.40)) * Math.PI * 2;
+        var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));
 
         if(p >= MORPH_END){
           if(!spinning){ spinning = true; spinBase = ang; }
           spinBase += 0.017;
           ang = spinBase;
-          yOff += Math.sin(el / 1400) * 0.05;
-        }
-
-        for(var i = 0; i < 8; i++){
-          V[i] = [
-            CUBE[i][0] + (CONE[i][0] - CUBE[i][0]) * morph,
-            CUBE[i][1] + (CONE[i][1] - CUBE[i][1]) * morph + yOff,
-            CUBE[i][2] + (CONE[i][2] - CUBE[i][2]) * morph
-          ];
+          yOff += Math.sin(el/1400)*0.05;
         }
 
         var cosA = Math.cos(ang), sinA = Math.sin(ang);
-        var CAMZ = 5.2, K = 64;
-        for(var j = 0; j < 8; j++){
-          var v = V[j];
-          var rx = v[0] * cosA + v[2] * sinA;
-          var rz = -v[0] * sinA + v[2] * cosA;
-          var ry = v[1];
-          var sc = CAMZ / (CAMZ + rz);
-          P2[j] = [cx + rx * sc * K, cy - ry * sc * K, rz];
+        var cnt = BX.length;
+        for(var k = 0; k < cnt; k++){
+          var bx = BX[k], tx = TX[k];
+          var vx = bx[0] + (tx[0] - bx[0])*morph;
+          var vy = bx[1] + (tx[1] - bx[1])*morph + yOff;
+          var vz = bx[2] + (tx[2] - bx[2])*morph;
+          var rx = vx*cosA + vz*sinA;
+          var rz0 = -vx*sinA + vz*cosA;
+          var ry2 = vy*cosT - rz0*sinT;
+          var rz = vy*sinT + rz0*cosT;
+          var sc = CAMZ/(CAMZ + rz);
+          VY[k] = vy;
+          PX[k] = cx + rx*sc*K;
+          PY[k] = cy - ry2*sc*K;
+          PZ[k] = rz;
         }
 
-        ctx.clearRect(0, 0, CW, CH);
-
-        var order = [];
-        for(var f = 0; f < 6; f++){
-          var idx = FACES[f];
-          var zsum = P2[idx[0]][2] + P2[idx[1]][2] + P2[idx[2]][2] + P2[idx[3]][2];
-          order.push([f, zsum / 4]);
+        order.length = 0;
+        for(var q = 0; q < QUADS.length; q++){
+          var Q = QUADS[q];
+          order.push([q, (PZ[Q[0]] + PZ[Q[1]] + PZ[Q[2]] + PZ[Q[3]])*0.25]);
         }
         order.sort(function(a, b){ return a[1] - b[1]; });
 
-        for(var oi = 0; oi < 6; oi++){
-          var fi = order[oi][0];
-          var ix = FACES[fi];
+        ctx.clearRect(0, 0, CW, CH);
 
-          var hy = (V[ix[0]][1] + V[ix[1]][1] + V[ix[2]][1] + V[ix[3]][1]) / 4;
-          var tt = Math.max(0, Math.min(1, (hy + S) / (HTOP + S)));
+        for(var oi = 0; oi < order.length; oi++){
+          var qi = order[oi][0];
+          var Q2 = QUADS[qi];
+          var hy = (VY[Q2[0]] + VY[Q2[1]] + VY[Q2[2]] + VY[Q2[3]])*0.25 + 1.05;
+          var tt = Math.max(0, Math.min(1, hy/2.25));
           var cr, cg, cb;
           if(tt < 0.62){
-            var ka = tt / 0.62;
+            var ka = tt/0.62;
             cr = 224 + 15*ka; cg = 173 + 25*ka; cb = 166 + 25*ka;
           } else {
-            var kb = (tt - 0.62) / 0.38;
+            var kb = (tt - 0.62)/0.38;
             cr = 237 + 13*kb; cg = 204 + 38*kb; cb = 194 + 51*kb;
           }
-          var shade = 0.90 + 0.10 * Math.abs(Math.cos(ang + fi * 1.05));
+          var e1x = PX[Q2[1]] - PX[Q2[0]], e1y = PY[Q2[1]] - PY[Q2[0]];
+          var e2x = PX[Q2[3]] - PX[Q2[0]], e2y = PY[Q2[3]] - PY[Q2[0]];
+          var cr2 = e1x*e2y - e1y*e2x;
+          var nl = Math.max(-1, Math.min(1, cr2/260));
+          var shade = 0.84 + 0.20*(nl*0.5 + 0.5);
 
           ctx.beginPath();
-          ctx.moveTo(P2[ix[0]][0], P2[ix[0]][1]);
-          ctx.lineTo(P2[ix[1]][0], P2[ix[1]][1]);
-          ctx.lineTo(P2[ix[2]][0], P2[ix[2]][1]);
-          ctx.lineTo(P2[ix[3]][0], P2[ix[3]][1]);
+          ctx.moveTo(PX[Q2[0]], PY[Q2[0]]);
+          ctx.lineTo(PX[Q2[1]], PY[Q2[1]]);
+          ctx.lineTo(PX[Q2[2]], PY[Q2[2]]);
+          ctx.lineTo(PX[Q2[3]], PY[Q2[3]]);
           ctx.closePath();
           ctx.fillStyle = 'rgb(' + Math.round(cr*shade) + ',' + Math.round(cg*shade) + ',' + Math.round(cb*shade) + ')';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,.30)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
         }
 
-        if(isReady()){ alive = false; exit(); return; }
+        if(el > DUR + 600 && isReady()){ alive = false; exit(); return; }
+        if(el > 6500){ alive = false; exit(); return; }
         requestAnimationFrame(draw);
       }catch(err){
         alive = false;
