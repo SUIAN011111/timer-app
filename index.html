@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=45;
+<script>window.__splashHold=true;window.__BUILD_VER=46;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -17280,9 +17280,18 @@ window.__replayAnim = function(){
 window.__deferredPrompt = null;
 window.__pwaInstallable = false;
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(function(reg){
+  var SW_VER = 'sw.js?v=4';
+  navigator.serviceWorker.register(SW_VER, {updateViaCache:'none'}).then(function(reg){
     window.__swReady = true;
     if(reg && reg.update) reg.update().catch(function(){});
+    /* 自愈：若页面仍被旧版 Service Worker 控制，注销并重载一次（只做一次，防死循环） */
+    try{
+      var c = navigator.serviceWorker.controller;
+      if(c && c.scriptURL.indexOf('sw.js?v=4') < 0 && sessionStorage.getItem('swFixDone') !== '1'){
+        sessionStorage.setItem('swFixDone','1');
+        reg.unregister().then(function(){ location.reload(); }).catch(function(){});
+      }
+    }catch(_){}
   }).catch(function(e){
     window.__swError = String(e && e.message || e);
     try{ console.error('[SW] register failed:', e); }catch(_){}

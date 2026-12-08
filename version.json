@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 45,
+  "pageVersion": 46,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏动画连贯合并：旋转方块 → 长成铅笔山 → 持续旋转 → 加载好整体上飞淡出。flatShading 下移除每帧法线重算，性能更稳。"
+  "notes": "Service Worker 注册 URL 版本化为 sw.js?v=4；页面启动自动检测旧 SW 并注销重载一次，之后永久免手动清缓存。"
 }
