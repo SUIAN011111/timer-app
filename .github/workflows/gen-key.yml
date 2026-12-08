@@ -1,0 +1,17 @@
+name: gen-key
+on:
+  workflow_dispatch:
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    steps:
+      - name: generate keystore
+        run: |
+          keytool -genkeypair -v -keystore ks.jks -alias timer \
+            -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass timer2026 -keypass timer2026 \
+            -dname "CN=Timer, OU=Dev, O=Suian, L=Chengdu, S=Sichuan, C=CN"
+          echo "===BEGIN_B64==="
+          base64 -w0 ks.jks
+          echo ""
+          echo "===END_B64==="
