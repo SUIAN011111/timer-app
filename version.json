@@ -1,6 +1,7 @@
 {
   "versionCode": 6,
   "versionName": "1.5",
+  "pageVersion": 2,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "更新内容：\n1. 启动时自动绕过页面缓存，改完立即生效\n2. 保留 v1.4 的闪退修复与整块按压效果"
+  "notes": "更新内容：\n1. 按压效果改为整块轻压（2.5px），去掉内凹\n2. 新增页面自动版本检测 + 设置页手动刷新"
 }
