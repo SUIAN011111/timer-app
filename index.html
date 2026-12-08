@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=48;
+<script>window.__splashHold=true;window.__BUILD_VER=49;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -14276,175 +14276,6 @@ function obbIntersect(A, B){
 }
 
 /* 撒落 + 滑落散开 */
-function buildBlocks(n){
-  const R = mulberry32(20241207);
-  const blocks = [];
-  const grid = new Map();
-  const CELL = 2.4;
-  const gk = (a,b) => a + ',' + b;
-
-  function reg(i){
-    const b = blocks[i];
-    const k = gk(Math.floor(b.c[0]/CELL), Math.floor(b.c[2]/CELL));
-    let a = grid.get(k);
-    if(!a){ a = []; grid.set(k, a); }
-    a.push(i);
-  }
-  function near(x, z, rad){
-    const out = [];
-    const c0 = Math.floor((x-rad)/CELL), c1 = Math.floor((x+rad)/CELL);
-    const d0 = Math.floor((z-rad)/CELL), d1 = Math.floor((z+rad)/CELL);
-    for(let cx=c0; cx<=c1; cx++) for(let cz=d0; cz<=d1; cz++){
-      const a = grid.get(gk(cx,cz));
-      if(a) for(let t=0;t<a.length;t++) out.push(a[t]);
-    }
-    return out;
-  }
-
-  const Rmax = Math.max(2.2, 1.02 * Math.cbrt(n));
-  const SPREAD = Rmax * 0.42;
-
-  const probe = { c: [0,0,0], R: null, h: 0.5 };
-
-  function hitAt(x, y, z, Rm){
-    probe.c[0]=x; probe.c[1]=y; probe.c[2]=z; probe.R=Rm;
-    const list = near(x, z, 1.9);
-    for(let t=0;t<list.length;t++){
-      const b = blocks[list[t]];
-      if(Math.abs(b.c[1]-y) > 1.7) continue;
-      if(obbIntersect(probe, b)) return true;
-    }
-    return false;
-  }
-
-  // 真支撑：重心水平投影落在下方方块顶面内（水平 ≤0.55、垂直差 ≤1.45）
-  function solidSupport(x, z, y){
-    const list = near(x, z, 1.1);
-    for(let t=0;t<list.length;t++){
-      const b = blocks[list[t]];
-      if(b.c[1] >= y - 0.15) continue;
-      if(y - b.c[1] > 1.45) continue;
-      if(Math.hypot(x - b.c[0], z - b.c[2]) <= 0.55) return true;
-    }
-    return false;
-  }
-
-  // 重心是否有支撑：水平 ≤0.5、垂直差 ≤1.45
-  function hasSupportBelow(x, z, y){
-    const list = near(x, z, 1.0);
-    for(let t=0;t<list.length;t++){
-      const c = blocks[list[t]];
-      if(c.c[1] >= y - 0.15) continue;
-      if(y - c.c[1] > 1.45) continue;
-      if(Math.hypot(x - c.c[0], z - c.c[2]) <= 0.58) return true;
-    }
-    return false;
-  }
-
-  function fallTo(x, z, Rm){
-    let top = 0.5;
-    const list = near(x, z, 1.9);
-    for(let t=0;t<list.length;t++){
-      const b = blocks[list[t]];
-      if(b.c[1] > top) top = b.c[1];
-    }
-    let hi = top + 1.4;
-    if(hi < 1.4) hi = 1.4;
-    let prev = hi;
-    for(let y = hi; y >= 0.45; y -= 0.45){
-      if(hitAt(x, y, z, Rm)){
-        let lo = y, up = prev;
-        for(let k=0;k<8;k++){
-          const m = (lo+up)/2;
-          if(hitAt(x, m, z, Rm)) lo = m; else up = m;
-        }
-        return up;
-      }
-      prev = y;
-    }
-    return 0.5;
-  }
-
-  let sumX = 0, sumZ = 0;
-  const gauss = () => (R() + R() + R() + R() - 2) / 1.2;
-
-  for(let i=0; i<n; i++){
-    // 落点：围绕堆的重心做正态分布，越靠中心越容易落
-    let x = 0, z = 0;
-    if(blocks.length > 0){
-      const cx = sumX / blocks.length;
-      const cz = sumZ / blocks.length;
-      // 落点：圆盘内面积均匀分布（中心和外圈密度相同）→ 自然堆成山，不成柱
-      const rMax = 1.45 * Math.cbrt(blocks.length + 1);
-      const ang0 = R() * Math.PI * 2;
-      const rr0 = rMax * Math.sqrt(R());
-      x = cx + Math.cos(ang0) * rr0;
-      z = cz + Math.sin(ang0) * rr0;
-    }
-
-    const rx = (R()-0.5) * 0.42;      // 前后倾斜 ±12°
-    const ry = (R()-0.5) * 0.70;      // 水平朝向 ±20°
-    const rz = (R()-0.5) * 0.42;      // 左右倾斜 ±12°
-    const Rm = rotMat(rx, ry, rz);
-
-    // 竖直下落
-    let y = fallTo(x, z, Rm);
-
-    // 重心校正：只在真悬空（重心超出支撑面）时小幅滑动，否则原地停住
-    for(let it = 0; it < 2; it++){
-      if(y <= 0.55) break;
-      if(hasSupportBelow(x, z, y)) break;
-      let moved = false;
-      for(let k = 0; k < 8; k++){
-        const a2 = k * Math.PI / 4;
-        const nx = x + Math.cos(a2) * 0.32;
-        const nz = z + Math.sin(a2) * 0.32;
-        const ny = fallTo(nx, nz, Rm);
-        if(hasSupportBelow(nx, nz, ny)){ x = nx; z = nz; y = ny; moved = true; break; }
-      }
-      if(!moved) break;
-    }
-    if(y > 0.55 && !hasSupportBelow(x, z, y)){
-      // 兜底：直接在地面层找空位落地（不往堆内拉，堆才能向外铺开）
-      let landed = false;
-      for(let r = 0; r <= 7.0 && !landed; r += 0.4){
-        for(let k = 0; k < 10; k++){
-          const nx = x + Math.cos(k * Math.PI / 5) * r;
-          const nz = z + Math.sin(k * Math.PI / 5) * r;
-          if(fallTo(nx, nz, Rm) <= 0.55){ x = nx; z = nz; y = 0.5; landed = true; break; }
-        }
-      }
-      if(!landed) y = fallTo(x, z, Rm);
-    }
-
-    const ci = Math.floor(R() * BLOCK_COLORS.length);
-    blocks.push({ c:[x,y,z], R: Rm, h: 0.5, rx: rx, ry: ry, rz: rz, ci: ci });
-    reg(blocks.length - 1);
-    sumX += x; sumZ += z;
-  }
-
-  // ===== 强制沉降：从低到高重新落一次，凡是下方没实体的全部掉下去 =====
-  for(let pass = 0; pass < 3; pass++){
-    const order = [];
-    for(let i = 0; i < blocks.length; i++) order.push(i);
-    order.sort((a, b) => blocks[a].c[1] - blocks[b].c[1]);
-    grid.clear();
-    for(let t = 0; t < order.length; t++){
-      const i = order[t];
-      const b = blocks[i];
-      const y2 = fallTo(b.c[0], b.c[2], b.R);
-      if(y2 < b.c[1]) b.c[1] = y2;
-      reg(i);
-    }
-  }
-
-  return blocks.map((b, i) => ({
-    i: i,
-    x: b.c[0], y: b.c[1], z: b.c[2],
-    rx: b.rx, ry: b.ry, rz: b.rz,
-    ci: b.ci
-  }));
-}
 /* 旧版本缓存清理：避免读到上一版算法的布局 */
 try{
   for(let _i = localStorage.length - 1; _i >= 0; _i--){
@@ -15479,13 +15310,6 @@ function resetNewTag(){
   if(b){ b.textContent = '标签'; b.classList.remove('on'); }
 }
 const TAGS = ['', '学习', '运动', '阅读', '工作', '其他'];
-function setTag(id){
-  const t = db.tasks.find(x => x.id === id); if(!t) return;
-  var i = TAGS.indexOf(t.tag || '');
-  t.tag = TAGS[(i + 1) % TAGS.length];
-  save(); renderAll(false);
-  if(typeof toast === 'function') toast(t.tag ? '标签：' + t.tag : '已清除标签');
-}
 function drawVine(){
   var cv = document.getElementById('vineCanvas');
   if(!cv) return;
@@ -15587,15 +15411,6 @@ function growthStage(){
   if(h < 200) return { i:3, name:'大树', desc:'亭亭如盖，能遮风雨',   ico:'🌲' };
   if(h < 1000)return { i:4, name:'森林', desc:'一片林子，郁郁葱葱',   ico:'🌲🌲' };
   return { i:5, name:'山脉', desc:'已成山脉，无人能撼', ico:'🏔' };
-}
-function renderStreak(){
-  var el = document.getElementById('streakCard'); if(!el) return;
-  var sd = streakDays(), st = growthStage();
-  el.innerHTML = '<div class="streak-in" onclick="eggTap()">'
-    + '<div class="sk-ico">' + st.ico + '</div>'
-    + '<div class="sk-mid"><div class="sk-name">' + st.name + '</div><div class="sk-desc">' + st.desc + '</div></div>'
-    + '<div class="sk-right"><div class="sk-fire">' + sd + '</div><div class="sk-flb">连续天数</div></div>'
-    + '</div>';
 }
 function eggTap(){
   var el = document.getElementById('streakCard'); if(!el) return;
@@ -16662,21 +16477,6 @@ function stageOf(meters){
   return { name: name, next: next };
 }
 
-function towerData(n){
-  var P = window.__phys;
-  if(P && P.bodies && P.bodies.length && P.releaseIdx >= P.bodies.length){
-    var out = [];
-    for(var i = 0; i < P.bodies.length; i++){
-      var b = P.bodies[i];
-      out.push({ x: b.position.x, y: b.position.y, z: b.position.z, c: i % 6 });
-    }
-    return out;
-  }
-  try{
-    var bl = getBlocks(n);
-    return bl.map(function(b){ return { x: b.x, y: b.y, z: b.z, c: b.ci }; });
-  }catch(e){ return []; }
-}
 
 /* 垂直积木柱：一块块往上叠，高度严格 = 块数×10米 */
 function drawTower(n, x0, topY, w, bottomY){
@@ -17069,16 +16869,6 @@ window.__replayAnim = function(){
 
   function bootDone(){ try{ if(window.__bootDone) window.__bootDone(); }catch(e){} }
 
-  function hardSkip(){
-    try{
-      sp.style.display = 'none';
-      window.__splashHold = false;
-      bootDone();
-      var _nt = performance.now();
-      if(window.__phys){ window.__phys.last = _nt; window.__phys.lastRelease = _nt; }
-      if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _nt;
-    }catch(e){}
-  }
 
   // 历史遗留的 ?nosp=1 只清理 URL，不再跳过开屏（否则用户永远看不到开屏动画）
   if((location.search||'').indexOf('nosp=1') >= 0){
