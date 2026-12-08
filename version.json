@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 12,
+  "pageVersion": 13,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
   "notes": "更新内容：\n1. 整体换成淡粉主题（界面、开屏动画、粒子统一）\n2. APP 图标重绘为淡粉色小山\n3. 修复开屏动画播两遍\n4. 每个按钮都有点击粒子效果"
 }
