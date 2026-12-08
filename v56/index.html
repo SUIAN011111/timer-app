@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=70;
+<script>window.__splashHold=true;window.__BUILD_VER=71;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17112,10 +17112,10 @@ window.__replayAnim = function(){
         var cr, cg, cb;
         if(t < 0.62){
           var k = t / 0.62;
-          cr = (0.878 + 0.060*k) * 0.95; cg = (0.678 + 0.130*k) * 0.95; cb = (0.651 + 0.130*k) * 0.95;
+          cr = (0.878 + 0.060*k) * 0.91; cg = (0.678 + 0.130*k) * 0.91; cb = (0.651 + 0.130*k) * 0.91;
         } else {
           var k2 = (t - 0.62) / 0.38;
-          cr = (0.938 + 0.042*k2) * 0.95; cg = (0.808 + 0.141*k2) * 0.95; cb = (0.781 + 0.180*k2) * 0.95;
+          cr = (0.938 + 0.042*k2) * 0.91; cg = (0.808 + 0.141*k2) * 0.91; cb = (0.781 + 0.180*k2) * 0.91;
         }
         colors[c*3] = cr; colors[c*3+1] = cg; colors[c*3+2] = cb;
       }
@@ -17148,7 +17148,7 @@ window.__replayAnim = function(){
           group.position.y = 0;
 
           var spinT = Math.min(1, p / 0.40);
-          var ang = (el / 1000) * 0.55;
+          var ang = (el / 1000) * 0.75;
 
           var morphT = Math.max(0, Math.min(1, (p - 0.35) / 0.33));
           var e = easeInOut(morphT);
@@ -17166,7 +17166,7 @@ window.__replayAnim = function(){
 
           if(p >= 0.68){
             if(!spinning){ spinning = true; spinBase = ang; }
-            spinBase += 0.0092;
+            spinBase += 0.0125;
             group.rotation.y = spinBase;
             group.position.y += Math.sin(el / 1400) * 0.02;
           } else {
@@ -17269,12 +17269,12 @@ window.__replayAnim = function(){
 
         var yOff = 0;
 
-        var ang = (el / 1000) * 0.55;
+        var ang = (el / 1000) * 0.75;
         var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));
 
         if(p >= MORPH_END){
           if(!spinning){ spinning = true; spinBase = ang; }
-          spinBase += 0.0092;
+          spinBase += 0.0125;
           ang = spinBase;
           yOff += Math.sin(el/1400)*0.05;
         }
@@ -17313,10 +17313,10 @@ window.__replayAnim = function(){
           var cr, cg, cb;
           if(tt < 0.62){
             var ka = tt/0.62;
-            cr = (224 + 15*ka)*0.95; cg = (173 + 25*ka)*0.95; cb = (166 + 25*ka)*0.95;
+            cr = (224 + 15*ka)*0.91; cg = (173 + 25*ka)*0.91; cb = (166 + 25*ka)*0.91;
           } else {
             var kb = (tt - 0.62)/0.38;
-            cr = (237 + 13*kb)*0.95; cg = (204 + 38*kb)*0.95; cb = (194 + 51*kb)*0.95;
+            cr = (237 + 13*kb)*0.91; cg = (204 + 38*kb)*0.91; cb = (194 + 51*kb)*0.91;
           }
           var e1x = PX[Q2[1]] - PX[Q2[0]], e1y = PY[Q2[1]] - PY[Q2[0]];
           var e2x = PX[Q2[3]] - PX[Q2[0]], e2y = PY[Q2[3]] - PY[Q2[0]];

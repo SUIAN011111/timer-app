@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 70,
+  "pageVersion": 71,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏山形外扩10%、颜色加深5%、整体转速调慢(0.55rad/s)；掉落动画只更新变化的块，播放更流畅。"
+  "notes": "观感回调：转速0.75rad/s（不发闷）、山体加深9%（轮廓更实）；流畅度仍由增量更新保证，未降低画质。"
 }
