@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 59,
+  "pageVersion": 60,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏改回第一版原版三维山：Three.js BoxGeometry(2.2,2.2,2.2,8,8,8)细分网格+顶点变形+flatShading光照，配色改粉色。WebGL不可用时自动回退2D细分山。"
+  "notes": "临时演示版：根目录内置900块方块石（累计150小时），用于查看满堆效果。最终版将移除该演示覆盖。"
 }

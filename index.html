@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=59;
+<script>window.__splashHold=true;window.__BUILD_VER=60;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -17358,6 +17358,24 @@ function forceReload(){
       window.__scrolling = false;
     }, 160);
   }, {passive:true});
+})();
+</script>
+
+<script>
+/* ===== 900块方块石临时演示（根目录版，最终版需移除）===== */
+(function(){
+  var NEED = 540000000;
+  var _base = (typeof totalAllMs === 'function') ? totalAllMs : null;
+  function force(){
+    try{
+      if(_base){ window.totalAllMs = function(){ var v=_base(); return v > NEED ? v : NEED; }; }
+      window.blockCountNow = function(){ return Math.floor(window.totalAllMs()/600000); };
+      if(typeof renderAll === 'function') renderAll(false);
+    }catch(e){ console.warn('demo900', e); }
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){setTimeout(force,400);}); }
+  else setTimeout(force,400);
+  setTimeout(force,2000); setTimeout(force,4000);
 })();
 </script>
 </body>
