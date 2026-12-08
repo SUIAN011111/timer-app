@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=51;
+<script>window.__splashHold=true;window.__BUILD_VER=52;
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -494,7 +494,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* ---- 开屏动画 ---- */
 #splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:6px;
-  background:linear-gradient(170deg,#fbf8f3 0%,#f3f7f1 55%,#e9f1e8 100%);
+  background:linear-gradient(170deg,#FDFAF8 0%,#FBF2EF 55%,#F7EAE6 100%);
   transition:opacity .8s cubic-bezier(.4,0,.25,1), transform .8s cubic-bezier(.4,0,.25,1)}
 #splash.out{opacity:0;pointer-events:none;transform:scale(1.035)}
 /* 开屏 → 主界面交叉淡入，避免硬切突兀 */
@@ -502,9 +502,9 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
 #splashCv{width:min(64vw,270px);height:min(64vw,270px);display:block}
 .sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
-.sp-title{font-size:20px;font-weight:800;color:#4a5d47;letter-spacing:2px;text-align:center}
-.sp-sub{font-size:11.5px;color:#9aa79a;margin-top:5px;letter-spacing:.6px;text-align:center}
-.sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#a8d8b9,#7cbf97);
+.sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
+.sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
+.sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#F5C8C2,#EFA9A1);
   box-shadow:0 10px 26px rgba(124,191,151,.35);animation:spSpin 1.5s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes spSpin{0%{transform:rotateY(0) scale(.9)}50%{transform:rotateY(180deg) scale(1)}100%{transform:rotateY(360deg) scale(.9)}}
 </style>
@@ -16981,7 +16981,7 @@ window.__replayAnim = function(){
 
         if(p >= MORPH_END){
           if(!spinning){ spinning = true; spinBase = ang; }
-          spinBase += 0.030;
+          spinBase += 0.017;
           ang = spinBase;
           yOff += Math.sin(el / 1400) * 0.05;
         }
@@ -17024,10 +17024,10 @@ window.__replayAnim = function(){
           var cr, cg, cb;
           if(tt < 0.62){
             var ka = tt / 0.62;
-            cr = 140 + 60*ka; cg = 200 - 5*ka; cb = 158 + 6*ka;
+            cr = 224 + 15*ka; cg = 173 + 25*ka; cb = 166 + 25*ka;
           } else {
             var kb = (tt - 0.62) / 0.38;
-            cr = 200 + 52*kb; cg = 195 + 55*kb; cb = 164 + 82*kb;
+            cr = 237 + 13*kb; cg = 204 + 38*kb; cb = 194 + 51*kb;
           }
           var shade = 0.90 + 0.10 * Math.abs(Math.cos(ang + fi * 1.05));
 
@@ -17089,7 +17089,7 @@ window.__replayAnim = function(){
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.78));
     var l1 = new THREE.DirectionalLight(0xffffff, 0.92); l1.position.set(-4.5, 8, 6); scene.add(l1);
-    var l2 = new THREE.DirectionalLight(0xc8e6d2, 0.42); l2.position.set(5, 3, -6); scene.add(l2);
+    var l2 = new THREE.DirectionalLight(0xF6DCD6, 0.42); l2.position.set(5, 3, -6); scene.add(l2);
 
     var SZ = 2.2, SEG = 8;
     var geo = new THREE.BoxGeometry(SZ, SZ, SZ, SEG, SEG, SEG);
@@ -17117,10 +17117,10 @@ window.__replayAnim = function(){
       var cr, cg, cb;
       if(tt < 0.62){
         var ka = tt / 0.62;
-        cr = 0.55 + 0.18*ka; cg = 0.78 - 0.02*ka; cb = 0.62 + 0.02*ka;
+        cr = 0.88 + 0.06*ka; cg = 0.68 + 0.10*ka; cb = 0.65 + 0.10*ka;
       } else {
         var kb = (tt - 0.62) / 0.38;
-        cr = 0.73 + 0.24*kb; cg = 0.76 + 0.22*kb; cb = 0.64 + 0.34*kb;
+        cr = 0.93 + 0.05*kb; cg = 0.80 + 0.15*kb; cb = 0.76 + 0.20*kb;
       }
       colors[c*3] = cr; colors[c*3+1] = cg; colors[c*3+2] = cb;
     }
