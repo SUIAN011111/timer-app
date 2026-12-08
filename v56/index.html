@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=61;
+<script>window.__splashHold=true;window.__BUILD_VER=63;
+window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
+window.__afterSplash=[];
+window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
+window.__flushAfterSplash=function(){ var q=window.__afterSplash||[]; window.__afterSplash=[]; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){ console.error(e); } } };
 window.__bootDone=function(){
   try{
     var els=document.querySelectorAll('.page-boot');
@@ -14142,7 +14146,7 @@ function cloudPullAndMerge(){
       }
       db._syncTs = remote.ts;
       try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
-      try{ renderAll(true); }catch(e){}
+      window.__afterSplashRun(function(){ try{ renderAll(true); }catch(e){} });
     }
     setCloudState('ok');
   });
@@ -14489,11 +14493,13 @@ function initB3D(canvas){
     const now = performance.now();
     // 开屏动画期间：冻结物理，方块保持在出生点，等开屏结束再开始掉落
     if(window.__splashHold){
-      if(window.__phys){ window.__phys.last = now; window.__phys.lastRelease = now; }
+      // 开屏期间：后台预跑方块掉落模拟（不渲染），优先保证入场动画流畅
+      if(window.__phys && st.mesh && st.blocks && !st.stack && !window.__blocksSimDone){
+        var _P0 = window.__phys;
+        if(_P0.releaseGap > 8) _P0.releaseGap = 8;
+        if(_P0.per < 6) _P0.per = 6;
+      }
       if(st.animT0) st.animT0 = now;
-      try{ if(st.renderer && st.scene && st.camera) st.renderer.render(st.scene, st.camera); }catch(e){}
-      requestAnimationFrame(loop);
-      return;
     }
     // 实时物理：每帧真正计算一次碰撞
     if(window.__phys && st.mesh && st.blocks && !st.stack){
@@ -14569,6 +14575,15 @@ function initB3D(canvas){
       st.mesh.instanceMatrix.needsUpdate = true;
       st.dirty = true;
 
+      // 开屏后台模拟：全部释放且全部静止 → 标记完成
+      if(window.__splashHold && P.releaseIdx >= P.bodies.length){
+        var _aw2 = 0;
+        for(var _bi = 0; _bi < P.bodies.length; _bi++){
+          var _bb = P.bodies[_bi];
+          if(!_bb.__frozen && _bb.sleepState !== CANNON.Body.SLEEPING) _aw2++;
+        }
+        if(_aw2 === 0) window.__blocksSimDone = true;
+      }
     }
     if(st.stack && st.mesh && st.blocks){
       const S = st.stack;
@@ -14670,7 +14685,7 @@ function initB3D(canvas){
       st.dirty = true;
       if(allDone) st.animT0 = 0;
     }
-    if(st.dirty){
+    if(st.dirty && !window.__splashHold){
       if(isFinite(st.dist) && isFinite(st.center.x) && isFinite(st.center.y) && isFinite(st.center.z)){
         camPlace(st);
         st.renderer.render(st.scene, st.camera);
@@ -14890,6 +14905,7 @@ function updateMesh3D(st, n){
       per: (tier ? tier.per : 1) };
   }catch(e){ console.error('phys init fail', e); }
   if(!usePhys) window.__phys = null;
+  window.__blocksSimDone = !usePhys;
 
   const sx = maxX - minX + 1;
   const sz = maxZ - minZ + 1;
@@ -15077,6 +15093,7 @@ function renderBlocks(force){
     if(!B3D){
       renderBlocks2D(n);
       updateBlockText(n);
+      window.__blocksSimDone = true;
       return;
     }
     resize3D(B3D);
@@ -15649,6 +15666,7 @@ bindSwipeDelete(document.getElementById('taskList'));
 try{ bindNewTagBtn(); }catch(e){}
 
 function tick(){
+  if(window.__splashHold) return;
   if(!db.running) return;
   renderRunning();
   renderHeader();
@@ -16470,12 +16488,12 @@ setInterval(tick, 1000);
       function(_c, _n){ const el = document.getElementById('_gp'); if(el) el.textContent = _c + ' / ' + _n; },
       function(){
         try{ localStorage.setItem(BLK_KEY, JSON.stringify({ v: 13, n: _n0, blocks: window.PHYS_BLOCKS })); }catch(e){}
-        try{ renderAll(false); }catch(e){ console.error(e); }
+        window.__afterSplashRun(function(){ try{ renderAll(false); }catch(e){ console.error(e); } });
         if(_d.parentNode) _d.parentNode.removeChild(_d);
       }
     );
   } else {
-    renderAll(false);
+    window.__afterSplashRun(function(){ renderAll(false); });
   }
 })();
 
@@ -16956,7 +16974,12 @@ window.__replayAnim = function(){
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
     if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _t;
-    bootDone();
+
+    /* 开屏退场动画先开始；主界面首次渲染放到下一拍，避免阻塞动画 */
+    setTimeout(function(){
+      try{ window.__flushAfterSplash(); }catch(e){}
+      bootDone();
+    }, 0);
 
     // 1) 微微下沉
     sp.style.transition = 'transform .26s cubic-bezier(.4,0,.6,1)';
@@ -16979,7 +17002,19 @@ window.__replayAnim = function(){
   function isReady(){
     if(skipReq) return true;
     if(performance.now() - t0 < MIN_SHOW) return false;
-    return document.readyState === 'complete' || window.__appReady === true;
+    var loaded = (document.readyState === 'complete' || window.__appReady === true);
+    if(!loaded) return false;
+    if(!window.__splashBuildStarted) return false;   // 动画没播完，不开始构建
+    if(!window.__buildReady) return false;           // 构建还没完成
+    return window.__blocksSimDone === true;          // 方块掉落模拟完成（无物理时为 true）
+  }
+
+  /* 动画播完后开始后台构建 + 方块掉落模拟 */
+  function startBuild(){
+    if(window.__splashBuildStarted) return;
+    window.__splashBuildStarted = true;
+    try{ window.__flushAfterSplash(); }catch(e){ console.error(e); }
+    window.__buildReady = true;
   }
 
   var fbMade = false;
@@ -17089,6 +17124,7 @@ window.__replayAnim = function(){
       function frame(){
         try{
           var el = performance.now() - t0;
+          if(el > DUR && !window.__splashBuildStarted) startBuild();
           var p = Math.min(1, el / DUR);
 
           var rise = easeOut(Math.min(1, p / 0.05));
@@ -17127,7 +17163,7 @@ window.__replayAnim = function(){
           hidePre();
 
           if(el > DUR + 600 && isReady()){ exit(); return; }
-          if(el > 9000){ exit(); return; }
+          if(el > 14000){ exit(); return; }
           requestAnimationFrame(frame);
         }catch(err){
           try{ console.error('webgl splash frame error', err); }catch(e){}
@@ -17211,6 +17247,7 @@ window.__replayAnim = function(){
       try{
         _fr++;
         var el = performance.now() - tS;
+        if(el > DUR && !window.__splashBuildStarted) startBuild();
         var p = Math.min(1, el / DUR);
 
         var rise = easeOut(Math.min(1, p/0.05));
@@ -17283,7 +17320,7 @@ window.__replayAnim = function(){
         }
 
         if(el > DUR + 600 && isReady()){ alive = false; exit(); return; }
-        if(el > 6500){ alive = false; exit(); return; }
+        if(el > 14000){ alive = false; exit(); return; }
         requestAnimationFrame(draw);
       }catch(err){
         alive = false;
@@ -17294,7 +17331,7 @@ window.__replayAnim = function(){
     requestAnimationFrame(draw);
   }
 
-  setTimeout(function(){ if(!exiting) exit(); }, 6000);
+  setTimeout(function(){ if(!exiting) exit(); }, 14000);
 
   // 鸿蒙 ArkWeb 上 WebGL 常"检测通过但上下文/渲染异常"，且 canvas 一旦绑定 webgl
   // 就无法再取 2d 上下文，导致兜底失效。故开屏统一走 2D canvas 伪 3D，不碰 WebGL。

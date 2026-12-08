@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 61,
+  "pageVersion": 63,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏方块提前：splash提前到body首位+预渲染方块，打开瞬间即见方块；升起距离缩短。根目录仍含900块临时演示。"
+  "notes": "顺序优化：入场动画先播→动画期间后台加载→动画播完后后台构建+方块掉落模拟→模拟完毕才结束动画→主界面渲染出现。开屏期间不渲染3D，避免抢帧。"
 }
