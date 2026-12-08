@@ -351,10 +351,18 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   transition: transform .2s cubic-bezier(.33,0,.2,1), box-shadow .22s ease, background .22s ease, filter .2s ease;
 }
 /* 整块卡片按下：轻微下沉，阴影收紧（像贴到桌面上） */
-.card:active,.day:active,.dt-row:active,.grow-card:active,.acc>summary:active,.set-item:active{
+/* 真正的卡片：整块轻压 */
+.card:active,.grow-card:active{
   transform: translateY(2.5px) scale(.994) !important;
   box-shadow: 0 1px 3px rgba(0,0,0,.07) !important;
   filter: brightness(.982) !important;
+}
+/* 列表行（设置项/日期/明细）：只轻微变色，不下沉、不镶边 */
+.set-item:active,.day:active,.dt-row:active,.acc>summary:active{
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  background-color: rgba(0,0,0,.022) !important;
 }
 /* 卡片内的按钮：跟随整块一起动，自身不再变形 */
 .card .btn:active,.card .btn.primary:active,.card .btn.danger:active{
