@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 71,
+  "pageVersion": 72,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "观感回调：转速0.75rad/s（不发闷）、山体加深9%（轮廓更实）；流畅度仍由增量更新保证，未降低画质。"
+  "notes": "掉落动画性能优化：预置地下避免首帧全量重写，只上传变化区间(updateRange)，画质与时长不变。"
 }

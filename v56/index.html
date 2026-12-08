@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=71;
+<script>window.__splashHold=true;window.__BUILD_VER=72;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14652,7 +14652,7 @@ function initB3D(canvas){
       // 只更新有变化的块：未轮到的只隐藏一次、已落定的不再重写，大幅降低每帧开销
       if(!st._settled || st._settled.length !== st.count) st._settled = new Uint8Array(st.count);
       const settled = st._settled;
-      let changed = false;
+      let changed = false, minI = -1, maxI = -1;
       for(let i = st.animFrom; i < st.count; i++){
         const b = st.blocks[i];
         if(!b) continue;
@@ -14665,7 +14665,7 @@ function initB3D(canvas){
             dm.scale.setScalar(1);
             dm.updateMatrix();
             st.mesh.setMatrixAt(i, dm.matrix);
-            settled[i] = 2; changed = true;
+            settled[i] = 2; changed = true; if(minI < 0) minI = i; maxI = i;
           }
           allDone = false;
         } else if(t < fall){
@@ -14685,7 +14685,7 @@ function initB3D(canvas){
           dm.scale.setScalar(1);
           dm.updateMatrix();
           st.mesh.setMatrixAt(i, dm.matrix);
-          settled[i] = 0; changed = true;
+          settled[i] = 0; changed = true; if(minI < 0) minI = i; maxI = i;
           allDone = false;
         } else {
           if(settled[i] !== 1){
@@ -14694,12 +14694,17 @@ function initB3D(canvas){
             dm.scale.setScalar(1);
             dm.updateMatrix();
             st.mesh.setMatrixAt(i, dm.matrix);
-            settled[i] = 1; changed = true;
+            settled[i] = 1; changed = true; if(minI < 0) minI = i; maxI = i;
           }
         }
       }
       if(changed){
-        st.mesh.instanceMatrix.needsUpdate = true;
+        const im = st.mesh.instanceMatrix;
+        if(im.updateRange && minI >= 0){
+          im.updateRange.offset = minI * 16;
+          im.updateRange.count = (maxI - minI + 1) * 16;
+        }
+        im.needsUpdate = true;
         st.dirty = true;
       }
       if(allDone) st.animT0 = 0;
@@ -14824,6 +14829,23 @@ function toggleStack3D(){
   }
 }
 
+function prepDropAnim(st){
+  if(!st || !st.mesh || !st.blocks) return;
+  const n = st.count;
+  const d = st.dummy || new THREE.Object3D();
+  st._settled = new Uint8Array(n); st._settled.fill(2);
+  for(let i = 0; i < n; i++){
+    const b = st.blocks[i];
+    if(!b) continue;
+    d.position.set(b.x, b.y - 800, b.z);
+    d.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
+    d.scale.setScalar(1);
+    d.updateMatrix();
+    st.mesh.setMatrixAt(i, d.matrix);
+  }
+  st.mesh.instanceMatrix.needsUpdate = true;
+}
+
 function updateMesh3D(st, n){
   if(n === st.count) return;
   const prev = st.count;
@@ -14913,8 +14935,9 @@ function updateMesh3D(st, n){
     st.animT0 = 0;
   } else {
     st.animFrom = Math.max(0, prev);
-    st.animT0 = performance.now();
     st._settled = null;
+    prepDropAnim(st);
+    st.animT0 = performance.now();
   }
 
   // 初始化实时物理世界：沙漏式逐个落下（超过 300 块则不启动物理，避免手机卡死）
@@ -16923,8 +16946,9 @@ window.__replayAnim = function(){
     if(!window.__phys){
       if(B3D && B3D.blocks && B3D.blocks.length){
         B3D.animFrom = 0;
-        B3D.animT0 = performance.now();
         B3D._settled = null;
+        prepDropAnim(B3D);
+        B3D.animT0 = performance.now();
         B3D.dirty = true;
         return true;
       }
@@ -16991,7 +17015,7 @@ window.__replayAnim = function(){
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
-    if(window.__b3d && window.__b3d.animT0){ window.__b3d.animT0 = _t; window.__b3d._settled = null; }
+    if(window.__b3d && window.__b3d.animT0){ window.__b3d._settled = null; prepDropAnim(window.__b3d); window.__b3d.animT0 = _t; }
 
     /* 开屏退场动画先开始；主界面首次渲染放到下一拍，避免阻塞动画 */
     setTimeout(function(){
