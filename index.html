@@ -345,6 +345,29 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 <div id="cloudDot" title="云同步"></div>
 <style>#loadingMask{animation:lmFade .45s ease 1.5s forwards;}@keyframes lmFade{to{opacity:0;visibility:hidden;}}
+/* ===== 设置页列表：去掉大白板，每项独立成卡（粒粒分明） ===== */
+.set-card.set-list{
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  margin: 10px 0 0 !important;
+}
+.set-card.set-list .set-item{
+  background: var(--card);
+  border-radius: 16px;
+  padding: 15px 16px;
+  margin-bottom: 9px;
+  border-bottom: none !important;
+  box-shadow: 0 1px 5px rgba(120,100,80,.055);
+}
+.set-card.set-list .set-item:last-child{ margin-bottom: 0; }
+.set-card.set-list .set-item:active{
+  background: #F1EDE6 !important;
+  transform: scale(.982) !important;
+  filter: none !important;
+}
+
 /* ===== 统一按压：所有可点元素自身轻缩 + 微暗（无位移、无内凹） ===== */
 .btn,.r-btn,.add button,.set-item button,.hd-gear,.nav-item,.set-item,.acc>summary,
 .day,.dt-row,.card,.grow-card,.ach,.swipe-del,.t-dot,.acc-row{
@@ -455,7 +478,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
   <section id="page-set" class="hide">
     <div class="set-back"><button onclick="go('today')">← 返回</button></div>
-    <div class="set-card">
+    <div class="set-card set-list">
       <div class="set-item"><span>自动备份到文件</span><button onclick="pickBackupFile()" id="btnAutoBackup">绑定</button></div>
       <div class="set-item"><span>上次备份时间</span><span id="lastBackupTxt" style="font-size:13px">—</span></div>
       <div class="set-item"><span>立即导出备份</span><button onclick="exportData()">导出</button></div>
