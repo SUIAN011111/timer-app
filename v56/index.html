@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=69;
+<script>window.__splashHold=true;window.__BUILD_VER=70;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14649,44 +14649,59 @@ function initB3D(canvas){
       const drop = Math.max(4, st.animDrop || 6);
       const dm = st.dummy;
       let allDone = true;
+      // 只更新有变化的块：未轮到的只隐藏一次、已落定的不再重写，大幅降低每帧开销
+      if(!st._settled || st._settled.length !== st.count) st._settled = new Uint8Array(st.count);
+      const settled = st._settled;
+      let changed = false;
       for(let i = st.animFrom; i < st.count; i++){
         const b = st.blocks[i];
         if(!b) continue;
         const rr2 = st.rank ? (st.rank[i] - baseRank) : (i - st.animFrom);
         const t = now - st.animT0 - rr2 * gap;
-        const sY = (st.startY && st.startY[i] != null) ? st.startY[i] : (b.y + drop);
-        const dist = Math.max(0.4, sY - b.y);
         if(t <= 0){
-          // 还没轮到：移到地下隐藏（scale 极小在部分设备上不刷新）
-          dm.position.set(b.x, b.y - 800, b.z);
-          dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
-          dm.scale.setScalar(1);
+          if(settled[i] !== 2){
+            dm.position.set(b.x, b.y - 800, b.z);
+            dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
+            dm.scale.setScalar(1);
+            dm.updateMatrix();
+            st.mesh.setMatrixAt(i, dm.matrix);
+            settled[i] = 2; changed = true;
+          }
           allDone = false;
         } else if(t < fall){
-          // 自由落体感：先加速砸下，触底后小弹跳再停
+          const sY = (st.startY && st.startY[i] != null) ? st.startY[i] : (b.y + drop);
+          const dist = Math.max(0.4, sY - b.y);
           const pi = t / fall;
           let yOff;
           if(pi < 0.78){
             const k = pi / 0.78;
-            yOff = dist * (1 - k * k);                  // 加速下落（距离按实际间隙）
+            yOff = dist * (1 - k * k);
           } else {
             const k = (pi - 0.78) / 0.22;
-            yOff = Math.sin(k * Math.PI) * 0.45 * (1 - k); // 落地回弹
+            yOff = Math.sin(k * Math.PI) * 0.45 * (1 - k);
           }
           dm.position.set(b.x, b.y + yOff, b.z);
           dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
           dm.scale.setScalar(1);
+          dm.updateMatrix();
+          st.mesh.setMatrixAt(i, dm.matrix);
+          settled[i] = 0; changed = true;
           allDone = false;
         } else {
-          dm.position.set(b.x, b.y, b.z);
-          dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
-          dm.scale.setScalar(1);
+          if(settled[i] !== 1){
+            dm.position.set(b.x, b.y, b.z);
+            dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
+            dm.scale.setScalar(1);
+            dm.updateMatrix();
+            st.mesh.setMatrixAt(i, dm.matrix);
+            settled[i] = 1; changed = true;
+          }
         }
-        dm.updateMatrix();
-        st.mesh.setMatrixAt(i, dm.matrix);
       }
-      st.mesh.instanceMatrix.needsUpdate = true;
-      st.dirty = true;
+      if(changed){
+        st.mesh.instanceMatrix.needsUpdate = true;
+        st.dirty = true;
+      }
       if(allDone) st.animT0 = 0;
     }
     if(st.dirty && (!window.__splashHold || window.__blocksSimDone)){
@@ -14899,6 +14914,7 @@ function updateMesh3D(st, n){
   } else {
     st.animFrom = Math.max(0, prev);
     st.animT0 = performance.now();
+    st._settled = null;
   }
 
   // 初始化实时物理世界：沙漏式逐个落下（超过 300 块则不启动物理，避免手机卡死）
@@ -16908,6 +16924,7 @@ window.__replayAnim = function(){
       if(B3D && B3D.blocks && B3D.blocks.length){
         B3D.animFrom = 0;
         B3D.animT0 = performance.now();
+        B3D._settled = null;
         B3D.dirty = true;
         return true;
       }
@@ -16974,7 +16991,7 @@ window.__replayAnim = function(){
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
-    if(window.__b3d && window.__b3d.animT0) window.__b3d.animT0 = _t;
+    if(window.__b3d && window.__b3d.animT0){ window.__b3d.animT0 = _t; window.__b3d._settled = null; }
 
     /* 开屏退场动画先开始；主界面首次渲染放到下一拍，避免阻塞动画 */
     setTimeout(function(){
@@ -17083,9 +17100,9 @@ window.__replayAnim = function(){
         var r = Math.min(1, Math.sqrt(nx*nx + nz*nz));
         var wob = Math.sin(nx*4.3 + 0.7)*0.13 + Math.cos(nz*3.6 - 0.4)*0.11 + Math.sin((nx+nz)*6.1)*0.05;
         var hgt = Math.pow(1 - r, 1.55)*3.05 + wob*(0.35 + r*0.5);
-        tx[i*3] = x * (1 - r*0.52);
+        tx[i*3] = x * (1 - r*0.52) * 1.1;
         tx[i*3+1] = hgt - 1.05;
-        tx[i*3+2] = z * (1 - r*0.52);
+        tx[i*3+2] = z * (1 - r*0.52) * 1.1;
       }
 
       var colors = new Float32Array(cnt * 3);
@@ -17095,10 +17112,10 @@ window.__replayAnim = function(){
         var cr, cg, cb;
         if(t < 0.62){
           var k = t / 0.62;
-          cr = 0.878 + 0.060*k; cg = 0.678 + 0.130*k; cb = 0.651 + 0.130*k;
+          cr = (0.878 + 0.060*k) * 0.95; cg = (0.678 + 0.130*k) * 0.95; cb = (0.651 + 0.130*k) * 0.95;
         } else {
           var k2 = (t - 0.62) / 0.38;
-          cr = 0.938 + 0.042*k2; cg = 0.808 + 0.141*k2; cb = 0.781 + 0.180*k2;
+          cr = (0.938 + 0.042*k2) * 0.95; cg = (0.808 + 0.141*k2) * 0.95; cb = (0.781 + 0.180*k2) * 0.95;
         }
         colors[c*3] = cr; colors[c*3+1] = cg; colors[c*3+2] = cb;
       }
@@ -17131,7 +17148,7 @@ window.__replayAnim = function(){
           group.position.y = 0;
 
           var spinT = Math.min(1, p / 0.40);
-          var ang = (el / 1000) * 1.02;
+          var ang = (el / 1000) * 0.55;
 
           var morphT = Math.max(0, Math.min(1, (p - 0.35) / 0.33));
           var e = easeInOut(morphT);
@@ -17149,7 +17166,7 @@ window.__replayAnim = function(){
 
           if(p >= 0.68){
             if(!spinning){ spinning = true; spinBase = ang; }
-            spinBase += 0.017;
+            spinBase += 0.0092;
             group.rotation.y = spinBase;
             group.position.y += Math.sin(el / 1400) * 0.02;
           } else {
@@ -17217,7 +17234,7 @@ window.__replayAnim = function(){
           var hgt = Math.pow(1 - rr, 1.20)*2.25 + wob*(0.40 + rr*0.55);
           var ty = hgt - 1.05;
           if(y <= -HALF + 1e-6) ty = -1.05;
-          TX.push([ x*(1 - rr*0.20), ty, z*(1 - rr*0.20) ]);
+          TX.push([ x*(1 - rr*0.20)*1.1, ty, z*(1 - rr*0.20)*1.1 ]);
         }
       }
       for(var j2 = 0; j2 < SEG; j2++){
@@ -17252,12 +17269,12 @@ window.__replayAnim = function(){
 
         var yOff = 0;
 
-        var ang = (el / 1000) * 1.02;
+        var ang = (el / 1000) * 0.55;
         var morph = easeInOut(Math.max(0, Math.min(1, (p - 0.35)/0.33)));
 
         if(p >= MORPH_END){
           if(!spinning){ spinning = true; spinBase = ang; }
-          spinBase += 0.017;
+          spinBase += 0.0092;
           ang = spinBase;
           yOff += Math.sin(el/1400)*0.05;
         }
@@ -17296,10 +17313,10 @@ window.__replayAnim = function(){
           var cr, cg, cb;
           if(tt < 0.62){
             var ka = tt/0.62;
-            cr = 224 + 15*ka; cg = 173 + 25*ka; cb = 166 + 25*ka;
+            cr = (224 + 15*ka)*0.95; cg = (173 + 25*ka)*0.95; cb = (166 + 25*ka)*0.95;
           } else {
             var kb = (tt - 0.62)/0.38;
-            cr = 237 + 13*kb; cg = 204 + 38*kb; cb = 194 + 51*kb;
+            cr = (237 + 13*kb)*0.95; cg = (204 + 38*kb)*0.95; cb = (194 + 51*kb)*0.95;
           }
           var e1x = PX[Q2[1]] - PX[Q2[0]], e1y = PY[Q2[1]] - PY[Q2[0]];
           var e2x = PX[Q2[3]] - PX[Q2[0]], e2y = PY[Q2[3]] - PY[Q2[0]];
