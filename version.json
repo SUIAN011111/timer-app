@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 102,
+  "pageVersion": 103,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏山峰打磨：色调恢复APP暖色系；三条山脊棱线、底部穿底杂角清除、山脚收紧、新增柔和落地阴影。旋转时序不变。"
+  "notes": "开屏山峰：恢复APP暖色；山脚放松(0.40)；底部方形角削圆消除折纸式尖角；副标题字距调匀；旋转时序不变。"
 }

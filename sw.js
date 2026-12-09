@@ -1,4 +1,4 @@
-const CACHE = 'timer-app-v52';
+const CACHE = 'timer-app-v53';
 /* 注意：绝不预缓存 index.html —— 否则安装瞬间会把旧 HTML 钉进缓存 */
 const ASSETS = ['./manifest.json', './icon-192.png', './icon-512.png'];
 

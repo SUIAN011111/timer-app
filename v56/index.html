@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=102;
+<script>window.__splashHold=true;window.__BUILD_VER=103;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -526,7 +526,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .sp-txt{opacity:0;transform:none;transition:opacity .28s ease, transform .28s cubic-bezier(.2,.8,.3,1)}
 .sp-txt.on{opacity:1}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
-.sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
+.sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:.8px;word-spacing:1px;text-align:center}
 .sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#F5C8C2,#EFA9A1);
   box-shadow:0 10px 26px rgba(124,191,151,.35);animation:spSpin 1.5s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes spSpin{0%{transform:rotateY(0) scale(.9)}50%{transform:rotateY(180deg) scale(1)}100%{transform:rotateY(360deg) scale(.9)}}
@@ -1044,14 +1044,26 @@ body.on-ach #page-ach .page-hd{display:none}
         var nx = x / MX, nz = z / MX;
         var r = Math.min(1, Math.sqrt(nx*nx + nz*nz));
         var ang2 = Math.atan2(nz, nx);
-        var ridge = Math.cos(ang2 * 3) * 0.075 * (0.25 + r);   // 三条山脊棱线，越靠山脚越明显
-        var wob = ridge + Math.sin(nx*4.3 + 0.7)*0.018 + Math.cos(nz*3.6 - 0.4)*0.013;
-        var hgt = Math.pow(1 - r, 1.9)*3.2 + wob*(0.45 + r*0.55);
+        var ridge = Math.cos(ang2 * 3) * 0.05 * r;   // 三条山脊棱线：随半径收敛，峰顶平滑
+        var hgt = Math.pow(1 - r, 1.9)*3.2 + ridge*(0.45 + r*0.55);
         var tyv = hgt - 1.05;
         if(tyv < -1.05) tyv = -1.05;   // 钳制：不允许低于底面，避免杂角外凸
-        tx[i*3] = x * (1 - r*0.62) * 1.1;
-        tx[i*3+1] = tyv;
-        tx[i*3+2] = z * (1 - r*0.62) * 1.1;
+        if(y > SZ/2 - 1e-6){
+          // 顶面 → 锥面；方形网格的四个角按圆半径削掉，消除底部尖角
+          var px = x * (1 - r*0.40) * 1.1;
+          var pz = z * (1 - r*0.40) * 1.1;
+          var pr = Math.sqrt(px*px + pz*pz);
+          var mR = (1 - r*0.40) * 1.1 * 0.985;
+          if(pr > mR && pr > 1e-6){ px *= mR/pr; pz *= mR/pr; }
+          tx[i*3] = px;
+          tx[i*3+1] = tyv;
+          tx[i*3+2] = pz;
+        } else {
+          // 其余面 → 收进底盘，藏在锥面下方（消除底部裙边/折纸尖角）
+          tx[i*3] = x * 0.40;
+          tx[i*3+1] = -1.05;
+          tx[i*3+2] = z * 0.40;
+        }
       }
 
       var colors = new Float32Array(cnt * 3);
@@ -1185,13 +1197,21 @@ body.on-ach #page-ach .page-hd{display:none}
           var nx = x/MX, nz = z/MX;
           var rr = Math.min(1, Math.sqrt(nx*nx + nz*nz));
           var ang2 = Math.atan2(nz, nx);
-          var ridge = Math.cos(ang2 * 3) * 0.075 * (0.25 + rr);
-          var wob = ridge + Math.sin(nx*4.3 + 0.7)*0.018 + Math.cos(nz*3.6 - 0.4)*0.013;
-          var hgt = Math.pow(1 - rr, 1.85)*2.35 + wob*(0.45 + rr*0.55);
+          var ridge = Math.cos(ang2 * 3) * 0.05 * rr;
+          var hgt = Math.pow(1 - rr, 1.85)*2.35 + ridge*(0.45 + rr*0.55);
           var ty = hgt - 1.05;
           if(y <= -HALF + 1e-6) ty = -1.05;
           if(ty < -1.05) ty = -1.05;   // 钳制：不允许低于底面
-          TX.push([ x*(1 - rr*0.62)*1.1, ty, z*(1 - rr*0.62)*1.1 ]);
+          if(y > HALF - 1e-6){
+            var px3 = x * (1 - rr*0.40) * 1.1;
+            var pz3 = z * (1 - rr*0.40) * 1.1;
+            var pr3 = Math.sqrt(px3*px3 + pz3*pz3);
+            var mR3 = (1 - rr*0.40) * 1.1 * 0.985;
+            if(pr3 > mR3 && pr3 > 1e-6){ px3 *= mR3/pr3; pz3 *= mR3/pr3; }
+            TX.push([ px3, ty, pz3 ]);
+          } else {
+            TX.push([ x*0.40, -1.05, z*0.40 ]);   // 其余面收进底盘
+          }
         }
       }
       for(var j2 = 0; j2 < SEG; j2++){
