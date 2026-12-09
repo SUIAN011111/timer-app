@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=93;
+<script>window.__splashHold=true;window.__BUILD_VER=94;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -75,9 +75,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
   backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
   padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid rgba(0,0,0,.04)}
 .hd-row{display:flex;align-items:flex-end;justify-content:space-between;position:relative;padding-right:46px}
-.hd-title{font-size:12.5px;font-weight:550;letter-spacing:1.6px;color:var(--ink3);text-transform:none}
-.hd-total{font-feature-settings:'tnum' 1;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.8px;
-  line-height:1.05;color:var(--ink);
+.hd-title{font-size:11.5px;font-weight:600;letter-spacing:1.3px;color:var(--ink3);text-transform:none}
+.hd-total{font-feature-settings:'tnum' 1;font-size:31px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.6px;
+  line-height:1.1;color:var(--ink);
   background:linear-gradient(180deg,#5E524C 0%,#3E3632 100%);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 1px 1px rgba(170,130,120,.10))}
@@ -196,15 +196,16 @@ nav .ic{transition:transform .2s cubic-bezier(.34,1.2,.64,1), color .2s ease}
 nav div.on .ic{transform:translateY(-1px)}
 nav div.on{color:var(--green-d)}
 /* ===== 左滑删除 ===== */
-.swipe-wrap{position:relative;overflow:hidden;border-radius:26px;margin:14px 0;background:#fff}
+.swipe-wrap{position:relative;overflow:hidden;border-radius:26px;margin:14px 0;background:transparent}
 .swipe-wrap .card{margin:0;position:relative;z-index:2;transition:transform .24s cubic-bezier(.2,.9,.3,1);touch-action:pan-y}
 .swipe-wrap.open .card{transform:translateX(-84px)}
 .swipe-wrap.dragging .card{transition:none}
-.swipe-del{position:absolute;right:0;top:0;bottom:0;width:84px;z-index:0;background:#E15C5C;color:#fff;opacity:0;transition:opacity .16s ease;
-  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;
-  cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:0 26px 26px 0}
+/* 删除层铺满整条：卡片滑走多少就露出多少红色，分界线跟手，删除面积随滑动变大 */
+.swipe-del{position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;background:#E15C5C;color:#fff;
+  display:flex;align-items:center;justify-content:flex-end;font-size:15px;font-weight:600;
+  cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:inherit}
+.swipe-del>span{width:84px;height:100%;display:flex;align-items:center;justify-content:center}
 .swipe-del:active{background:#D14B4B}
-.swipe-wrap.open .swipe-del{opacity:1}
 
 /* 小屏适配：避免顶部数字挤压 */
 @media (max-width:430px){
@@ -256,7 +257,7 @@ nav div .ic{font-size:19px;display:block;line-height:1.25}
   padding:6px 0;transition:transform .24s cubic-bezier(.2,.9,.3,1);touch-action:pan-y}
 #statsList .swipe-wrap.srow.open .day-row{transform:translateX(-84px)}
 #statsList .swipe-wrap.srow.dragging .day-row{transition:none}
-#statsList .swipe-wrap.srow .swipe-del{width:84px;border-radius:0 10px 10px 0;font-size:13px}
+#statsList .swipe-wrap.srow .swipe-del{font-size:13px}
 
 /* 设置 */
 .set-card{background:var(--card);border-radius:20px;padding:4px 16px;margin:12px 0;box-shadow:var(--shadow)}
@@ -306,7 +307,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 #detailList .swipe-wrap .dt-row{margin:0;position:relative;z-index:2;background:#fff;transition:transform .24s cubic-bezier(.2,.9,.3,1);touch-action:pan-y}
 #detailList .swipe-wrap.open .dt-row{transform:translateX(-84px)}
 #detailList .swipe-wrap.dragging .dt-row{transition:none}
-#detailList .swipe-del{border-radius:0 16px 16px 0}
+
 /* ===== 页面切换动画与视觉分层 ===== */
 @keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .page-anim{animation:pageIn .34s cubic-bezier(.25,.9,.32,1)}
@@ -647,11 +648,13 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 #topBar{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(253,249,246,.96);
   backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
   padding-top:env(safe-area-inset-top);border-bottom:1px solid rgba(0,0,0,.05)}
-.topbar-in{display:flex;align-items:center;justify-content:space-between;height:46px}
-#topTitle{font-size:16px;font-weight:700;letter-spacing:.5px;color:var(--ink)}
-#topBar .hd-gear{position:static;transform:none}
-#topBar .hd-gear:active{transform:scale(.9) !important}
-body{padding-top:calc(46px + env(safe-area-inset-top))}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;height:50px}
+#topTitle{font-size:18px;font-weight:700;letter-spacing:.2px;color:var(--ink);line-height:1}
+#topBar .hd-gear{position:static;transform:none;width:34px;height:34px;border:none;
+  background:rgba(150,130,120,.07);box-shadow:none;color:#8A827B}
+#topBar .hd-gear svg{width:16px;height:16px}
+#topBar .hd-gear:active{transform:scale(.9) !important;background:rgba(150,130,120,.12)}
+body{padding-top:calc(50px + env(safe-area-inset-top))}
 header{position:relative !important;top:auto !important;background:transparent !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
   border-bottom:none !important;padding:12px 0 8px !important}
@@ -663,6 +666,10 @@ header{position:relative !important;top:auto !important;background:transparent !
 .cal-hd b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px}
 .cal-nav{width:34px;height:34px;border:none;border-radius:50%;background:rgba(150,130,120,.07);color:#7A6F68;font-size:19px;line-height:1;padding:0 0 2px}
 .cal-nav:active{transform:scale(.9)}
+.cal-sum{display:flex;gap:8px;margin:0 0 10px}
+.cal-sum span{flex:1;text-align:center;font-size:11.5px;color:#9C8A86;background:rgba(150,130,120,.055);
+  border-radius:10px;padding:7px 0;letter-spacing:.2px}
+.cal-sum b{display:block;font-size:14px;font-weight:700;color:#4E8F6E;font-variant-numeric:tabular-nums;margin-top:2px;letter-spacing:.3px}
 .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
 .cal-week span{text-align:center;font-size:11px;color:#A79B92;padding:4px 0 6px}
 .cal-cell{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;background:none;padding:0;color:#4A423C;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -684,6 +691,18 @@ header{position:relative !important;top:auto !important;background:transparent !
 .cal-ses-time{color:#8A807A;font-variant-numeric:tabular-nums;flex:none}
 .cal-ses-name{flex:1;color:#5A534D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-ses-v{color:#4E8F6E;font-variant-numeric:tabular-nums;flex:none}
+
+/* 统计页：隐藏今日累计和"统计"标题（顶部固定栏已有标题，避免重复） */
+body.on-stats header{display:none}
+body.on-stats #page-stats .page-hd{display:none}
+body.on-stats #page-stats{padding-top:calc(12px + env(safe-area-inset-top))}
+body.on-stats #page-stats .stats-tabs{margin-top:0}
+
+/* 成就页：隐藏顶部固定栏与今日累计，隐藏"成就"标题，内容顶到最上 */
+body.on-ach{padding-top:0}
+body.on-ach #topBar,body.on-ach header{display:none}
+body.on-ach #page-ach{padding-top:calc(14px + env(safe-area-inset-top))}
+body.on-ach #page-ach .page-hd{display:none}
 </style>
 <div id="topBar" class="page-boot">
   <div class="wrap topbar-in">
@@ -15925,7 +15944,7 @@ function renderTasks(){
           : `<button class="btn primary" onclick="startTimer('${t.id}')">开始</button>`}
       </div>
     </div>
-    <div class="swipe-del" onclick="delTask('${t.id}')">删除</div>
+    <div class="swipe-del" onclick="delTask('${t.id}')"><span>删除</span></div>
     </div>`;
   }
   box.innerHTML = html;
@@ -16453,10 +16472,20 @@ function renderCal(){
   var first = new Date(calY, calM, 1);
   var startOffset = (first.getDay() + 6) % 7;
   var startTs = dayStartOf(first.getTime()) - startOffset * DAY;
+  // 月/年总结
+  var mStart = dayStartOf(new Date(calY, calM, 1).getTime());
+  var mEnd = dayStartOf(new Date(calY, calM + 1, 1).getTime());
+  var yStart = dayStartOf(new Date(calY, 0, 1).getTime());
+  var yEnd = dayStartOf(new Date(calY + 1, 0, 1).getTime());
+  var mSum = msInRange(mStart, mEnd), ySum = msInRange(yStart, yEnd);
   var html = '<div class="cal-box">'
     + '<div class="cal-hd"><button class="cal-nav" onclick="calNav(-1)">\u2039</button>'
     + '<b>' + calY + '\u5e74' + (calM + 1) + '\u6708</b>'
     + '<button class="cal-nav" onclick="calNav(1)">\u203a</button></div>'
+    + '<div class="cal-sum">'
+    + '<span>\u672c\u6708 <b>' + hm(mSum) + '</b></span>'
+    + '<span>\u672c\u5e74 <b>' + hm(ySum) + '</b></span>'
+    + '</div>'
     + '<div class="cal-week">' + ['\u4e00','\u4e8c','\u4e09','\u56db','\u4e94','\u516d','\u65e5'].map(function(w){ return '<span>' + w + '</span>'; }).join('') + '</div>'
     + '<div class="cal-grid">';
   for(var i = 0; i < 42; i++){
@@ -16583,7 +16612,7 @@ function renderStatsList(){
         sum += v;
         rows += `<div class="swipe-wrap srow" data-t="${t.id}" data-d="${k}">`
           + `<div class="day-row"><span>${esc(t.name)}</span><span>${fmt(v)}</span></div>`
-          + `<div class="swipe-del" onclick="delDayTask('${t.id}','${k}')">删除</div>`
+          + `<div class="swipe-del" onclick="delDayTask('${t.id}','${k}')"><span>删除</span></div>`
           + `</div>`;
       }
     }
@@ -16603,7 +16632,7 @@ function renderStatsList(){
         const nm = (db.archived && db.archived[oid]) ? db.archived[oid] : '已删除任务';
         rows += `<div class="swipe-wrap srow" data-t="${oid}" data-d="${k}">`
           + `<div class="day-row"><span style="opacity:.6">${esc(nm)}</span><span>${fmt(v)}</span></div>`
-          + `<div class="swipe-del" onclick="delDayTask('${oid}','${k}')">删除</div>`
+          + `<div class="swipe-del" onclick="delDayTask('${oid}','${k}')"><span>删除</span></div>`
           + `</div>`;
       }
     }
@@ -16715,7 +16744,7 @@ function renderDetail(taskId){
       + '<div class="dt-l"><div class="dt-date">' + dateStr + '</div><div class="dt-time">' + tm + '</div></div>'
       + '<div class="dt-r"><span class="dt-dur">' + fmt(s.e - s.s) + '</span></div>'
       + '</div>'
-      + '<div class="swipe-del" onclick="delSessionAt(\'' + taskId + '\',' + s.s + ')">删除</div>'
+      + '<div class="swipe-del" onclick="delSessionAt(\'' + taskId + '\',' + s.s + ')"><span>删除</span></div>'
       + '</div>';
   }
   if(!html) html = '<div class="empty">该任务还没有记录</div>';
@@ -16751,6 +16780,8 @@ function go(p){
   var _titles = { today:'时间累积', ach:'成就', stats:'统计', set:'设置', detail:'任务详情' };
   var _tt = document.getElementById('topTitle'); if(_tt) _tt.textContent = _titles[p] || '时间累积';
   var _tg = document.getElementById('topGear'); if(_tg) _tg.style.visibility = (p === 'set' ? 'hidden' : 'visible');
+  document.body.classList.toggle('on-ach', p === 'ach');
+  document.body.classList.toggle('on-stats', p === 'stats');
   for(const x of ['today','ach','stats','set','detail']){
     const pg = document.getElementById('page-'+x);
     if(!pg) continue;
