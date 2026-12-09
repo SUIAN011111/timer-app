@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=111;
+<script>window.__splashHold=true;window.__BUILD_VER=112;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -461,6 +461,10 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .share-mask img{max-width:100%;max-height:76vh;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .share-actions{display:flex;gap:10px}
 .share-actions button{padding:9px 18px;border-radius:12px;border:none;font-size:13.5px;font-weight:650}
+.upd-bar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:100000;background:#E8B4A8;color:#fff;font-size:13px;font-weight:650;padding:9px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(200,120,110,.4);cursor:pointer;white-space:nowrap;animation:updIn .28s ease;transform:translateX(-50%)}
+.upd-bar.hide{display:none}
+.upd-bar b{font-weight:800}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 .tp-mask{position:fixed;inset:0;z-index:999998;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;transition:opacity .2s}
 .tp-mask.hide{display:none}
 .tp-box{width:100%;max-width:560px;background:#FBF8F4;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(80,60,50,.2);max-height:70vh;display:flex;flex-direction:column;animation:dtUp .22s ease}
@@ -692,6 +696,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 
 <div id="cloudDot" title="云同步"></div>
+<div id="updBar" class="upd-bar hide" onclick="forceReload()">发现新版本 <b id="updV"></b>，点此更新</div>
 <style>
 
 /* ===== 点击粒子：从指尖散开 ===== */
@@ -17990,6 +17995,7 @@ function onBackToFront(){
   /* 后台继续计时是预期行为，不再弹窗询问 */
   markSeen();
   renderAll(false);
+  try{ if(typeof checkUpdate === 'function') checkUpdate(false); }catch(e){}
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ markSeen(); } else { onBackToFront(); } });
 window.addEventListener('focus', onBackToFront);
@@ -18466,28 +18472,30 @@ function forceReload(){
   try{ location.replace(location.pathname + '?t=' + Date.now() + '&nosp=1'); }
   catch(e){ location.reload(); }
 }
-(function(){
-  setTimeout(function(){
-    try{
-      /* 离线 APK（file://）：重载只会重新加载同一个内置文件，白白重播开屏，直接不检查 */
-      if(location.protocol === 'file:') return;
-      fetch('version.json?t=' + Date.now(), {cache:'no-store'})
-        .then(function(r){ return r.json(); })
-        .then(function(d){
-          var v = d.pageVersion || 0;
-          var cur = window.__BUILD_VER || 0;
-          if (!(v && v > cur)) return;
-          /* 同一版本只热更一次，避免每次打开都重载 */
-          var done = 0;
-          try{ done = parseInt(localStorage.getItem('timer_hot_ver') || '0', 10) || 0; }catch(e){}
-          if (v <= done) return;
-          try{ localStorage.setItem('timer_hot_ver', String(v)); }catch(e){}
-          /* hot=1：重载时无感跳过开屏 */
-          location.replace(location.pathname + '?hot=1&t=' + Date.now());
-        }).catch(function(){});
-    }catch(e){}
-  }, 2000);
-})();
+/* 版本检查：不自动重载（避免打断操作/重播开屏），只弹提示条让用户自己点 */
+var _updAt = 0;
+function checkUpdate(force){
+  try{
+    /* 离线 APK（file://）：检查不到远程版本，直接跳过 */
+    if(location.protocol === 'file:') return;
+    var now = Date.now();
+    if(!force && now - _updAt < 60000) return;   /* 1 分钟内不重复请求 */
+    _updAt = now;
+    fetch('version.json?t=' + now, {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var v = d.pageVersion || 0;
+        var cur = window.__BUILD_VER || 0;
+        if (!(v && v > cur)) return;
+        var bar = document.getElementById('updBar');
+        if(!bar) return;
+        var el = document.getElementById('updV');
+        if(el) el.textContent = 'v' + v;
+        bar.classList.remove('hide');
+      }).catch(function(){});
+  }catch(e){}
+}
+setTimeout(function(){ checkUpdate(true); }, 2000);
 </script>
 
 <script>
