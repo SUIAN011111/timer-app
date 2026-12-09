@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=77;
+<script>window.__splashHold=true;window.__BUILD_VER=78;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14712,7 +14712,10 @@ function initB3D(canvas){
             const k = (pi - 0.78) / 0.22;
             yOff = Math.sin(k * Math.PI) * 0.45 * (1 - k);
           }
-          dm.position.set(b.x, b.y + yOff, b.z);
+          const kk = 1 - Math.max(0, Math.min(1, yOff / dist));
+          const sx0 = (st.startX && st.startX[i] != null) ? st.startX[i] : b.x;
+          const sz0 = (st.startZ && st.startZ[i] != null) ? st.startZ[i] : b.z;
+          dm.position.set(sx0 + (b.x - sx0) * kk, b.y + yOff, sz0 + (b.z - sz0) * kk);
           dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
           dm.scale.setScalar(1);
           dm.updateMatrix();
@@ -14950,14 +14953,17 @@ function updateMesh3D(st, n){
   st.blocks = blocks;
 
   // 下落起点：每块都从自己位置正上方 6.5~9 格处落下（上层不穿模，因为上层此时还没落）
-  const startY = new Float32Array(n);
+  const startY = new Float32Array(n), startX = new Float32Array(n), startZ = new Float32Array(n);
+  var _topY = -1e9;
+  for(let i = 0; i < n; i++){ if(blocks[i].y > _topY) _topY = blocks[i].y; }
+  var _spoutY = _topY + 3.2;
   for(let i = 0; i < n; i++){
-    const b = blocks[i];
-    const layerH = (b.ly != null ? b.ly : 0);
-    // 越上层的块落得更远一点，视觉上"从高处砸下来"，避免像"冒出来"
-    startY[i] = b.y + 6.5 + Math.random() * 2.5 + layerH * 0.12;
+    // 沙漏：所有块从堆顶正上方同一个点附近漏下，再散落到各自位置
+    startX[i] = (Math.random() - 0.5) * 0.7;
+    startZ[i] = (Math.random() - 0.5) * 0.7;
+    startY[i] = _spoutY + Math.random() * 1.0;
   }
-  st.startY = startY;
+  st.startX = startX; st.startZ = startZ; st.startY = startY;
 
   // 下落顺序：底层先铺、层内随机（避免"螺旋旋转落下"的机械感）
   const order = blocks.map((b, i2) => i2).sort((a2, b2) => {
@@ -17076,26 +17082,20 @@ window.__replayAnim = function(){
         _st3.recPlay = null;
         setTimeout(function(){ playRec(_st3, 0); }, 1400);
       } else {
-      // 无录像：把物理落定结果写回 blocks 并停掉物理，改走伪物理回放
-      if(window.__phys && window.__phys.bodies && window.__phys.bodies.length === _st3.count){
-        var _q3 = new THREE.Quaternion(), _e3 = new THREE.Euler();
-        for(var _i3 = 0; _i3 < _st3.count; _i3++){
-          var _b3 = _st3.blocks[_i3], _pb3 = window.__phys.bodies[_i3];
-          if(!_b3 || !_pb3) continue;
-          _b3.x = _pb3.position.x; _b3.y = _pb3.position.y; _b3.z = _pb3.position.z;
-          _q3.set(_pb3.quaternion.x, _pb3.quaternion.y, _pb3.quaternion.z, _pb3.quaternion.w);
-          _e3.setFromQuaternion(_q3, 'YXZ');
-          _b3.rx = _e3.x; _b3.ry = _e3.y; _b3.rz = _e3.z;
-        }
-        var _sy3 = new Float32Array(_st3.count);
-        for(var _j3 = 0; _j3 < _st3.count; _j3++){
-          var _bb3 = _st3.blocks[_j3];
-          var _lh3 = (_bb3.ly != null ? _bb3.ly : 0);
-          _sy3[_j3] = _bb3.y + 6.5 + Math.random() * 2.5 + _lh3 * 0.12;
-        }
-        _st3.startY = _sy3;
-        try{ window.__phys = null; }catch(e){}
+      // 无录像：回到锥形布局，用沙漏伪物理回放（不依赖物理是否跑完）
+      try{ window.__phys = null; }catch(e){}
+      var _fb = (typeof getBlocks === 'function') ? getBlocks(_st3.count) : _st3.blocks;
+      _st3.blocks = _fb;
+      var _sy4 = new Float32Array(_st3.count), _sx4 = new Float32Array(_st3.count), _sz4 = new Float32Array(_st3.count);
+      var _ty4 = -1e9;
+      for(var _k4 = 0; _k4 < _st3.count; _k4++){ if(_fb[_k4] && _fb[_k4].y > _ty4) _ty4 = _fb[_k4].y; }
+      var _spy4 = _ty4 + 3.2;
+      for(var _j4 = 0; _j4 < _st3.count; _j4++){
+        _sx4[_j4] = (Math.random() - 0.5) * 0.7;
+        _sz4[_j4] = (Math.random() - 0.5) * 0.7;
+        _sy4[_j4] = _spy4 + Math.random() * 1.0;
       }
+      _st3.startX = _sx4; _st3.startZ = _sz4; _st3.startY = _sy4;
       _st3.animT0 = 0;                 // 先冻结：退场期间不播
       _st3.animFrom = 0;               // 从头播，不要从上次块数开始
       _st3._settled = null;
