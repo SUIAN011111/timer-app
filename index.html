@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=99;
+<script>window.__splashHold=true;window.__BUILD_VER=100;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -699,12 +699,11 @@ body.on-stats #page-stats{padding-top:calc(12px + env(safe-area-inset-top))}
 body.on-stats #page-stats .stats-tabs{margin-top:0}
 
 /* 成就页：隐藏顶部固定栏与今日累计，隐藏"成就"标题，内容顶到最上 */
-body.on-ach{padding-top:0}
-body.on-ach #topBar,body.on-ach header{display:none}
-body.on-ach #page-ach{padding-top:calc(24px + env(safe-area-inset-top))}
-body.on-ach #page-ach .page-hd{display:flex;align-items:center;border-bottom:none;margin-bottom:0;padding:0 4px 10px}
-body.on-ach #page-ach .page-hd>span:first-child{font-size:21px;font-weight:750;letter-spacing:.5px}
-body.on-ach #page-ach .page-hd-sub{font-size:12px;color:#9C8A86;background:rgba(150,130,120,.07);padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+body.on-ach header{display:none}
+body.on-ach #page-ach{padding-top:calc(12px + env(safe-area-inset-top))}
+body.on-ach #page-ach .page-hd{display:none}
+.ach-meta{display:flex;justify-content:flex-end;padding:0 4px 8px}
+.ach-meta .page-hd-sub{font-size:12px;color:#9C8A86;background:rgba(150,130,120,.07);padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
 </style>
 <div id="topBar" class="page-boot">
   <div class="wrap topbar-in">
@@ -781,7 +780,7 @@ body.on-ach #page-ach .page-hd-sub{font-size:12px;color:#9C8A86;background:rgba(
 
 
   <section id="page-ach" class="hide">
-    <div class="page-hd"><span>成就</span><span class="page-hd-sub" id="achSub">0 / 0</span></div>
+    <div class="ach-meta"><span class="page-hd-sub" id="achSub">0 / 0</span></div>
     <div class="ach-bar"><div class="ach-bar-in" id="achBarIn"></div></div>
     <div id="achGrid" class="ach-grid"></div>
   </section>
