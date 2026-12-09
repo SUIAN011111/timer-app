@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=106;
+<script>window.__splashHold=true;window.__BUILD_VER=107;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -977,6 +977,15 @@ body.on-ach #page-ach .page-hd{display:none}
   var sp = document.getElementById('splash');
   var cv = document.getElementById('splashCv');
   if(!sp || !cv) return;
+  /* 热更新重载（?hot=1）：无感跳过开屏，直接进主页 */
+  if((location.search||'').indexOf('hot=1') >= 0){
+    try{ sp.style.display = 'none'; sp.classList.add('out'); }catch(e){}
+    window.__splashHold = false;
+    try{ if(window.__flushAfterSplash) window.__flushAfterSplash(); }catch(e){}
+    try{ if(window.__bootDone) window.__bootDone(); }catch(e){}
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    return;
+  }
   var exiting = false;
   var txtShown = false;
   function spShowTxt(){
@@ -18133,16 +18142,21 @@ function forceReload(){
 (function(){
   setTimeout(function(){
     try{
-      if(sessionStorage.getItem('pgR')) return;
+      /* 离线 APK（file://）：重载只会重新加载同一个内置文件，白白重播开屏，直接不检查 */
+      if(location.protocol === 'file:') return;
       fetch('version.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.json(); })
         .then(function(d){
           var v = d.pageVersion || 0;
           var cur = window.__BUILD_VER || 0;
-          if (v && v > cur) {
-            sessionStorage.setItem('pgR', '1');
-            location.replace(location.pathname + '?pv=' + v + '&t=' + Date.now());
-          }
+          if (!(v && v > cur)) return;
+          /* 同一版本只热更一次，避免每次打开都重载 */
+          var done = 0;
+          try{ done = parseInt(localStorage.getItem('timer_hot_ver') || '0', 10) || 0; }catch(e){}
+          if (v <= done) return;
+          try{ localStorage.setItem('timer_hot_ver', String(v)); }catch(e){}
+          /* hot=1：重载时无感跳过开屏 */
+          location.replace(location.pathname + '?hot=1&t=' + Date.now());
         }).catch(function(){});
     }catch(e){}
   }, 2000);

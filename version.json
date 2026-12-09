@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 106,
+  "pageVersion": 107,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "专注功能本土化：改为「专注垒块」，点按钮可选 10/20/30/45/60/90 分钟（按 10 分钟一块）。"
+  "notes": "修复更新体验：不再每次打开都重播开屏动画，热更新无感生效。"
 }
