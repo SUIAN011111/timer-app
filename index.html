@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=94;
+<script>window.__splashHold=true;window.__BUILD_VER=95;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16759,12 +16759,12 @@ function delSessionAt(taskId, startTs){
   const pad = n => String(n).padStart(2, '0');
   const d = new Date(s.s), e = new Date(s.e);
   const desc = (d.getMonth()+1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '~' + pad(e.getHours()) + ':' + pad(e.getMinutes());
+  const bakSessions = db.sessions.slice();   // 必须在删除前备份，否则撤销恢复的是已删除的列表
   db.sessions.splice(i, 1);
   save();
   renderDetail(taskId);
   renderStats();
   renderHeader();
-  const bakSessions = db.sessions.slice();
   toast('已删除 ' + desc + '（' + fmt(s.e - s.s) + '）', { undo: function(){
     db.sessions = bakSessions; save();
     renderDetail(taskId); renderStats(); renderHeader(); renderAll(false);
