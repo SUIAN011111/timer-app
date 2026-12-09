@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=109;
+<script>window.__splashHold=true;window.__BUILD_VER=110;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -461,6 +461,39 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .share-mask img{max-width:100%;max-height:76vh;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .share-actions{display:flex;gap:10px}
 .share-actions button{padding:9px 18px;border-radius:12px;border:none;font-size:13.5px;font-weight:650}
+.dt-mask{position:fixed;inset:0;z-index:999998;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;transition:opacity .2s}
+.dt-mask.hide{display:none}
+.dt-box{width:100%;max-width:560px;background:#FBF8F4;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(80,60,50,.2);max-height:90vh;display:flex;flex-direction:column;animation:dtUp .22s ease}
+.dt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+@keyframes dtUp{from{transform:translateY(34px);opacity:.5}to{transform:none;opacity:1}}
+.dt-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dt-hd span{font-size:15.5px;font-weight:700;color:#3E3733}
+.dt-x{width:30px;height:30px;border:none;background:#F2EDE8;border-radius:50%;color:#8A807A;font-size:17px;line-height:1;cursor:pointer}
+.dt-quick{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.dt-quick button{padding:6px 12px;border:1px solid #EADFD8;background:#fff;border-radius:999px;font-size:12.5px;color:#7A6F68;font-weight:600;cursor:pointer}
+.dt-quick button:active{background:#F7E6E2;border-color:#E8B4A8;color:#A8695F}
+.dt-cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dt-cal-hd span{font-size:14px;font-weight:650;color:#4A443F}
+.dt-cal-hd button{width:32px;height:32px;border:none;background:transparent;color:#A69C94;font-size:19px;line-height:1;cursor:pointer}
+.dt-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11.5px;color:#B3A9A1;margin-bottom:4px}
+.dt-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dt-day{height:34px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#4A443F;border-radius:10px;cursor:pointer;user-select:none}
+.dt-day.mute{color:#D3CBC4;cursor:default}
+.dt-day.sel{background:#E8B4A8;color:#fff;font-weight:700}
+.dt-day.today:not(.sel){box-shadow:inset 0 0 0 1.4px #E8B4A8}
+.dt-time{display:flex;align-items:center;gap:10px;margin:8px 0 2px;padding-top:10px;border-top:1px solid #F0EAE4}
+.dt-time-lb{font-size:13px;color:#8A807A;flex:none;width:32px}
+.dt-wheel{flex:1;display:flex;align-items:center;justify-content:center;position:relative;height:120px}
+.dt-wheel-hl{position:absolute;left:50%;transform:translateX(-50%);width:150px;top:42px;height:36px;background:#F5EDE7;border-radius:10px;pointer-events:none;z-index:0}
+.dt-col{height:120px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:42px 0;position:relative;z-index:1;-webkit-overflow-scrolling:touch;width:62px;text-align:center}
+.dt-col::-webkit-scrollbar{display:none}
+.dt-item{height:36px;line-height:36px;scroll-snap-align:center;font-size:17px;color:#A79E97;font-variant-numeric:tabular-nums}
+.dt-item.on{color:#3E3733;font-weight:700}
+.dt-colon{font-size:17px;color:#B3A9A1;font-weight:700;z-index:1}
+.dt-btns{display:flex;gap:10px;margin-top:14px}
+.dt-btns button{flex:1;padding:12px 0;border:none;border-radius:13px;font-size:14.5px;font-weight:650;cursor:pointer}
+.dt-cancel{background:#F2EDE8;color:#6B625C}
+.dt-ok{background:#E8B4A8;color:#fff}
 .ui-mask{position:fixed;inset:0;z-index:999999;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px}
 .ui-mask.hide{display:none}
 .ui-box{width:100%;max-width:340px;background:#FBF8F4;border-radius:20px;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(80,60,50,.28);animation:uiIn .18s ease}
@@ -922,6 +955,33 @@ body.on-ach #page-ach .page-hd{display:none}
 </main>
 
   <!-- 浮层：必须放在 main 外，否则被 .wrap 的层叠上下文困住，会被底部导航遮挡 -->
+  <div id="dtPick" class="dt-mask hide" onclick="if(event.target===this)closeDtPick()">
+    <div class="dt-box">
+      <div class="dt-hd"><span id="dtTitle">选择时间</span><button class="dt-x" onclick="closeDtPick()">×</button></div>
+      <div class="dt-body">
+      <div class="dt-quick" id="dtQuick"></div>
+      <div class="dt-cal">
+        <div class="dt-cal-hd"><button onclick="dtMonth(-1)">‹</button><span id="dtMonthTxt"></span><button onclick="dtMonth(1)">›</button></div>
+        <div class="dt-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="dt-days" id="dtDays"></div>
+      </div>
+      <div class="dt-time">
+        <span class="dt-time-lb">时间</span>
+        <div class="dt-wheel">
+          <div class="dt-wheel-hl"></div>
+          <div class="dt-col" id="dtHour" onscroll="dtScroll('h')"></div>
+          <span class="dt-colon">:</span>
+          <div class="dt-col" id="dtMin" onscroll="dtScroll('m')"></div>
+        </div>
+      </div>
+      </div>
+      <div class="dt-btns">
+        <button class="dt-cancel" onclick="closeDtPick()">取消</button>
+        <button class="dt-ok" onclick="dtConfirm()">确定</button>
+      </div>
+    </div>
+  </div>
+
   <div id="uiMask" class="ui-mask hide" onclick="if(event.target===this)_uiTapMask()">
     <div class="ui-box">
       <div class="ui-msg" id="uiMsg"></div>
@@ -964,8 +1024,8 @@ body.on-ach #page-ach .page-hd{display:none}
     <div class="rec-box">
       <div class="rec-hd"><span id="recTitle">补录记录</span><button class="rec-x" onclick="closeRec()">×</button></div>
       <div class="rec-row"><label>任务</label><select id="recTask"></select></div>
-      <div class="rec-row"><label>开始</label><input type="datetime-local" id="recStart"></div>
-      <div class="rec-row"><label>结束</label><input type="datetime-local" id="recEnd"></div>
+      <div class="rec-row"><label>开始</label><input type="text" readonly id="recStart" placeholder="点击选择" onclick="openDtPick('recStart','选择开始时间')"></div>
+      <div class="rec-row"><label>结束</label><input type="text" readonly id="recEnd" placeholder="点击选择" onclick="openDtPick('recEnd','选择结束时间')"></div>
       <div class="rec-row"><label>备注</label><input id="recNote" maxlength="60" placeholder="可选，如：学完排列组合"></div>
       <div class="rec-err" id="recErr"></div>
       <div class="rec-btns"><button class="rec-cancel" onclick="closeRec()">取消</button><button class="rec-ok" onclick="saveRec()">保存</button></div>
@@ -16185,6 +16245,117 @@ function addTask(){
   resetNewTag();
   save(); renderAll(false);
 }
+/* ===== 自定义日期时间选择器：替代 datetime-local 系统控件 ===== */
+var _dtP = { id:null, y:0, mo:0, d:0, h:0, mi:0 };
+function dtPad(n){ return String(n).padStart(2,'0'); }
+function fmtNiceTime(ts){
+  var d = new Date(ts);
+  return (d.getMonth()+1) + '月' + d.getDate() + '日 ' + dtPad(d.getHours()) + ':' + dtPad(d.getMinutes());
+}
+function dtSetInput(id, ts){
+  var el = document.getElementById(id);
+  if(!el || !isFinite(ts)) return;
+  el.dataset.ts = String(ts);
+  el.value = fmtNiceTime(ts);
+}
+function dtGetInput(id){
+  var el = document.getElementById(id);
+  if(!el) return NaN;
+  var v = parseInt(el.dataset.ts || '0', 10);
+  return v > 0 ? v : NaN;
+}
+var DT_QUICK = [
+  { t:'现在', min:0 }, { t:'30分钟前', min:30 }, { t:'1小时前', min:60 }, { t:'2小时前', min:120 }
+];
+function openDtPick(inputId, title){
+  var t0 = dtGetInput(inputId);
+  var base = isFinite(t0) ? new Date(t0) : new Date();
+  _dtP.id = inputId;
+  _dtP.y = base.getFullYear(); _dtP.mo = base.getMonth(); _dtP.d = base.getDate();
+  _dtP.h = base.getHours();
+  _dtP.mi = Math.min(55, Math.round(base.getMinutes() / 5) * 5);
+  document.getElementById('dtTitle').textContent = title || '选择时间';
+  dtRenderQuick(); dtRenderCal(); dtRenderWheels();
+  document.getElementById('dtPick').classList.remove('hide');
+}
+function dtRenderQuick(){
+  document.getElementById('dtQuick').innerHTML = DT_QUICK.map(function(q, i){
+    return '<button onclick="dtQuick(' + i + ')">' + q.t + '</button>';
+  }).join('');
+}
+function dtQuick(i){
+  var d = new Date(Date.now() - DT_QUICK[i].min * 60000);
+  _dtP.y = d.getFullYear(); _dtP.mo = d.getMonth(); _dtP.d = d.getDate();
+  _dtP.h = d.getHours();
+  _dtP.mi = Math.min(55, Math.round(d.getMinutes() / 5) * 5);
+  dtRenderCal(); dtRenderWheels();
+}
+function dtRenderCal(){
+  document.getElementById('dtMonthTxt').textContent = _dtP.y + '年' + (_dtP.mo + 1) + '月';
+  var startDow = new Date(_dtP.y, _dtP.mo, 1).getDay();
+  var daysInMonth = new Date(_dtP.y, _dtP.mo + 1, 0).getDate();
+  var prevDays = new Date(_dtP.y, _dtP.mo, 0).getDate();
+  var cells = [], i;
+  for(i = startDow - 1; i >= 0; i--) cells.push({ d: prevDays - i, mute: true });
+  for(i = 1; i <= daysInMonth; i++) cells.push({ d: i, mute: false });
+  var rest = (7 - cells.length % 7) % 7;
+  for(i = 1; i <= rest; i++) cells.push({ d: i, mute: true });
+  var today = new Date();
+  document.getElementById('dtDays').innerHTML = cells.map(function(c){
+    var cls = 'dt-day' + (c.mute ? ' mute' : '');
+    if(!c.mute && c.d === _dtP.d) cls += ' sel';
+    if(!c.mute && _dtP.y === today.getFullYear() && _dtP.mo === today.getMonth() && c.d === today.getDate()) cls += ' today';
+    return '<div class="' + cls + '"' + (c.mute ? '' : ' onclick="dtPickDay(' + c.d + ')"') + '>' + c.d + '</div>';
+  }).join('');
+}
+function dtPickDay(d){ _dtP.d = d; dtRenderCal(); }
+function dtMonth(n){
+  var nm = _dtP.mo + n;
+  _dtP.y += Math.floor(nm / 12);
+  _dtP.mo = ((nm % 12) + 12) % 12;
+  var maxD = new Date(_dtP.y, _dtP.mo + 1, 0).getDate();
+  if(_dtP.d > maxD) _dtP.d = maxD;
+  dtRenderCal();
+}
+function dtRenderWheels(){
+  var hc = document.getElementById('dtHour'), mc = document.getElementById('dtMin');
+  var hh = '', i, j;
+  for(i = 0; i < 24; i++) hh += '<div class="dt-item' + (i === _dtP.h ? ' on' : '') + '">' + dtPad(i) + '</div>';
+  hc.innerHTML = hh;
+  var mm = '';
+  for(j = 0; j < 60; j += 5) mm += '<div class="dt-item' + (j === _dtP.mi ? ' on' : '') + '">' + dtPad(j) + '</div>';
+  mc.innerHTML = mm;
+  /* 布局完成后才能正确滚动，双重 rAF + 定时兜底 */
+  function applyScroll(){
+    var a = document.getElementById('dtHour'), b = document.getElementById('dtMin');
+    if(!a || !b) return;
+    a.scrollTop = _dtP.h * 36;
+    b.scrollTop = (_dtP.mi / 5) * 36;
+    var ia = a.children, ib = b.children;
+    for(var k = 0; k < ia.length; k++) ia[k].classList.toggle('on', k === _dtP.h);
+    for(var m = 0; m < ib.length; m++) ib[m].classList.toggle('on', m === _dtP.mi / 5);
+  }
+  requestAnimationFrame(function(){ requestAnimationFrame(applyScroll); });
+  setTimeout(applyScroll, 80);
+}
+function dtScroll(which){
+  var el = document.getElementById(which === 'h' ? 'dtHour' : 'dtMin');
+  clearTimeout(el._dtT);
+  el._dtT = setTimeout(function(){
+    var max = which === 'h' ? 23 : 11;
+    var idx = Math.max(0, Math.min(max, Math.round(el.scrollTop / 36)));
+    if(which === 'h') _dtP.h = idx; else _dtP.mi = idx * 5;
+    var items = el.children;
+    for(var k = 0; k < items.length; k++) items[k].classList.toggle('on', k === idx);
+  }, 90);
+}
+function dtConfirm(){
+  var ts = new Date(_dtP.y, _dtP.mo, _dtP.d, _dtP.h, _dtP.mi).getTime();
+  if(isFinite(ts)) dtSetInput(_dtP.id, ts);
+  closeDtPick();
+}
+function closeDtPick(){ var m = document.getElementById('dtPick'); if(m) m.classList.add('hide'); }
+
 /* ===== 自定义弹窗：替代 prompt/alert/confirm，统一 APP 风格 ===== */
 var _uiResolve = null, _uiHasInput = false;
 function _uiOpen(cfg){
@@ -17421,15 +17592,15 @@ function openRecEditor(mode, opts){
     if(!g.length){ toast('这条记录没有有效时间段'); return; }
     _recEdit = { mode:'edit', idx: opts.idx };
     document.getElementById('recTitle').textContent = '编辑记录';
-    document.getElementById('recStart').value = toLocalInput(g[0].s);
-    document.getElementById('recEnd').value = toLocalInput(g[g.length - 1].e);
+    dtSetInput('recStart', g[0].s);
+    dtSetInput('recEnd', g[g.length - 1].e);
     document.getElementById('recNote').value = rec.note || '';
   } else {
     _recEdit = { mode:'add' };
     var now = Date.now();
     document.getElementById('recTitle').textContent = '补录记录';
-    document.getElementById('recStart').value = toLocalInput(now - 30 * 60000);
-    document.getElementById('recEnd').value = toLocalInput(now);
+    dtSetInput('recStart', now - 30 * 60000);
+    dtSetInput('recEnd', now);
     document.getElementById('recNote').value = '';
   }
   document.getElementById('recErr').textContent = '';
@@ -17443,8 +17614,8 @@ function closeRec(){
 function saveRec(){
   if(!_recEdit) return;
   var taskId = document.getElementById('recTask').value;
-  var s = fromLocalInput(document.getElementById('recStart').value);
-  var e = fromLocalInput(document.getElementById('recEnd').value);
+  var s = dtGetInput('recStart');
+  var e = dtGetInput('recEnd');
   var note = (document.getElementById('recNote').value || '').trim().slice(0, 60);
   var errEl = document.getElementById('recErr');
   if(!taskId){ errEl.textContent = '请选择任务'; return; }
