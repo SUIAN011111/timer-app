@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 105,
+  "pageVersion": 106,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "新增：补录时间段、编辑记录、备注、连续同任务自动合并、14天趋势报表、番茄钟、分享图片。"
+  "notes": "专注功能本土化：改为「专注垒块」，点按钮可选 10/20/30/45/60/90 分钟（按 10 分钟一块）。"
 }

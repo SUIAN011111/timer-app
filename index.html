@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=105;
+<script>window.__splashHold=true;window.__BUILD_VER=106;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -441,6 +441,19 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 #cloudDot.saving{background:#FFB300;animation:cdPulse 1s infinite}
 /* 高度详情弹层 */
 .grow-card{cursor:pointer}
+.pomo-pick{position:fixed;inset:0;z-index:99997;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;padding:0 0 22px}
+.pomo-pick.hide{display:none}
+.pomo-pick-box{width:100%;max-width:430px;background:#FBF8F4;border-radius:22px;padding:20px 18px 14px;box-shadow:0 -8px 40px rgba(80,60,50,.2);margin:0 12px}
+.pomo-pick-t{font-size:17px;font-weight:700;color:#3E3733;text-align:center}
+.pomo-pick-sub{font-size:12px;color:#B3A9A1;text-align:center;margin-top:4px}
+.pomo-pick-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 6px}
+.pomo-pick-opts button{background:#fff;border:1px solid #EFE7E1;border-radius:14px;padding:11px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.pomo-pick-opts button:active{background:#FDF3EF;border-color:#E8B4A8}
+.pomo-pick-opts button.cur{background:#FDF3EF;border-color:#E8B4A8;box-shadow:0 0 0 2px rgba(232,180,168,.28)}
+.pomo-pick-opts b{font-size:19px;font-weight:700;color:#3E3733}
+.pomo-pick-opts span{font-size:10.5px;color:#B3A9A1}
+.pomo-pick-foot{text-align:center;margin-top:6px}
+.pomo-pick-foot button{background:none;border:none;font-size:13.5px;color:#A39A92;padding:8px 20px}
 .pomo-badge{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99996;background:rgba(70,64,60,.93);color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(80,60,50,.25);display:none}
 .pomo-badge.on{display:block}
 .share-mask{position:fixed;inset:0;z-index:99999;background:rgba(48,42,36,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
@@ -798,7 +811,7 @@ body.on-ach #page-ach .page-hd{display:none}
     <div id="taskList"></div>
 
     <button class="rec-add-btn" onclick="openRecEditor('add')">＋ 补录一段时间</button>
-    <button class="rec-add-btn" style="border-style:solid;border-color:#F0DCD6;background:#FDF6F3;color:#C08A7E" onclick="startPomodoro()">🍅 番茄专注</button>
+    <button class="rec-add-btn" style="border-style:solid;border-color:#F0DCD6;background:#FDF6F3;color:#C08A7E" onclick="openPomoPick()">⏱ 专注垒块</button>
 
     <div class="add">
       <div class="add-in">
@@ -812,6 +825,22 @@ body.on-ach #page-ach .page-hd{display:none}
     </section>
 
   <div id="pomoBadge" class="pomo-badge"></div>
+
+  <div id="pomoPick" class="pomo-pick hide" onclick="if(event.target===this)closePomoPick()">
+    <div class="pomo-pick-box">
+      <div class="pomo-pick-t">专注多久？</div>
+      <div class="pomo-pick-sub">到点自动停止计时并提醒你</div>
+      <div class="pomo-pick-opts">
+        <button data-min="10" onclick="pickPomo(10)"><b>10</b><span>分钟 · 1 块</span></button>
+        <button data-min="20" onclick="pickPomo(20)"><b>20</b><span>分钟 · 2 块</span></button>
+        <button data-min="30" onclick="pickPomo(30)"><b>30</b><span>分钟 · 3 块</span></button>
+        <button data-min="45" onclick="pickPomo(45)"><b>45</b><span>分钟 · 4.5 块</span></button>
+        <button data-min="60" onclick="pickPomo(60)"><b>60</b><span>分钟 · 6 块</span></button>
+        <button data-min="90" onclick="pickPomo(90)"><b>90</b><span>分钟 · 9 块</span></button>
+      </div>
+      <div class="pomo-pick-foot"><button onclick="closePomoPick()">取消</button></div>
+    </div>
+  </div>
 
   <div id="shareMask" class="share-mask hide">
     <img id="shareImg" alt="统计报表">
@@ -877,15 +906,15 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="set-item"><span>刷新页面（拉取最新版）</span><button onclick="forceReload()">刷新</button></div>
     </div>
     <div class="set-card" style="padding:14px 16px">
-      <div style="font-size:14px;font-weight:650;margin-bottom:8px">番茄钟</div>
+      <div style="font-size:14px;font-weight:650;margin-bottom:8px">专注垒块</div>
       <div style="display:flex;align-items:center;gap:10px">
-        <span style="font-size:13px;color:#8A807A;flex:none">专注时长</span>
-        <input id="pomoMinInput" type="number" min="5" max="180" placeholder="25"
+        <span style="font-size:13px;color:#8A807A;flex:none">默认时长</span>
+        <input id="pomoMinInput" type="number" min="10" max="180" placeholder="30"
                style="width:78px;padding:8px 10px;border-radius:10px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;outline:none">
         <span style="font-size:13px;color:#8A807A">分钟</span>
         <button onclick="savePomoMin()" style="margin-left:auto;padding:8px 16px;border:none;border-radius:11px;background:#E8B4A8;color:#fff;font-size:13px;font-weight:650">保存</button>
       </div>
-      <div style="font-size:11.5px;color:#B3A9A1;margin-top:8px;line-height:1.5">开启后先点任务开始计时，再点今日页「🍅 番茄专注」，到点自动停止并提醒休息。</div>
+      <div style="font-size:11.5px;color:#B3A9A1;margin-top:8px;line-height:1.5">今日页点「⏱ 专注垒块」可直接选时长（10–90 分钟，按 10 分钟一块算）；这里的默认时长用于记录你的常用值。</div>
     </div>
     <div class="set-card" style="padding:14px 16px">
       <div style="font-size:14px;font-weight:650;margin-bottom:8px">云同步（跨设备）</div>
@@ -16836,14 +16865,14 @@ function renderCalDetail(){
 
 /* ---------- 番茄钟 ---------- */
 var _pomoTimer = null, _pomoEnd = 0;
-function pomoMin(){ var v = parseInt(localStorage.getItem('timer_pomo_min') || '25', 10); return (v >= 5 && v <= 180) ? v : 25; }
+function pomoMin(){ var v = parseInt(localStorage.getItem('timer_pomo_min') || '30', 10); return (v >= 10 && v <= 180) ? v : 30; }
 function savePomoMin(){
   var el = document.getElementById('pomoMinInput');
   var v = parseInt((el && el.value) || '', 10);
-  if(!(v >= 5 && v <= 180)){ toast('请输入 5–180 分钟'); return; }
+  if(!(v >= 10 && v <= 180)){ toast('请输入 10–180 分钟'); return; }
   try{ localStorage.setItem('timer_pomo_min', String(v)); }catch(e){}
   if(el) el.value = v;
-  toast('番茄时长已设为 ' + v + ' 分钟');
+  toast('默认专注时长已设为 ' + v + ' 分钟');
 }
 function updatePomoBadge(){
   var el = document.getElementById('pomoBadge');
@@ -16851,19 +16880,36 @@ function updatePomoBadge(){
   if(!_pomoTimer){ el.classList.remove('on'); return; }
   var left = Math.max(0, _pomoEnd - Date.now());
   var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
-  el.textContent = '🍅 ' + m + ':' + String(sec).padStart(2, '0');
+  el.textContent = '⏱ ' + m + ':' + String(sec).padStart(2, '0');
   el.classList.add('on');
 }
 function stopPomodoro(silent){
   if(_pomoTimer){ clearInterval(_pomoTimer); _pomoTimer = null; }
   var el = document.getElementById('pomoBadge');
   if(el) el.classList.remove('on');
-  if(!silent) toast('番茄钟已结束');
+  if(!silent) toast('专注已结束');
 }
-function startPomodoro(){
+function openPomoPick(){
   if(_pomoTimer){ stopPomodoro(); return; }
-  if(!db.running){ toast('先点一个任务开始计时，再开番茄钟'); return; }
-  var mins = pomoMin();
+  if(!db.running){ toast('先点一个任务开始计时，再设专注时长'); return; }
+  var box = document.getElementById('pomoPick');
+  box.classList.remove('hide');
+  var cur = pomoMin();
+  var btns = box.querySelectorAll('.pomo-pick-opts button');
+  for(var i = 0; i < btns.length; i++){
+    btns[i].classList.toggle('cur', parseInt(btns[i].getAttribute('data-min'), 10) === cur);
+  }
+}
+function closePomoPick(){ document.getElementById('pomoPick').classList.add('hide'); }
+function pickPomo(mins){
+  closePomoPick();
+  try{ localStorage.setItem('timer_pomo_min', String(mins)); }catch(e){}
+  startPomodoro(mins);
+}
+function startPomodoro(mins){
+  if(_pomoTimer){ stopPomodoro(); return; }
+  if(!db.running){ toast('先点一个任务开始计时，再设专注时长'); return; }
+  mins = parseInt(mins, 10) || 30;
   _pomoEnd = Date.now() + mins * 60000;
   _pomoTimer = setInterval(function(){
     if(Date.now() >= _pomoEnd){
@@ -16872,13 +16918,13 @@ function startPomodoro(){
       if(el) el.classList.remove('on');
       try{ if(navigator.vibrate) navigator.vibrate([220, 110, 220, 110, 220]); }catch(e){}
       stopTimer();
-      alert('🍅 番茄完成！已自动停止计时，休息一下～');
+      alert('⏱ 专注完成！已自动停止计时，休息一下～');
       return;
     }
     updatePomoBadge();
   }, 1000);
   updatePomoBadge();
-  toast('番茄钟开始：' + mins + ' 分钟后提醒');
+  toast('专注开始：' + mins + ' 分钟后提醒');
 }
 
 /* ---------- 分享报表（canvas 生成图片） ---------- */
