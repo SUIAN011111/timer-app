@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=118;
+<script>window.__splashHold=true;window.__BUILD_VER=119;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -201,7 +201,7 @@ nav div.on{color:var(--green-d)}
 .swipe-wrap.open .card{transform:translateX(-84px)}
 .swipe-wrap.dragging .card{transition:none}
 /* 删除层铺满整条：卡片滑走多少就露出多少红色，分界线跟手，删除面积随滑动变大 */
-.swipe-del{position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;background:#E15C5C;color:#fff;
+.swipe-del{position:absolute;right:0;top:0;bottom:0;width:84px;z-index:0;background:#E15C5C;color:#fff;
   display:flex;align-items:center;justify-content:flex-end;font-size:15px;font-weight:600;
   cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:inherit}
 .swipe-del>span{width:84px;height:100%;display:flex;align-items:center;justify-content:center}
@@ -921,6 +921,8 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="set-item"><span>复制数据到剪贴板</span><button onclick="copyData()">复制</button></div>
       <div class="set-item"><span>数据条数</span><span id="dbCount" style="color:#A9A39B;font-size:13px">—</span></div>
       <div class="set-item"><span>刷新页面（拉取最新版）</span><button onclick="forceReload()">刷新</button></div>
+      <div class="set-item"><span>载入演示数据（600 分钟）</span><button onclick="loadDemo600()">载入</button></div>
+      <div class="set-item"><span>清除演示数据</span><button onclick="clearDemo600()">清除</button></div>
     </div>
     <div class="set-card" style="padding:14px 16px">
       <div style="font-size:14px;font-weight:650;margin-bottom:8px">专注垒块</div>
@@ -15662,7 +15664,7 @@ function updateMesh3D(st, n){
 
   const radius = Math.max(sx, sz, sy) * 0.56;
   const fov = st.camera.fov * Math.PI / 180;
-  st.dist = radius / Math.tan(fov / 2) * 1.02;
+  st.dist = radius / Math.tan(fov / 2) * 1.38;
 
   st.dirty = true;
 }
@@ -16394,12 +16396,44 @@ function drawVine(){
     ctx.strokeStyle = 'rgba(224,150,145,.22)'; ctx.lineWidth = 1.1; ctx.stroke();
   }
 }
+function loadDemo600(){
+  if(!db.tasks.length){ if(typeof toast==='function') toast('请先添加一个任务'); return; }
+  var now = Date.now();
+  /* 补足到累计 600 分钟（已有真实数据则只补差额，避免叠加超量） */
+  var have = Math.floor(totalMinutesAll());
+  var need = Math.max(1, 600 - have);
+  db.sessions.push({ t: db.tasks[0].id, segs: [{ s: now - need*60*1000, e: now }], note: '', demo: true });
+  save(); renderAll(false);
+  if(typeof toast==='function') toast('已载入 600 分钟演示记录');
+}
+function clearDemo600(){
+  var n = 0;
+  db.sessions = db.sessions.filter(function(x){ if(x.demo){ n++; return false; } return true; });
+  save(); renderAll(false);
+  if(typeof toast==='function') toast(n ? '已清除 ' + n + ' 条演示记录' : '没有演示记录');
+}
 function addTask(){
   const el = document.getElementById('newTask');
   const name = (el.value || '').trim();
   if(!name){ el.focus(); return; }
+  if(!_newTag){
+    /* 还没选标签：先弹标签面板，选完直接完成添加，不用再点一次 */
+    var btn = document.getElementById('newTaskTagBtn');
+    if(btn && typeof openTagPop === 'function'){
+      openTagPop(btn, '', function(v){
+        _newTag = v || '';
+        syncNewTagBtn();
+        doAddTask(name);
+      });
+      return;
+    }
+  }
+  doAddTask(name);
+}
+function doAddTask(name){
   db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
-  el.value = '';
+  var el = document.getElementById('newTask');
+  if(el) el.value = '';
   resetNewTag();
   save(); renderAll(false);
 }
@@ -16794,9 +16828,7 @@ function bindSwipeDelete(box){
     tx = Math.round(tx);
     var pn = panelOf(cur);
     if(pn){ pn.style.transform = 'translateX(' + tx + 'px)'; pn.style.willChange = 'transform'; }
-    // 右滑时删除层跟随卡片同步右移，避免左侧露出红色删除区
-    var dl = cur.querySelector('.swipe-del');
-    if(dl){ dl.style.transform = tx > 0 ? 'translateX(' + tx + 'px)' : ''; }
+    // 删除层固定右侧 84px，右滑时左侧露出的是透明背景，不会再出现红色
   }, { passive: false });
 
   box.addEventListener('touchcancel', function(){

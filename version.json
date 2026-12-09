@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 118,
+  "pageVersion": 119,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓去掉横穿页面的连线，改为卡片边缘小缠绕；主线加深加粗，起步就有基础长度。"
+  "notes": "删除层固定右侧不再露红；添加任务选完标签自动完成；设置页可载入/清除600分钟演示数据；方块堆镜头拉远。"
 }
