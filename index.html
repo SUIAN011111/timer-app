@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=75;
+<script>window.__splashHold=true;window.__BUILD_VER=76;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14566,6 +14566,11 @@ function initB3D(canvas){
         else if(_pcost < 7 && P.ts > 2.2){ P.ts = Math.max(2.2, P.ts * 0.995); }
       }
       const dm2 = st.dummy;
+      var _doRec = false, _rf = null;
+      if(window.__splashHold && !window.__blocksSimDone && (!P.recTick || now - P.recTick >= 33)){
+        P.recTick = now; _doRec = true;
+        _rf = new Float32Array(P.bodies.length * 7);
+      }
       for(let pi = 0; pi < P.bodies.length && pi < st.count; pi++){
         const body = P.bodies[pi];
         dm2.position.set(body.position.x, body.position.y, body.position.z);
@@ -14573,7 +14578,13 @@ function initB3D(canvas){
         dm2.scale.setScalar(1);
         dm2.updateMatrix();
         st.mesh.setMatrixAt(pi, dm2.matrix);
+        if(_doRec){
+          const _o = pi * 7;
+          _rf[_o] = body.position.x; _rf[_o+1] = body.position.y; _rf[_o+2] = body.position.z;
+          _rf[_o+3] = body.quaternion.x; _rf[_o+4] = body.quaternion.y; _rf[_o+5] = body.quaternion.z; _rf[_o+6] = body.quaternion.w;
+        }
       }
+      if(_doRec && _rf) P.rec.push(_rf);
       st.mesh.instanceMatrix.needsUpdate = true;
       st.dirty = true;
 
@@ -14586,9 +14597,29 @@ function initB3D(canvas){
         }
         if(_aw2 === 0){
           window.__blocksSimDone = true;
-          try{ savePhysCache(st.count, P.bodies); }catch(e){}
+          try{ window.__physRec = { n: st.count, fps: 30, frames: P.rec }; }catch(e){}
         }
       }
+    }
+    // 录像回放：按录制好的真实物理过程逐帧播放（沙漏释放 → 堆成坡）
+    if(st.recPlay && st.mesh && window.__physRec){
+      const _rec = window.__physRec, _R = st.recPlay;
+      const _total = _rec.frames.length;
+      let _idx = Math.floor((now - _R.t0) / 1000 * _R.fps);
+      if(_idx >= _total) _idx = _total - 1;
+      const _f = _rec.frames[_idx];
+      const _dmR = st.dummy;
+      for(let _i = 0; _i < st.count; _i++){
+        const _o = _i * 7;
+        _dmR.position.set(_f[_o], _f[_o+1], _f[_o+2]);
+        _dmR.quaternion.set(_f[_o+3], _f[_o+4], _f[_o+5], _f[_o+6]);
+        _dmR.scale.setScalar(1);
+        _dmR.updateMatrix();
+        st.mesh.setMatrixAt(_i, _dmR.matrix);
+      }
+      st.mesh.instanceMatrix.needsUpdate = true;
+      st.dirty = true;
+      if(_idx >= _total - 1) st.recPlay = null;
     }
     if(st.stack && st.mesh && st.blocks){
       const S = st.stack;
@@ -14830,6 +14861,17 @@ function toggleStack3D(){
   }
 }
 
+function playRec(st, from){
+  if(!st || !st.mesh || !window.__physRec) return false;
+  const rec = window.__physRec;
+  if(rec.n !== st.count || !rec.frames || !rec.frames.length) return false;
+  st.animT0 = 0;
+  st.stack = null;
+  st.recPlay = { t0: performance.now(), fps: rec.fps || 30 };
+  st.dirty = true;
+  return true;
+}
+
 function prepDropAnim(st){
   if(!st || !st.mesh || !st.blocks) return;
   const n = st.count;
@@ -14852,6 +14894,7 @@ function updateMesh3D(st, n){
   const prev = st.count;
   st.count = n;
   st.stack = null;
+  st.recPlay = null;
 
   if(st.mesh){
     st.group.remove(st.mesh);
@@ -14864,8 +14907,7 @@ function updateMesh3D(st, n){
 
   const blocks = getBlocks(n);
   /* 命中物理结果缓存：直接用第一次跑完的位置，跳过物理，伪物理重播 */
-  var _cachedPhys = null;
-  try{ _cachedPhys = loadPhysCache(n); }catch(e){}
+  var _cachedPhys = null;   // 停用位置缓存：改为每次跑真实物理并录制过程，回放真实沙漏动画
   if(_cachedPhys){
     var _qe = new THREE.Euler(), _qq = new THREE.Quaternion();
     for(var _ci = 0; _ci < n; _ci++){
@@ -14970,7 +15012,7 @@ function updateMesh3D(st, n){
       world.addBody(body);
       bodies.push(body);
     }
-    window.__phys = { world: world, bodies: bodies, last: performance.now(), releaseIdx: 0,
+    window.__phys = { rec: [], recTick: 0, world: world, bodies: bodies, last: performance.now(), releaseIdx: 0,
       lastRelease: performance.now(),
       releaseGap: (tier ? tier.gap : 34),
       ts: (tier ? tier.ts : 2.2),
@@ -16943,6 +16985,10 @@ window.__replayAnim = function(){
       window.__b3d.stack = null;
       if(typeof stackTip === 'function') stackTip('轻点方块堆 · 垒成立方体（再点复原）　长按看高度');
     }
+    // 有录像：直接回放真实物理过程
+    if(window.__physRec && window.__physRec.n === B3D.count && window.__physRec.frames && window.__physRec.frames.length > 1){
+      if(playRec(B3D, 0)) return true;
+    }
     // >300 块：无实时物理，重播伪物理下落动画
     if(!window.__phys){
       if(B3D && B3D.blocks && B3D.blocks.length){
@@ -17025,7 +17071,15 @@ window.__replayAnim = function(){
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
     if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0){
       var _st3 = window.__b3d;
-      // 真实物理模式：把物理落定结果写回 blocks 并停掉物理，改走伪物理回放
+      // 有录像：直接回放真实物理过程（沙漏释放 → 堆坡）
+      if(window.__physRec && window.__physRec.n === _st3.count && window.__physRec.frames && window.__physRec.frames.length > 1){
+        try{ window.__phys = null; }catch(e){}
+        _st3.animT0 = 0;
+        _st3.stack = null;
+        _st3.recPlay = null;
+        setTimeout(function(){ playRec(_st3, 0); }, 1400);
+      } else {
+      // 无录像：把物理落定结果写回 blocks 并停掉物理，改走伪物理回放
       if(window.__phys && window.__phys.bodies && window.__phys.bodies.length === _st3.count){
         var _q3 = new THREE.Quaternion(), _e3 = new THREE.Euler();
         for(var _i3 = 0; _i3 < _st3.count; _i3++){
@@ -17057,6 +17111,7 @@ window.__replayAnim = function(){
         _st3.animT0 = performance.now();
         _st3.dirty = true;
       }, 1400);
+      }
     }
 
     /* 开屏退场动画先开始；主界面首次渲染放到下一拍，避免阻塞动画 */
