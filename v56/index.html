@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=73;
+<script>window.__splashHold=true;window.__BUILD_VER=74;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17023,13 +17023,15 @@ window.__replayAnim = function(){
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
-    if(window.__b3d && window.__b3d.animT0){
+    if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0 && !window.__phys){
       var _st3 = window.__b3d;
       _st3.animT0 = 0;                 // 先冻结：退场期间不播
+      _st3.animFrom = 0;               // 从头播，不要从上次块数开始
       _st3._settled = null;
       prepDropAnim(_st3);              // 全部藏到地下
       _st3.dirty = true;
       setTimeout(function(){           // 开屏完全消失后再开始掉落（回放，不卡）
+        _st3.animFrom = 0;
         _st3._settled = null;
         prepDropAnim(_st3);
         _st3.animT0 = performance.now();

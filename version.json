@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 73,
+  "pageVersion": 74,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏文字与方块同步出现；掉落动画改为开屏退场结束(1.4s)后开始回放，入场→主界面→掉落顺序清晰。"
+  "notes": "修复：开屏结束后必定重播掉落动画（不再因动画提前播完而停在落定状态）。"
 }
