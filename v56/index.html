@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=82;
+<script>window.__splashHold=true;window.__BUILD_VER=83;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17213,9 +17213,9 @@ window.__replayAnim = function(){
       cam.position.set(0, 2.6, 7.4);
       cam.lookAt(0, 0.55, 0);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.80));
-      var l1 = new THREE.DirectionalLight(0xffffff, 0.92); l1.position.set(-4.5, 8, 6); scene.add(l1);
-      var l2 = new THREE.DirectionalLight(0xFFE8E2, 0.45); l2.position.set(5, 3, -6); scene.add(l2);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.66));
+      var l1 = new THREE.DirectionalLight(0xffffff, 0.68); l1.position.set(-4.5, 8, 6); scene.add(l1);
+      var l2 = new THREE.DirectionalLight(0xFFE8E2, 0.36); l2.position.set(5, 3, -6); scene.add(l2);
 
       var SZ = 2.2, SEG = 8;
       var geo = new THREE.BoxGeometry(SZ, SZ, SZ, SEG, SEG, SEG);
@@ -17260,18 +17260,20 @@ window.__replayAnim = function(){
       scene.add(group);
 
       cv.style.display = 'none';
+      try{ cv2.style.opacity = '0'; cv2.style.transition = 'opacity .18s ease'; }catch(e){}
       var _wrap = sp.querySelector('.sp-cv-wrap');
       if(_wrap){ _wrap.insertBefore(cv2, _wrap.firstChild); }
       else { sp.insertBefore(cv2, sp.firstChild); }
       inserted = true;
 
-      var t0 = performance.now(), DUR = 2950;
+      var t0 = 0, DUR = 2950, _started = false;
       var spinning = false, spinBase = 0;
       function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
       function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
 
       function frame(){
         try{
+          if(!_started){ _started = true; t0 = performance.now(); }
           var el = performance.now() - t0;
           if(el > DUR && !window.__splashBuildStarted) startBuild();
           var p = Math.min(1, el / DUR);
@@ -17308,6 +17310,7 @@ window.__replayAnim = function(){
           group.scale.setScalar(sc);
 
           renderer.render(scene, cam);
+          try{ if(cv2.style.opacity !== '1') cv2.style.opacity = '1'; }catch(e){}
           spShowTxt();
 
           if(el > DUR + 600 && isReady()){ exit(); return; }
@@ -17378,7 +17381,7 @@ window.__replayAnim = function(){
     }
 
     var DUR = 2950, MORPH_END = 0.68;
-    var tS = performance.now();
+    var tS = 0, _st2 = false;
     var spinBase = 0, spinning = false, alive = true;
     function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
     function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
@@ -17395,6 +17398,7 @@ window.__replayAnim = function(){
       if(!alive) return;
       try{
         _fr++;
+        if(!_st2){ _st2 = true; tS = performance.now(); try{ cv.style.opacity = '0'; cv.style.transition = 'opacity .18s ease'; }catch(e){} }
         var el = performance.now() - tS;
         if(el > DUR && !window.__splashBuildStarted) startBuild();
         var p = Math.min(1, el / DUR);
@@ -17436,6 +17440,7 @@ window.__replayAnim = function(){
         orderIdx.sort(function(a, b){ return orderDep[a] - orderDep[b]; });
 
         ctx.clearRect(0, 0, CW, CH);
+        try{ if(cv.style.opacity !== '1') cv.style.opacity = '1'; }catch(e){}
         spShowTxt();
 
         for(var oi = 0; oi < NQ; oi++){
@@ -17455,7 +17460,7 @@ window.__replayAnim = function(){
           var e2x = PX[Q2[3]] - PX[Q2[0]], e2y = PY[Q2[3]] - PY[Q2[0]];
           var cr2 = e1x*e2y - e1y*e2x;
           var nl = Math.max(-1, Math.min(1, cr2/260));
-          var shade = 0.84 + 0.20*(nl*0.5 + 0.5);
+          var shade = 0.80 + 0.17*(nl*0.5 + 0.5);
 
           ctx.beginPath();
           ctx.moveTo(PX[Q2[0]], PY[Q2[0]]);

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 82,
+  "pageVersion": 83,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "重播改为强制全隐藏后再落（_hideAll首帧兜底），停用不稳定的录像回放。"
+  "notes": "方块首帧与动画第0帧对齐并淡入，入场更连贯；山体灯光降强度，受光面不过曝。"
 }
