@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 117,
+  "pageVersion": 118,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓从边框向内蔓延，新增随机分支与卷须，不再只贴侧边生长。"
+  "notes": "藤蔓去掉横穿页面的连线，改为卡片边缘小缠绕；主线加深加粗，起步就有基础长度。"
 }

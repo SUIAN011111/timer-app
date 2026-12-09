@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=117;
+<script>window.__splashHold=true;window.__BUILD_VER=118;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16192,7 +16192,7 @@ function drawVine(){
 
   var sd = 20261209;
   function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
-  var stemCol = 'rgba(138,176,150,', leafCol = 'rgba(150,192,166,', frameCol = 'rgba(176,148,128,';
+  var stemCol = 'rgba(104,146,112,', leafCol = 'rgba(122,168,130,', frameCol = 'rgba(176,148,128,';
 
   /* ================= 1. 做旧边框 ================= */
   var pad = 11, R = 20;
@@ -16232,7 +16232,7 @@ function drawVine(){
   for(var i0 = 0; i0 < lms.length; i0++){ if(meters >= lms[i0].h) opened.push(lms[i0]); }
   if(!opened.length) return;                       /* 还没有成就：只留空框 */
   var ratio = lms.length ? opened.length / lms.length : 0;
-  var prog = Math.min(1, Math.pow(ratio, 0.36));   /* 幂次让早期也看得见 */
+  var prog = Math.min(1, 0.38 + 0.62 * Math.pow(ratio, 0.36));  /* 起步就有基础藤蔓，随成就长满 */
   if(prog <= 0.01) prog = 0.01;
 
   /* ================= 3. 边框路径采样（左右两条，向上爬到顶边中间会合） ================= */
@@ -16252,10 +16252,10 @@ function drawVine(){
 
   /* ================= 4. 绘制工具 ================= */
   function leaf(x, y, ang, sz){
-    sz = sz || (4.6 + rnd() * 4.2);
+    sz = sz || (6.0 + rnd() * 4.6);
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     ctx.beginPath(); ctx.ellipse(sz * 0.95, 0, sz, sz * 0.44, 0, 0, Math.PI * 2);
-    ctx.fillStyle = leafCol + (0.38 + rnd() * 0.3).toFixed(2) + ')';
+    ctx.fillStyle = leafCol + (0.52 + rnd() * 0.3).toFixed(2) + ')';
     ctx.fill(); ctx.restore();
   }
   /* 卷须：向内弯曲的细线，末端小螺旋 */
@@ -16297,8 +16297,8 @@ function drawVine(){
     ctx.save();
     ctx.shadowColor = 'rgba(88,120,102,.26)';
     ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
-    ctx.beginPath(); ctx.lineWidth = 5.2; ctx.lineCap = 'round';
-    ctx.strokeStyle = stemCol + '0.88)';
+    ctx.beginPath(); ctx.lineWidth = 6.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = stemCol + '0.95)';
     ctx.moveTo(pts[0].x, pts[0].y);
     for(i = 1; i < pts.length; i++){
       var p0 = pts[i - 1], p1 = pts[i];
@@ -16323,17 +16323,17 @@ function drawVine(){
 
     /* 向内分支：从主藤伸出去往页面里蔓延，不只贴着边框 */
     for(i = 14; i < pts.length; i++){
-      if(i % 20 !== 0 || rnd() > 0.78) continue;
+      if(i % 38 !== 0 || rnd() > 0.55) continue;
       var bq = pts[i];
       var ba = Math.atan2(bq.ny, bq.nx) + (rnd() - 0.5) * 1.5;
-      var blen = 34 + rnd() * 78;
+      var blen = 22 + rnd() * 30;
       var bx = bq.x, by = bq.y;
       ctx.save();
       ctx.shadowColor = 'rgba(88,120,102,.18)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
       ctx.beginPath(); ctx.moveTo(bx, by);
       var segs = 7;
       for(var s2 = 0; s2 < segs; s2++){
-        ba += (rnd() - 0.5) * 0.6;
+        ba += (rnd() - 0.5) * 0.95;
         bx += Math.cos(ba) * (blen / segs);
         by += Math.sin(ba) * (blen / segs);
         ctx.lineTo(bx, by);
@@ -16348,49 +16348,35 @@ function drawVine(){
   var ptsL = drawStem(pathL);
   var ptsR = drawStem(pathR);
 
-  /* ================= 6. 卷须盘绕已解锁成就卡片 ================= */
+  /* ================= 6. 卡片边缘的小缠绕（不再从边框拉长线） ================= */
   var cards = document.querySelectorAll('#achGrid .ach.open');
-  var allPts = ptsL.concat(ptsR);
-  if(allPts.length > 4 && cards.length){
-    var maxWrap = Math.min(cards.length, 5);
+  if(cards.length){
+    var maxWrap = Math.min(cards.length, 6);
     for(var c = 0; c < maxWrap; c++){
       var rc = cards[c].getBoundingClientRect();
       if(!rc || rc.width < 4) continue;
-      var cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-      /* 找离卡片最近的藤蔓点 */
-      var best = null, bd = 1e9;
-      for(var t2 = 0; t2 < allPts.length; t2++){
-        var d = Math.hypot(allPts[t2].x - cx, allPts[t2].y - cy);
-        if(d < bd){ bd = d; best = allPts[t2]; }
-      }
-      if(!best || bd > 300) continue;
-      /* 卡片边缘上的落点 */
-      var dx = cx - best.x, dy = cy - best.y;
-      var adx = Math.abs(dx) || 0.001, ady = Math.abs(dy) || 0.001;
-      var hw = rc.width / 2 + 3, hh = rc.height / 2 + 3;
-      var tt = Math.min(hw / adx, hh / ady);
-      var ex = cx - dx * tt, ey = cy - dy * tt;
-      /* 贝塞尔：控制点向法线偏移，形成缠绕弧线 */
-      var mx = (best.x + ex) / 2 + best.nx * (18 + rnd() * 16);
-      var my = (best.y + ey) / 2 + best.ny * (18 + rnd() * 16);
+      /* 缠绕点：卡片左上角外侧 */
+      var wx = rc.left - 4 + rnd() * 10;
+      var wy = rc.top - 3 + rnd() * 8;
+      /* 小段弧线贴着卡片左上角 */
       ctx.save();
-      ctx.shadowColor = 'rgba(88,120,102,.22)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-      ctx.beginPath(); ctx.moveTo(best.x, best.y);
-      ctx.quadraticCurveTo(mx, my, ex, ey);
-      ctx.lineWidth = 3.2; ctx.strokeStyle = stemCol + '0.8)'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.shadowColor = 'rgba(88,120,102,.2)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+      ctx.beginPath();
+      ctx.moveTo(wx - 6, wy + 10);
+      ctx.quadraticCurveTo(wx + 2, wy - 4, wx + 14, wy + 2);
+      ctx.lineWidth = 3.0; ctx.strokeStyle = stemCol + '0.85)'; ctx.lineCap = 'round'; ctx.stroke();
       ctx.restore();
-      leaf(ex, ey, Math.atan2(ey - my, ex - mx) + 0.4, 5);
-      /* 绕过卡片角的小螺旋 */
-      var sa = Math.atan2(ey - cy, ex - cx);
-      var r2 = 9, sx = ex, sy = ey;
+      leaf(wx + 14, wy + 2, 0.5 + rnd() * 0.5, 5);
+      /* 末端小螺旋 */
+      var sa = 0.9, r2 = 7, sx = wx + 14, sy = wy + 2;
       ctx.beginPath(); ctx.moveTo(sx, sy);
-      for(var k2 = 0; k2 < 22; k2++){
-        sa += 0.5; r2 *= 0.93;
-        sx += Math.cos(sa) * r2 * 0.6;
-        sy += Math.sin(sa) * r2 * 0.6;
+      for(var k2 = 0; k2 < 18; k2++){
+        sa += 0.55; r2 *= 0.93;
+        sx += Math.cos(sa) * r2 * 0.62;
+        sy += Math.sin(sa) * r2 * 0.62;
         ctx.lineTo(sx, sy);
       }
-      ctx.lineWidth = 1.6; ctx.strokeStyle = stemCol + '0.6)'; ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = stemCol + '0.62)'; ctx.stroke();
     }
   }
 
