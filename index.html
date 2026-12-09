@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=91;
+<script>window.__splashHold=true;window.__BUILD_VER=92;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -60,8 +60,8 @@ window.__bootDone=function(){
   --shadow:0 1px 2px rgba(150,130,120,.028), 0 4px 12px rgba(150,130,120,.038), 0 18px 44px rgba(150,130,120,.028);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{overflow-x:hidden;overscroll-behavior-y:auto}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+html{overflow-x:hidden;overscroll-behavior-y:auto;overscroll-behavior-x:none}
+html,body{margin:0;padding:0;overflow-x:hidden;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
   -webkit-font-smoothing:antialiased}
@@ -15425,7 +15425,7 @@ function startTimer(id){
     if(prevT) toast('已停止「' + prevT.name + '」（' + fmt(prevMs) + '）');
   }
   db.running = { t:id, s:Date.now(), acc:0, paused:false };
-  save(); renderAll(true);
+  save(); renderLight();
 }
 function runningMs(){
   var r = db.running;
@@ -15444,7 +15444,7 @@ function togglePause(){
     r.acc = (r.acc || 0) + (Date.now() - r.s);
     r.paused = true;
   }
-  save(); renderAll(true);
+  save(); renderLight();
 }
 function stopTimer(){
   if(!db.running) return;
@@ -15457,7 +15457,7 @@ function stopTimer(){
     toast('不足 1 秒，未计入');
   }
   db.running = null;
-  save(); renderAll(true);
+  save(); renderLight();
 }
 let _newTag = '';
 var TAG_DEFAULT = ['', '学习', '运动', '阅读', '工作', '其他'];
@@ -15881,6 +15881,47 @@ function renderTasks(){
   box.innerHTML = html;
 }
 
+/* 局部刷新任务卡片：只改 class/按钮/时长文本，不重建 DOM（保滚动位置、不重播入场动画） */
+function refreshTaskCards(){
+  const box = document.getElementById('taskList');
+  const wraps = box.querySelectorAll('.swipe-wrap');
+  if(wraps.length !== db.tasks.length){ renderTasks(); return; }
+  const ts = Date.now();
+  for(const w of wraps){
+    const id = w.getAttribute('data-id');
+    const t = db.tasks.find(x => x.id === id);
+    if(!t){ renderTasks(); return; }
+    const running = !!(db.running && db.running.t === t.id);
+    const card = w.querySelector('.card');
+    if(!card){ renderTasks(); return; }
+    card.classList.toggle('active', running);
+    card.classList.toggle('has', !running && durOnDay(t.id, ts) > 0);
+    const a = document.getElementById('today-' + t.id);
+    if(a) a.textContent = fmt(durOnDay(t.id, ts));
+    const b = document.getElementById('all-' + t.id);
+    if(b) b.textContent = fmt(durAll(t.id));
+    const act = card.querySelector('.t-actions');
+    if(act){
+      const want = running ? 'danger' : 'primary';
+      const btn = act.querySelector('button');
+      if(!btn || !btn.classList.contains(want)){
+        act.innerHTML = running
+          ? '<button class="btn danger" onclick="stopTimer()">停止计时</button>'
+          : '<button class="btn primary" onclick="startTimer(\'' + t.id + '\')">开始</button>';
+      }
+    }
+  }
+}
+
+/* 轻量渲染：状态变化（开始/暂停/停止）时用，避免整页重建 */
+function renderLight(){
+  renderHeader();
+  renderRunning();
+  refreshTaskCards();
+  renderBlocks();
+  renderStats();
+}
+
 
 /* ===== 左滑删除交互（通用，任务卡片和明细行共用） ===== */
 function bindSwipeDelete(box){
@@ -15915,12 +15956,20 @@ function bindSwipeDelete(box){
       else if(Math.abs(my) > 10){ axis = 2; cur.classList.remove('dragging'); cur = null; window.__scrolling = false; return; }
     }
     if(axis !== 1) return;
+    // 已判定为卡片横向拖动：独占手势，阻止页面跟着滚/横移
+    if(e.cancelable) e.preventDefault();
     dx = mx;
     var base = cur.classList.contains('open') ? -84 : 0;
-    var tx = Math.round(Math.max(-84, Math.min(0, base + dx)));
+    var raw = base + dx;
+    // 阻尼挤压：超出 [-84, 0] 区间后按比例衰减，像原生列表一样有回弹手感
+    var tx;
+    if(raw < -84)      tx = -84 - (-84 - raw) * 0.18;
+    else if(raw > 0)   tx = raw * 0.18;
+    else               tx = raw;
+    tx = Math.round(tx);
     var pn = panelOf(cur);
     if(pn){ pn.style.transform = 'translateX(' + tx + 'px)'; pn.style.willChange = 'transform'; }
-  }, { passive: true });
+  }, { passive: false });
 
   box.addEventListener('touchcancel', function(){
     if(!cur) return;
@@ -16217,14 +16266,15 @@ function closeAchM(){
 }
 
 let _statsTab = 'ov';
-function statsTab(t){
+function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
   var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
   var sub = document.getElementById('statsSub'); if(sub) sub.textContent = (t === 'ov' ? '总览' : '明细');
-  window.scrollTo(0, 0);
+  // 只有用户真正点击 tab 时才回顶；renderStats 内部刷新不滚动页面
+  if(!keepScroll) window.scrollTo(0, 0);
 }
 function weekStartTs(){ var d = new Date(); d.setHours(0,0,0,0); var wd = (d.getDay() + 6) % 7; return d.getTime() - wd * DAY; }
 function monthStartTs(){ var d = new Date(); d.setHours(0,0,0,0); d.setDate(1); return d.getTime(); }
@@ -16326,7 +16376,7 @@ function renderStatsOv(){
 function renderStats(){
   renderStatsOv();
   renderStatsList();
-  statsTab(_statsTab);
+  statsTab(_statsTab, true);
 }
 
 function renderStatsList(){
@@ -17005,7 +17055,7 @@ function closeHM(){
 
 /* 360° 弹性：横向橡皮筋（指数阻尼）+ 卡片浮动视差 + 竖向边界回弹 */
 (function(){
-  var MAX_X = 92, MAX_Y = 72;
+  var MAX_X = 30, MAX_Y = 26;
   var lock = null, sx = 0, sy = 0;
   var active = false, inSwipe = false;
   var mainEl = null, cards = [], st0 = 0;
@@ -17032,14 +17082,14 @@ function closeHM(){
       mainEl.style.transform = 'translateX(' + pull.toFixed(2) + 'px) scale(' + sc.toFixed(4) + ')';
     }
     for(var i = 0; i < cards.length; i++){
-      var k = 0.12 + (i % 4) * 0.045;
+      var k = 0.05 + (i % 4) * 0.018;
       cards[i].style.transform = 'translateX(' + (pull * k).toFixed(2) + 'px)';
     }
   }
   function setY(pull){
     if(mainEl) mainEl.style.transform = 'translateY(' + pull.toFixed(2) + 'px)';
     for(var i = 0; i < cards.length; i++){
-      var k = 0.10 + (i % 3) * 0.05;
+      var k = 0.04 + (i % 3) * 0.02;
       cards[i].style.transform = 'translateY(' + (pull * k).toFixed(2) + 'px)';
     }
   }
@@ -17080,7 +17130,7 @@ function closeHM(){
     if(lock === null){
       if(Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
       if(Math.abs(dx) > Math.abs(dy) * 1.12){
-        if(inSwipe && dx < 0){ lock = 'no'; return; }   // 左滑交给删除
+        if(inSwipe){ lock = 'no'; return; }   // 卡片删除手势（左滑打开/右滑关闭）期间，页面视差完全让路
         lock = 'x';
       } else {
         lock = 'y';

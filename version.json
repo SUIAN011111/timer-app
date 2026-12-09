@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 91,
+  "pageVersion": 92,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "代码清洁：移除录像录制/回放残留、11个未调用函数、废弃物理生成器与loadingMask清理代码；功能与视觉不变。"
+  "notes": "修复：①点开始/暂停/停止不再跳回页顶（statsTab误滚+列表全量重建两个根因）；②卡片左滑/右滑与页面视差手势冲突（右滑取消删除时页面跟着动）；③页面挤压幅度从92px降到30px，更接近原生微弱回弹；④卡片拖动加阻尼挤压手感。"
 }
