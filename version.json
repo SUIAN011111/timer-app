@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 96,
+  "pageVersion": 97,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "日历视觉：本月/本年总结从大卡片改为一行小字，月份标题16→15px，整体更紧凑。"
+  "notes": "日历：选中日期无记录时不再显示任务卡片，只显示一行小字提示。"
 }
