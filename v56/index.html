@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=115;
+<script>window.__splashHold=true;window.__BUILD_VER=116;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -18681,15 +18681,6 @@ setTimeout(function(){ checkUpdate(true); }, 2000);
     }, 160);
   }, {passive:true});
 })();
-</script>
-
-<script>
-(function(){var NEED=540000000;var _base=(typeof totalAllMs==='function')?totalAllMs:null;
-function force(){try{if(_base){window.totalAllMs=function(){var v=_base();return v>NEED?v:NEED;};}
-window.blockCountNow=function(){return Math.floor(window.totalAllMs()/600000);};
-if(typeof renderAll==='function'){if(window.__splashHold&&window.__afterSplashRun){window.__afterSplashRun(function(){renderAll(false);});}else renderAll(false);}}catch(e){}}
-if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(force,400);});}else setTimeout(force,400);
-setTimeout(force,2500);setTimeout(force,5000);})();
 </script>
 </body>
 </html>

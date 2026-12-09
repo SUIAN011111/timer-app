@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 115,
+  "pageVersion": 116,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "成就页新增做旧边框，藤蔓沿边框随成就解锁逐段生长，卷须盘绕已解锁卡片。"
+  "notes": "移除误打入的测试脚本，修复方块数虚高、成就与藤蔓进度不一致的问题。"
 }
