@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=72;
+<script>window.__splashHold=true;window.__BUILD_VER=73;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -507,7 +507,8 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .sp-cv-wrap{position:relative;width:min(64vw,270px);height:min(64vw,270px)}
 #splashCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 
-.sp-txt{opacity:1;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
+.sp-txt{opacity:0;transform:none;transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.3,1)}
+.sp-txt.on{opacity:1}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
 .sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:1.4px;text-align:center}
 .sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#F5C8C2,#EFA9A1);
@@ -16996,6 +16997,13 @@ window.__replayAnim = function(){
   var cv = document.getElementById('splashCv');
   if(!sp || !cv) return;
   var exiting = false;
+  var txtShown = false;
+  function spShowTxt(){
+    if(txtShown) return;
+    txtShown = true;
+    try{ var t = sp.querySelector('.sp-txt'); if(t) t.classList.add('on'); }catch(e){}
+  }
+  setTimeout(spShowTxt, 2600);   // 兜底：异常时文字也要出现
 
   function bootDone(){ try{ if(window.__bootDone) window.__bootDone(); }catch(e){} }
 
@@ -17015,7 +17023,19 @@ window.__replayAnim = function(){
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
-    if(window.__b3d && window.__b3d.animT0){ window.__b3d._settled = null; prepDropAnim(window.__b3d); window.__b3d.animT0 = _t; }
+    if(window.__b3d && window.__b3d.animT0){
+      var _st3 = window.__b3d;
+      _st3.animT0 = 0;                 // 先冻结：退场期间不播
+      _st3._settled = null;
+      prepDropAnim(_st3);              // 全部藏到地下
+      _st3.dirty = true;
+      setTimeout(function(){           // 开屏完全消失后再开始掉落（回放，不卡）
+        _st3._settled = null;
+        prepDropAnim(_st3);
+        _st3.animT0 = performance.now();
+        _st3.dirty = true;
+      }, 1400);
+    }
 
     /* 开屏退场动画先开始；主界面首次渲染放到下一拍，避免阻塞动画 */
     setTimeout(function(){
@@ -17201,6 +17221,7 @@ window.__replayAnim = function(){
           group.scale.setScalar(sc);
 
           renderer.render(scene, cam);
+          spShowTxt();
 
           if(el > DUR + 600 && isReady()){ exit(); return; }
           if(el > 14000){ exit(); return; }
@@ -17328,6 +17349,7 @@ window.__replayAnim = function(){
         orderIdx.sort(function(a, b){ return orderDep[a] - orderDep[b]; });
 
         ctx.clearRect(0, 0, CW, CH);
+        spShowTxt();
 
         for(var oi = 0; oi < NQ; oi++){
           var qi = orderIdx[oi];
