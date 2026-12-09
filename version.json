@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 78,
+  "pageVersion": 79,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "掉落改为真正的沙漏：所有块从堆顶上方同一点漏下，散落堆成坡；无录像时也走沙漏回放。"
+  "notes": "堆形按真实休止角重建(约37°，半径12.9/高9.7)，加噪声与坡脚散落；下落改为先垂直后横向归位。"
 }

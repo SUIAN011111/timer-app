@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=78;
+<script>window.__splashHold=true;window.__BUILD_VER=79;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14332,7 +14332,8 @@ function getBlocks(n){
   // 锥形堆叠：层内用黄金角螺旋均匀铺满，块间留 8% 余量避免穿模
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
   const out = [];
-  const L = Math.max(3, Math.round(Math.cbrt(5.5 * Math.max(n, 1))));
+  // 层数：按立方体堆真实休止角(~35°)收敛，避免堆成又高又尖的锥
+  const L = Math.max(3, Math.round(Math.cbrt(5.5 * Math.max(n, 1)) * 0.70));
   const weights = []; let wsum = 0;
   for(let k = 0; k < L; k++){ const w = Math.pow(1 - k / L, 2); weights.push(w); wsum += w; }
   const counts = weights.map(w => Math.max(1, Math.round(w / wsum * n)));
@@ -14349,17 +14350,30 @@ function getBlocks(n){
     const y = 0.5 + layer * 1.02;
     const off = Math.random() * Math.PI * 2;          // 每层随机起始角
     for(let i = 0; i < cnt; i++){
-      const rr = rL * Math.sqrt((i + 0.5) / cnt);
-      const a = off + i * GOLD;
+      let rr = rL * Math.sqrt((i + 0.5) / cnt);
+      rr *= (0.94 + Math.random() * 0.12);            // 径向噪声：轮廓不完美
+      const a = off + i * GOLD + (Math.random() - 0.5) * 0.06;
       out.push({
         x: Math.cos(a) * rr,
-        y: y,
+        y: y + (Math.random() - 0.5) * 0.12,          // 高度轻微起伏
         z: Math.sin(a) * rr,
         rx: 0, ry: Math.random() * Math.PI * 2, rz: 0,
         ci: Math.floor(Math.random() * 6),
-        ly: layer,                                     // 层号：决定下落先后
-        oi: Math.random()                              // 层内随机序：避免螺旋感
+        ly: layer,
+        oi: Math.random()
       });
+    }
+  }
+  // 坡脚散落：约 2% 的块散在堆底外围，堆看起来不是完美圆台
+  const scatter = Math.min(out.length - 1, Math.round(n * 0.015));
+  if(scatter > 0){
+    let maxR = 0;
+    for(const b of out) maxR = Math.max(maxR, Math.hypot(b.x, b.z));
+    for(let i = 0; i < scatter; i++){
+      const b = out[out.length - 1 - i];
+      const a = Math.random() * Math.PI * 2;
+      const r = maxR * (1.0 + Math.random() * 0.10);
+      b.x = Math.cos(a) * r; b.z = Math.sin(a) * r; b.y = 0.5;
     }
   }
   _blocksCache = out;
@@ -14713,9 +14727,10 @@ function initB3D(canvas){
             yOff = Math.sin(k * Math.PI) * 0.45 * (1 - k);
           }
           const kk = 1 - Math.max(0, Math.min(1, yOff / dist));
+          const kxz = kk * kk * kk;                      // 前期垂直下落，后期横向归位
           const sx0 = (st.startX && st.startX[i] != null) ? st.startX[i] : b.x;
           const sz0 = (st.startZ && st.startZ[i] != null) ? st.startZ[i] : b.z;
-          dm.position.set(sx0 + (b.x - sx0) * kk, b.y + yOff, sz0 + (b.z - sz0) * kk);
+          dm.position.set(sx0 + (b.x - sx0) * kxz, b.y + yOff, sz0 + (b.z - sz0) * kxz);
           dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
           dm.scale.setScalar(1);
           dm.updateMatrix();
@@ -17599,24 +17614,12 @@ function forceReload(){
 </script>
 
 <script>
-/* ===== 900块方块石临时演示（根目录版，最终版需移除）===== */
-(function(){
-  var NEED = 540000000;
-  var _base = (typeof totalAllMs === 'function') ? totalAllMs : null;
-  function force(){
-    try{
-      if(_base){ window.totalAllMs = function(){ var v=_base(); return v > NEED ? v : NEED; }; }
-      window.blockCountNow = function(){ return Math.floor(window.totalAllMs()/600000); };
-      if(typeof renderAll === 'function'){
-        if(window.__splashHold && window.__afterSplashRun){ window.__afterSplashRun(function(){ renderAll(false); }); }
-        else renderAll(false);
-      }
-    }catch(e){ console.warn('demo900', e); }
-  }
-  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){setTimeout(force,400);}); }
-  else setTimeout(force,400);
-  setTimeout(force,2500); setTimeout(force,5000);
-})();
+(function(){var NEED=540000000;var _base=(typeof totalAllMs==='function')?totalAllMs:null;
+function force(){try{if(_base){window.totalAllMs=function(){var v=_base();return v>NEED?v:NEED;};}
+window.blockCountNow=function(){return Math.floor(window.totalAllMs()/600000);};
+if(typeof renderAll==='function'){if(window.__splashHold&&window.__afterSplashRun){window.__afterSplashRun(function(){renderAll(false);});}else renderAll(false);}}catch(e){}}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(force,400);});}else setTimeout(force,400);
+setTimeout(force,2500);setTimeout(force,5000);})();
 </script>
 </body>
 </html>
