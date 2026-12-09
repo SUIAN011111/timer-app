@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=112;
+<script>window.__splashHold=true;window.__BUILD_VER=113;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -365,7 +365,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:1;display:none}
+#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3;pointer-events:none;opacity:1;display:none}
 #page-ach{position:relative}
 #page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
@@ -16218,30 +16218,47 @@ function drawVine(){
     leaf(x2, y2, ang);
   }
   function grow(side){
-    var x = side < 0 ? 9 : W - 9, dir = side < 0 ? 1 : -1;
-    var segs = 48, pts = [];
-    var ang = -Math.PI / 2 + dir * 0.3;
-    var totalLen = (H - 6) * 0.9 * prog, stepLen = totalLen / segs;
+    var x = side < 0 ? 10 : W - 10, dir = side < 0 ? 1 : -1;
+    var segs = 52, pts = [];
+    var ang = -Math.PI / 2 + dir * 0.22;
+    var totalLen = (H - 6) * 0.94 * prog, stepLen = totalLen / segs;
     var yy = H - 3;
+    /* 边缘带：藤蔓主活动区；偶尔向内穿入（穿过边框），穿入段半透明 */
+    var edgeW = Math.min(72, W * 0.19);
+    var intrudeDepth = 0, intrudeLeft = 0;
     for(var i = 0; i < segs; i++){
-      ang += (rnd() - 0.5) * 0.88;
-      ang = ang * 0.85 + (-Math.PI / 2) * 0.15;
+      ang += (rnd() - 0.5) * 0.92;
+      ang = ang * 0.84 + (-Math.PI / 2) * 0.16;
+      /* 快爬到顶时改为横向蔓延，像爬到框顶后横着长 */
+      if(yy < H * 0.12){ ang = ang * 0.6 + (dir * 0.9) * 0.4; }
       x += Math.cos(ang) * stepLen;
       yy += Math.sin(ang) * stepLen;
-      var edgeW = Math.min(54, W * 0.15);
-      x = (side < 0) ? Math.max(4, Math.min(edgeW, x)) : Math.max(W - edgeW, Math.min(W - 4, x));
+      /* 随机触发一次"穿入"：向内多爬一段，模拟藤蔓越过边框 */
+      if(intrudeLeft <= 0 && i > 6 && rnd() > 0.88){
+        intrudeDepth = 26 + rnd() * 34;
+        intrudeLeft = 4 + Math.floor(rnd() * 5);
+      }
+      var maxIn = edgeW + (intrudeLeft > 0 ? intrudeDepth : 0);
+      if(intrudeLeft > 0) intrudeLeft--;
+      x = (side < 0) ? Math.max(4, Math.min(maxIn, x)) : Math.max(W - maxIn, Math.min(W - 4, x));
       yy = Math.max(4, yy);
-      pts.push({ x:x, y:yy });
+      pts.push({ x:x, y:yy, intrude: intrudeLeft > 0 });
       if(i > 3 && i % 4 === 0 && rnd() > 0.3){
         twig(x, yy, ang + (rnd() > 0.5 ? 1 : -1) * (0.6 + rnd() * 0.6), stepLen * (2.4 + rnd() * 2.2));
       }
     }
-    ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.85)';
+    /* 浮起感：先画一层柔和投影，再画主干 */
+    ctx.save();
+    ctx.shadowColor = 'rgba(88,120,102,.28)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 1.5;
+    ctx.beginPath(); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.strokeStyle = stemCol + '0.88)';
     for(var k = 0; k < pts.length; k++){
       if(k === 0){ ctx.moveTo(pts[k].x, pts[k].y); }
       else { var p0 = pts[k-1], p1 = pts[k]; ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2); }
     }
     ctx.stroke();
+    ctx.restore();
     for(var m = 2; m < pts.length; m += 3){ if(rnd() > 0.4) leaf(pts[m].x, pts[m].y, rnd() * Math.PI * 2); }
     return pts;
   }
