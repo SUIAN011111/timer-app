@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 83,
+  "pageVersion": 84,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "方块首帧与动画第0帧对齐并淡入，入场更连贯；山体灯光降强度，受光面不过曝。"
+  "notes": "文字与方块淡入时机/时长统一（0.28s）。"
 }
