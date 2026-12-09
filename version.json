@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 76,
+  "pageVersion": 77,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "掉落动画改为录制真实物理过程并回放（沙漏释放→堆坡），重播同样完整回放。"
+  "notes": "删除入场动画期间点击跳过开屏的功能，避免误触导致动画卡住。"
 }

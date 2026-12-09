@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=76;
+<script>window.__splashHold=true;window.__BUILD_VER=77;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17059,9 +17059,6 @@ window.__replayAnim = function(){
     try{ history.replaceState(null, '', location.pathname); }catch(e){}
   }
 
-  var skipReq = false;
-  sp.addEventListener('touchstart', function(){ if(!exiting) skipReq = true; }, {passive:true});
-  sp.addEventListener('mousedown', function(){ if(!exiting) skipReq = true; });
 
   function exit(){
     if(exiting) return;
@@ -17139,7 +17136,6 @@ window.__replayAnim = function(){
   var t0 = performance.now();
   var MIN_SHOW = 2000;
   function isReady(){
-    if(skipReq) return true;
     if(performance.now() - t0 < MIN_SHOW) return false;
     var loaded = (document.readyState === 'complete' || window.__appReady === true);
     if(!loaded) return false;
