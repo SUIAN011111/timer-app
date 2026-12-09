@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 86,
+  "pageVersion": 87,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "堆形加低频轮廓噪声/高度起伏/块体微倾斜/坡脚塌落；下落加翻滚、回弹、平滑横向归位与随机时序。"
+  "notes": "下落改为各自上方垂直落下（水平偏差小），进度按首帧起算不跳帧，落时按落差缩放更真实。"
 }
