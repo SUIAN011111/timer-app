@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 98,
+  "pageVersion": 99,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "滑动修复：右滑时删除层跟随卡片同步移动，左侧不再露出红色删除区。"
+  "notes": "细节美化：日历空态文案改中性并下移留白；成就页顶部恢复标题+计数胶囊，整体不再贴顶。"
 }
