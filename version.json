@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 90,
+  "pageVersion": 91,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "首页优化：顶部今日+累计分工、下一块进度条、任务圆点状态、重播按钮改圆形、计时支持暂停/继续。"
+  "notes": "代码清洁：移除录像录制/回放残留、11个未调用函数、废弃物理生成器与loadingMask清理代码；功能与视觉不变。"
 }

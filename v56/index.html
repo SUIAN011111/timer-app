@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=90;
+<script>window.__splashHold=true;window.__BUILD_VER=91;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -577,7 +577,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 
 <div id="cloudDot" title="云同步"></div>
-<style>/* loadingMask 已移除，直接进开屏动画 */
+<style>
 
 /* ===== 点击粒子：从指尖散开 ===== */
 .pt{position:fixed;width:5px;height:5px;border-radius:50%;pointer-events:none;z-index:99998;
@@ -1007,8 +1007,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
       var t0 = 0, DUR = 2950, _started = false;
       var spinning = false, spinBase = 0;
       function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
-      function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
-
       function frame(){
         try{
           if(!_started){ _started = true; t0 = performance.now(); }
@@ -1122,7 +1120,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
     var tS = 0, _st2 = false;
     var spinBase = 0, spinning = false, alive = true;
     function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
-    function easeOut(t){ return 1 - Math.pow(1 - t, 3); }
 
     var CAMZ = 8.0, K = 70, TILT = 0.30;
     var cosT = Math.cos(TILT), sinT = Math.sin(TILT);
@@ -14259,190 +14256,7 @@ window.CANNON = { AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Bod
 </script>
 <script>
 /* ===== 真实物理堆积（cannon-es，单块增量） ===== */
-(function(){
-  const mat = new CANNON.Material('blk');
-  const contactMat = new CANNON.ContactMaterial(mat, mat, {
-    friction: 0.48, restitution: 0.02,
-    contactEquationStiffness: 1e7, contactEquationRelaxation: 4
-  });
-  const boxShape = new CANNON.Box(new CANNON.Vec3(0.5, 0.5, 0.5));
-  const groundShape = new CANNON.Plane();
-  const MAXV = 10;
-  const COLORS = 4;
 
-  function quatToEuler(q){
-    const x=q.x,y=q.y,z=q.z,w=q.w;
-    const t0 = 2*(w*x + y*z), t1 = 1 - 2*(x*x + y*y);
-    const X = Math.atan2(t0, t1);
-    let t2 = 2*(w*y - z*x); t2 = Math.max(-1, Math.min(1, t2));
-    const Y = Math.asin(t2);
-    const t3 = 2*(w*z + x*y), t4 = 1 - 2*(y*y + z*z);
-    const Z = Math.atan2(t3, t4);
-    return [X, Y, Z];
-  }
-
-  function obbAxes(qx,qy,qz,qw){
-    const xx=qx*qx, yy=qy*qy, zz=qz*qz, xy=qx*qy, xz=qx*qz, yz=qy*qz, wx=qw*qx, wy=qw*qy, wz=qw*qz;
-    return [
-      [1-2*(yy+zz), 2*(xy-wz), 2*(xz+wy)],
-      [2*(xy+wz), 1-2*(xx+zz), 2*(yz-wx)],
-      [2*(xz-wy), 2*(yz+wx), 1-2*(xx+yy)]
-    ];
-  }
-  function obbDepth(a, b){
-    const A=obbAxes(a.qx,a.qy,a.qz,a.qw), B=obbAxes(b.qx,b.qy,b.qz,b.qw);
-    const d=[b.x-a.x, b.y-a.y, b.z-a.z];
-    const ax=[...A, ...B];
-    for(const u of A) for(const v of B){
-      const c=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
-      const L=Math.hypot(c[0],c[1],c[2]);
-      if(L>1e-6) ax.push([c[0]/L,c[1]/L,c[2]/L]);
-    }
-    let minOv=Infinity;
-    for(const k of ax){
-      let ra=0, rb=0;
-      for(const u of A) ra+=0.5*Math.abs(u[0]*k[0]+u[1]*k[1]+u[2]*k[2]);
-      for(const v of B) rb+=0.5*Math.abs(v[0]*k[0]+v[1]*k[1]+v[2]*k[2]);
-      const dist=Math.abs(d[0]*k[0]+d[1]*k[1]+d[2]*k[2]);
-      const ov=ra+rb-dist;
-      if(ov<0) return 0;
-      if(ov<minOv) minOv=ov;
-    }
-    return minOv;
-  }
-
-  // 生成后修正：把明显重叠的方块沿分离方向推开
-  function relax(P){
-    const cell=2.0;
-    for(let iter=0; iter<10; iter++){
-      let moved=0;
-      const grid=new Map();
-      const key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
-      for(let i=0;i<P.length;i++){ const k=key(P[i].x,P[i].z); let g=grid.get(k); if(!g){g=[];grid.set(k,g);} g.push(i); }
-      for(let i=0;i<P.length;i++){
-        const b=P[i], cx=Math.floor(b.x/cell), cz=Math.floor(b.z/cell);
-        for(let ox=-1;ox<=1;ox++) for(let oz=-1;oz<=1;oz++){
-          const arr=grid.get((cx+ox)+','+(cz+oz)); if(!arr) continue;
-          for(let t=0;t<arr.length;t++){
-            const j=arr[t]; if(j<=i) continue;
-            const c=P[j];
-            const dd=obbDepth(b,c);
-            if(dd>0.06){
-              let nx=c.x-b.x, ny=c.y-b.y, nz=c.z-b.z;
-              const L=Math.hypot(nx,ny,nz);
-              if(L<1e-6){ nx=Math.random()-0.5; ny=0.5; nz=Math.random()-0.5; }
-              else { nx/=L; ny/=L; nz/=L; }
-              const push=dd*0.42;
-              // 只推水平：垂直方向交给重力/堆叠，推 y 会造成悬空
-              const hl=Math.hypot(nx,nz)||1;
-              const hx=nx/hl, hz=nz/hl;
-              b.x-=hx*push; b.z-=hz*push;
-              c.x+=hx*push; c.z+=hz*push;
-              moved++;
-            }
-          }
-        }
-      }
-      if(!moved) break;
-    }
-  }
-
-  function addOne(list, i, nTotal){
-    let x = 0, z = 0;
-    if(i > 0){
-      const r = 0.95 * Math.cbrt(Math.max(nTotal || (i + 1), i + 1));
-      const a = Math.random() * Math.PI * 2;
-      const rr = r * Math.sqrt(Math.random());
-      x = Math.cos(a) * rr; z = Math.sin(a) * rr;
-
-    }
-    const NEAR = 4.5;
-    const near = [];
-    for(const b of list) if(Math.hypot(b.x - x, b.z - z) < NEAR) near.push(b);
-    for(let q = near.length - 1; q > 0; q--){
-      const w = Math.floor(Math.random() * (q + 1));
-      const tmp = near[q]; near[q] = near[w]; near[w] = tmp;
-    }
-
-    const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
-    world.broadphase = new CANNON.NaiveBroadphase();
-    world.solver.iterations = 10;
-    world.addContactMaterial(contactMat);
-
-    const ground = new CANNON.Body({ mass: 0, material: mat, shape: groundShape });
-    ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-    world.addBody(ground);
-
-    for(const b of near){
-      const sb = new CANNON.Body({ mass: 0, material: mat, shape: boxShape });
-      sb.position.set(b.x, b.y, b.z);
-      sb.quaternion.set(b.qx, b.qy, b.qz, b.qw);
-      world.addBody(sb);
-    }
-
-    let topY = 1.15;
-    for(const b of near){
-      if(Math.hypot(b.x - x, b.z - z) < 1.6 && b.y + 1.15 > topY) topY = b.y + 1.15;
-    }
-
-    const body = new CANNON.Body({
-      mass: 1, material: mat, shape: boxShape,
-      position: new CANNON.Vec3(x, topY, z),
-      linearDamping: 0.25, angularDamping: 0.6
-    });
-    body.quaternion.setFromEuler((Math.random()-0.5)*0.30, (Math.random()-0.5)*1.1, (Math.random()-0.5)*0.30);
-    world.addBody(body);
-
-    let steps = 0, still = 0, started = false;
-    while(steps < 420){
-      world.step(1/60);
-      steps++;
-      const vl = body.velocity.length();
-      if(vl > MAXV) body.velocity.scale(MAXV/vl, body.velocity);
-      const wl = body.angularVelocity.length();
-      if(wl > MAXV) body.angularVelocity.scale(MAXV/wl, body.angularVelocity);
-      if(body.position.y < topY - 0.6) started = true;
-      if(started && body.velocity.length() < 0.04 && body.angularVelocity.length() < 0.04){
-        still++; if(still > 15) break;
-      } else still = 0;
-    }
-
-    const e = quatToEuler(body.quaternion);
-    return {
-      x: body.position.x, y: body.position.y, z: body.position.z,
-      qx: body.quaternion.x, qy: body.quaternion.y, qz: body.quaternion.z, qw: body.quaternion.w,
-      rx: e[0], ry: e[1], rz: e[2],
-      ci: Math.floor(Math.random() * COLORS)
-    };
-  }
-
-  window.PHYS_BLOCKS = [];
-  window.seedPhys = function(list){ window.PHYS_BLOCKS = list ? list.slice() : []; };
-  window.buildBlocksPhys = function(n){
-    const P = window.PHYS_BLOCKS;
-    if(P.length > n) P.length = n;
-    while(P.length < n) P.push(addOne(P, P.length, n));
-    relax(P);
-    return P;
-  };
-
-  // 分批异步生成：每 12ms 让出主线程，界面不卡
-  window.buildBlocksAsync = function(n, onProgress, onDone){
-    const P = window.PHYS_BLOCKS;
-    if(P.length > n) P.length = n;
-    if(P.length >= n){ onDone && onDone(P); return; }
-    function step(){
-      const t0 = performance.now();
-      while(P.length < n && performance.now() - t0 < 12){
-        P.push(addOne(P, P.length, n));
-      }
-      if(onProgress) onProgress(P.length, n);
-      if(P.length < n) setTimeout(step, 0);
-      else { relax(P); onDone && onDone(P); }
-    }
-    step();
-  };
-})();
 
 </script>
 <script>
@@ -14645,15 +14459,6 @@ function todayAllMs(){
 }
 
 /* ================= 积木山（真 3D，可旋转） ================= */
-function mulberry32(a){
-  return function(){
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-
 const PHYS_MAX = 2400;   // 超过这个块数才降级为伪物理（兜底防卡死）
 
 /* 物理档位：块越多 → 精度降低、落块加快、时间倍率提高（保证不卡死、不等太久） */
@@ -14681,69 +14486,8 @@ function matMul(A, B){
   }
   return C;
 }
-function rotMat(rx, ry, rz){
-  const cx=Math.cos(rx), sx=Math.sin(rx);
-  const cy=Math.cos(ry), sy=Math.sin(ry);
-  const cz=Math.cos(rz), sz=Math.sin(rz);
-  const Rx = [[1,0,0],[0,cx,-sx],[0,sx,cx]];
-  const Ry = [[cy,0,sy],[0,1,0],[-sy,0,cy]];
-  const Rz = [[cz,-sz,0],[sz,cz,0],[0,0,1]];
-  return matMul(matMul(Rx, Ry), Rz);
-}
-
 const _R = [[0,0,0],[0,0,0],[0,0,0]];
 const _AbsR = [[0,0,0],[0,0,0],[0,0,0]];
-function obbIntersect(A, B){
-  const EPS = 1e-6;
-  for(let i=0;i<3;i++) for(let j=0;j<3;j++){
-    _R[i][j] = A.R[0][i]*B.R[0][j] + A.R[1][i]*B.R[1][j] + A.R[2][i]*B.R[2][j];
-    _AbsR[i][j] = Math.abs(_R[i][j]) + EPS;
-  }
-  const dx = B.c[0]-A.c[0], dy = B.c[1]-A.c[1], dz = B.c[2]-A.c[2];
-  const t0 = dx*A.R[0][0] + dy*A.R[1][0] + dz*A.R[2][0];
-  const t1 = dx*A.R[0][1] + dy*A.R[1][1] + dz*A.R[2][1];
-  const t2 = dx*A.R[0][2] + dy*A.R[1][2] + dz*A.R[2][2];
-  const ah = A.h, bh = B.h;
-
-  let ra = ah, rb = bh*(_AbsR[0][0]+_AbsR[0][1]+_AbsR[0][2]);
-  if(Math.abs(t0) > ra+rb) return false;
-  ra = ah; rb = bh*(_AbsR[1][0]+_AbsR[1][1]+_AbsR[1][2]);
-  if(Math.abs(t1) > ra+rb) return false;
-  ra = ah; rb = bh*(_AbsR[2][0]+_AbsR[2][1]+_AbsR[2][2]);
-  if(Math.abs(t2) > ra+rb) return false;
-
-  ra = ah*(_AbsR[0][0]+_AbsR[1][0]+_AbsR[2][0]); rb = bh;
-  if(Math.abs(t0*_R[0][0]+t1*_R[1][0]+t2*_R[2][0]) > ra+rb) return false;
-  ra = ah*(_AbsR[0][1]+_AbsR[1][1]+_AbsR[2][1]); rb = bh;
-  if(Math.abs(t0*_R[0][1]+t1*_R[1][1]+t2*_R[2][1]) > ra+rb) return false;
-  ra = ah*(_AbsR[0][2]+_AbsR[1][2]+_AbsR[2][2]); rb = bh;
-  if(Math.abs(t0*_R[0][2]+t1*_R[1][2]+t2*_R[2][2]) > ra+rb) return false;
-
-  let ra_, rb_, tt;
-  ra_ = ah*(_AbsR[1][0]+_AbsR[2][0]); rb_ = bh*(_AbsR[0][1]+_AbsR[0][2]);
-  tt = Math.abs(t2*_R[1][0] - t1*_R[2][0]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[1][1]+_AbsR[2][1]); rb_ = bh*(_AbsR[0][0]+_AbsR[0][2]);
-  tt = Math.abs(t2*_R[1][1] - t1*_R[2][1]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[1][2]+_AbsR[2][2]); rb_ = bh*(_AbsR[0][0]+_AbsR[0][1]);
-  tt = Math.abs(t2*_R[1][2] - t1*_R[2][2]); if(tt > ra_+rb_) return false;
-
-  ra_ = ah*(_AbsR[0][0]+_AbsR[2][0]); rb_ = bh*(_AbsR[1][1]+_AbsR[1][2]);
-  tt = Math.abs(t0*_R[2][0] - t2*_R[0][0]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[0][1]+_AbsR[2][1]); rb_ = bh*(_AbsR[1][0]+_AbsR[1][2]);
-  tt = Math.abs(t0*_R[2][1] - t2*_R[0][1]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[0][2]+_AbsR[2][2]); rb_ = bh*(_AbsR[1][0]+_AbsR[1][1]);
-  tt = Math.abs(t0*_R[2][2] - t2*_R[0][2]); if(tt > ra_+rb_) return false;
-
-  ra_ = ah*(_AbsR[0][0]+_AbsR[1][0]); rb_ = bh*(_AbsR[2][1]+_AbsR[2][2]);
-  tt = Math.abs(t1*_R[0][0] - t0*_R[1][0]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[0][1]+_AbsR[1][1]); rb_ = bh*(_AbsR[2][0]+_AbsR[2][2]);
-  tt = Math.abs(t1*_R[0][1] - t0*_R[1][1]); if(tt > ra_+rb_) return false;
-  ra_ = ah*(_AbsR[0][2]+_AbsR[1][2]); rb_ = bh*(_AbsR[2][0]+_AbsR[2][1]);
-  tt = Math.abs(t1*_R[0][2] - t0*_R[1][2]); if(tt > ra_+rb_) return false;
-
-  return true;
-}
-
 /* 撒落 + 滑落散开 */
 /* 旧版本缓存清理：避免读到上一版算法的布局 */
 try{
@@ -14760,28 +14504,6 @@ let _blocksCacheN = -1, _blocksCache = null;
 const BLK_KEY = '***';
 
 /* 物理结果缓存：第一次真实物理跑完的样子存本地，之后直接按缓存播放掉落动画，不再跑物理 */
-const PHYS_CACHE_KEY = 'physResult_v1';
-function loadPhysCache(n){
-  try{
-    var raw = localStorage.getItem(PHYS_CACHE_KEY);
-    if(!raw) return null;
-    var o = JSON.parse(raw);
-    if(!o || o.n !== n || !o.p || o.p.length !== n) return null;
-    return o.p;
-  }catch(e){ return null; }
-}
-function savePhysCache(n, bodies){
-  try{
-    var p = [];
-    for(var i = 0; i < bodies.length; i++){
-      var b = bodies[i];
-      p.push([+b.position.x.toFixed(3), +b.position.y.toFixed(3), +b.position.z.toFixed(3),
-              +b.quaternion.x.toFixed(4), +b.quaternion.y.toFixed(4), +b.quaternion.z.toFixed(4), +b.quaternion.w.toFixed(4)]);
-    }
-    localStorage.setItem(PHYS_CACHE_KEY, JSON.stringify({v:1, n:n, ts:Date.now(), p:p}));
-  }catch(e){}
-}
-
 function getBlocks(n){
   // 自然沉积堆：层内黄金角铺开 + 低频轮廓噪声（山脊/缺口）+ 高度起伏 + 块体微倾斜 + 坡脚塌落
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
@@ -15047,11 +14769,6 @@ function initB3D(canvas){
         else if(_pcost < 7 && P.ts > 2.2){ P.ts = Math.max(2.2, P.ts * 0.995); }
       }
       const dm2 = st.dummy;
-      var _doRec = false, _rf = null;
-      if(window.__splashHold && !window.__blocksSimDone && (!P.recTick || now - P.recTick >= 33)){
-        P.recTick = now; _doRec = true;
-        _rf = new Float32Array(P.bodies.length * 7);
-      }
       for(let pi = 0; pi < P.bodies.length && pi < st.count; pi++){
         const body = P.bodies[pi];
         dm2.position.set(body.position.x, body.position.y, body.position.z);
@@ -15059,13 +14776,7 @@ function initB3D(canvas){
         dm2.scale.setScalar(1);
         dm2.updateMatrix();
         st.mesh.setMatrixAt(pi, dm2.matrix);
-        if(_doRec){
-          const _o = pi * 7;
-          _rf[_o] = body.position.x; _rf[_o+1] = body.position.y; _rf[_o+2] = body.position.z;
-          _rf[_o+3] = body.quaternion.x; _rf[_o+4] = body.quaternion.y; _rf[_o+5] = body.quaternion.z; _rf[_o+6] = body.quaternion.w;
-        }
       }
-      if(_doRec && _rf) P.rec.push(_rf);
       st.mesh.instanceMatrix.needsUpdate = true;
       st.dirty = true;
 
@@ -15078,29 +14789,8 @@ function initB3D(canvas){
         }
         if(_aw2 === 0){
           window.__blocksSimDone = true;
-          try{ window.__physRec = { n: st.count, fps: 30, frames: P.rec }; }catch(e){}
         }
       }
-    }
-    // 录像回放：按录制好的真实物理过程逐帧播放（沙漏释放 → 堆成坡）
-    if(st.recPlay && st.mesh && window.__physRec){
-      const _rec = window.__physRec, _R = st.recPlay;
-      const _total = _rec.frames.length;
-      let _idx = Math.floor((now - _R.t0) / 1000 * _R.fps);
-      if(_idx >= _total) _idx = _total - 1;
-      const _f = _rec.frames[_idx];
-      const _dmR = st.dummy;
-      for(let _i = 0; _i < st.count; _i++){
-        const _o = _i * 7;
-        _dmR.position.set(_f[_o], _f[_o+1], _f[_o+2]);
-        _dmR.quaternion.set(_f[_o+3], _f[_o+4], _f[_o+5], _f[_o+6]);
-        _dmR.scale.setScalar(1);
-        _dmR.updateMatrix();
-        st.mesh.setMatrixAt(_i, _dmR.matrix);
-      }
-      st.mesh.instanceMatrix.needsUpdate = true;
-      st.dirty = true;
-      if(_idx >= _total - 1) st.recPlay = null;
     }
     if(st.stack && st.mesh && st.blocks){
       const S = st.stack;
@@ -15358,17 +15048,6 @@ function toggleStack3D(){
   }
 }
 
-function playRec(st, from){
-  if(!st || !st.mesh || !window.__physRec) return false;
-  const rec = window.__physRec;
-  if(rec.n !== st.count || !rec.frames || !rec.frames.length) return false;
-  st.animT0 = 0;
-  st.stack = null;
-  st.recPlay = { t0: performance.now(), fps: rec.fps || 30 };
-  st.dirty = true;
-  return true;
-}
-
 function prepDropAnim(st){
   if(!st || !st.mesh) return;
   // 用实例数遍历，确保每一个实例都被藏起来（不依赖 blocks 长度，避免漏块留在原位）
@@ -15396,7 +15075,6 @@ function updateMesh3D(st, n){
   const prev = st.count;
   st.count = n;
   st.stack = null;
-  st.recPlay = null;
 
   if(st.mesh){
     st.group.remove(st.mesh);
@@ -15517,7 +15195,7 @@ function updateMesh3D(st, n){
       world.addBody(body);
       bodies.push(body);
     }
-    window.__phys = { rec: [], recTick: 0, world: world, bodies: bodies, last: performance.now(), releaseIdx: 0,
+    window.__phys = { world: world, bodies: bodies, last: performance.now(), releaseIdx: 0,
       lastRelease: performance.now(),
       releaseGap: (tier ? tier.gap : 34),
       ts: (tier ? tier.ts : 2.2),
@@ -16083,41 +15761,6 @@ function drawVine(){
     ctx.beginPath(); ctx.arc(fx, p.y, 5.4, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(224,150,145,.24)'; ctx.lineWidth = 1.2; ctx.stroke();
   }
-}
-function streakDays(){
-  var set = {};
-  for(var i = 0; i < db.sessions.length; i++){ var s = db.sessions[i]; set[dayKey(s.s)] = 1; set[dayKey(s.e - 1)] = 1; }
-  if(db.running) set[dayKey(db.running.s)] = 1;
-  var d = new Date(); d.setHours(0,0,0,0);
-  if(!set[dayKey(d.getTime())]) d.setTime(d.getTime() - DAY);
-  var n = 0, guard = 0;
-  while(set[dayKey(d.getTime())] && guard < 4000){ n++; d.setTime(d.getTime() - DAY); guard++; }
-  return n;
-}
-function growthStage(){
-  var h = totalMinutesAll() / 60;
-  if(h < 1)   return { i:0, name:'种子', desc:'刚刚种下，等第一滴水', ico:'🌱' };
-  if(h < 10)  return { i:1, name:'幼苗', desc:'破土而出，正在扎根',   ico:'🌿' };
-  if(h < 50)  return { i:2, name:'小树', desc:'枝叶渐丰，开始生长',   ico:'🌳' };
-  if(h < 200) return { i:3, name:'大树', desc:'亭亭如盖，能遮风雨',   ico:'🌲' };
-  if(h < 1000)return { i:4, name:'森林', desc:'一片林子，郁郁葱葱',   ico:'🌲🌲' };
-  return { i:5, name:'山脉', desc:'已成山脉，无人能撼', ico:'🏔' };
-}
-function eggTap(){
-  var el = document.getElementById('streakCard'); if(!el) return;
-  var msgs = ['继续加油 ✨','又长大一点了','时间会记得','慢慢来，比较快','你今天也很努力','积少成多','稳住，别停'];
-  var msg = msgs[Math.floor(Math.random() * msgs.length)];
-  var pop = document.createElement('div'); pop.className = 'egg-pop'; pop.textContent = msg; el.appendChild(pop);
-  for(var i = 0; i < 10; i++){
-    var pp = document.createElement('div'); pp.className = 'egg-dot';
-    var ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 55;
-    pp.style.setProperty('--tx', (Math.cos(ang) * dist).toFixed(1) + 'px');
-    pp.style.setProperty('--ty', (Math.sin(ang) * dist).toFixed(1) + 'px');
-    el.appendChild(pp);
-    (function(x){ setTimeout(function(){ x.remove(); }, 950); })(pp);
-  }
-  setTimeout(function(){ pop.remove(); }, 1250);
-  try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
 }
 function addTask(){
   const el = document.getElementById('newTask');
@@ -17117,28 +16760,7 @@ window.addEventListener('pageshow', ()=>renderAll(false));
 
 setInterval(tick, 1000);
 (function(){
-  const _n0 = 0; /* DEMO: 跳过物理生成 */
-  let _cached = false;
-  try{
-    const _raw = localStorage.getItem(BLK_KEY);
-    if(_raw){ const _o = JSON.parse(_raw); if(_o && _o.v === 13 && _o.n >= _n0) _cached = true; }
-  }catch(e){}
-  if(!_cached && _n0 > 20){
-    const _d = document.createElement('div');
-    _d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(252,250,246,.96);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px/1.8 -apple-system,system-ui,sans-serif;color:#6b6b6b;text-align:center;padding:24px;box-sizing:border-box';
-    _d.innerHTML = '<div style="font-size:15px;color:#5a5a5a">正在用真实物理生成方块</div><div id="_gp" style="margin-top:6px;font-size:13px;color:#999">0 / ' + _n0 + '</div>';
-    document.body.appendChild(_d);
-    window.buildBlocksAsync(_n0,
-      function(_c, _n){ const el = document.getElementById('_gp'); if(el) el.textContent = _c + ' / ' + _n; },
-      function(){
-        try{ localStorage.setItem(BLK_KEY, JSON.stringify({ v: 13, n: _n0, blocks: window.PHYS_BLOCKS })); }catch(e){}
-        window.__afterSplashRun(function(){ try{ renderAll(false); }catch(e){ console.error(e); } });
-        if(_d.parentNode) _d.parentNode.removeChild(_d);
-      }
-    );
-  } else {
-    window.__afterSplashRun(function(){ renderAll(false); });
-  }
+  window.__afterSplashRun(function(){ renderAll(false); });
 })();
 
 /* 启动云同步拉取 */
@@ -17495,12 +17117,6 @@ function closeHM(){
     active = false; lock = null;
   }, { passive: true });
 })();
-
-/* DEMO: 加载完成后移除遮罩（loadingMask 已废弃） */
-setTimeout(function(){
-  var m = document.getElementById('loadingMask');
-  if(m && m.parentNode) m.parentNode.removeChild(m);
-}, 0);
 
 /* 重播：按真实撒落位置，把每块从堆顶上方重新砸一次 */
 window.__replayAnim = function(){
