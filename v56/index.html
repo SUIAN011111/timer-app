@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=92;
+<script>window.__splashHold=true;window.__BUILD_VER=93;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -641,6 +641,57 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 /* 齿轮（绝对定位居中，需保留 translateY(-50%)） */
 .hd-gear:active{ transform: translateY(-50%) scale(.9) !important; }
 </style>
+
+<style>
+/* 固定标题栏：框架稳定，滚动/拖动时纹丝不动 */
+#topBar{position:fixed;top:0;left:0;right:0;z-index:60;background:rgba(253,249,246,.96);
+  backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+  padding-top:env(safe-area-inset-top);border-bottom:1px solid rgba(0,0,0,.05)}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;height:46px}
+#topTitle{font-size:16px;font-weight:700;letter-spacing:.5px;color:var(--ink)}
+#topBar .hd-gear{position:static;transform:none}
+#topBar .hd-gear:active{transform:scale(.9) !important}
+body{padding-top:calc(46px + env(safe-area-inset-top))}
+header{position:relative !important;top:auto !important;background:transparent !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  border-bottom:none !important;padding:12px 0 8px !important}
+.hd-row{padding-right:0}
+
+/* 统计页日历 */
+.cal-box{margin-top:10px}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
+.cal-hd b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.cal-nav{width:34px;height:34px;border:none;border-radius:50%;background:rgba(150,130,120,.07);color:#7A6F68;font-size:19px;line-height:1;padding:0 0 2px}
+.cal-nav:active{transform:scale(.9)}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-week span{text-align:center;font-size:11px;color:#A79B92;padding:4px 0 6px}
+.cal-cell{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;background:none;padding:0;color:#4A423C;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cal-cell .cd{position:relative;z-index:2;width:32px;height:32px;line-height:32px;text-align:center;border-radius:50%;font-size:14px;font-weight:550}
+.cal-cell.other .cd{color:#C9BFB6;font-weight:400}
+.cal-cell.today .cd{color:#4E8F6E;font-weight:700}
+.cal-cell.sel .cd{background:#5F8E76;color:#fff;font-weight:650}
+.cal-cell .cdot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#8FC7A8}
+.cal-cell.sel .cdot{background:#fff}
+.cal-task{padding:9px 0 4px;cursor:pointer}
+.cal-task:active{opacity:.6}
+.cal-task-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cal-task-name{font-size:14px;font-weight:600;color:#4A423C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-task-tag{font-style:normal;font-size:10.5px;color:#8A807A;background:#F5F0ED;border-radius:6px;padding:1px 6px;margin-left:6px}
+.cal-task-v{font-size:12px;color:#8A807A;font-variant-numeric:tabular-nums;flex:none}
+.cal-task-bar{height:4px;border-radius:99px;background:rgba(150,130,120,.09);margin-top:6px;overflow:hidden}
+.cal-task-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8FC7A8,#5F8E76)}
+.cal-ses{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:12px}
+.cal-ses-time{color:#8A807A;font-variant-numeric:tabular-nums;flex:none}
+.cal-ses-name{flex:1;color:#5A534D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-ses-v{color:#4E8F6E;font-variant-numeric:tabular-nums;flex:none}
+</style>
+<div id="topBar" class="page-boot">
+  <div class="wrap topbar-in">
+    <span id="topTitle">时间累积</span>
+    <button class="hd-gear" id="topGear" onclick="go('set')" aria-label="设置"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.6a1.6 1.6 0 0 0 .32 1.77l.06.06a1.94 1.94 0 1 1-2.75 2.75l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.46v.17a1.94 1.94 0 1 1-3.88 0v-.09a1.6 1.6 0 0 0-1.05-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a1.94 1.94 0 1 1-2.75-2.75l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.46-.97h-.17a1.94 1.94 0 1 1 0-3.88h.09a1.6 1.6 0 0 0 1.46-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a1.94 1.94 0 1 1 2.75-2.75l.06.06a1.6 1.6 0 0 0 1.77.32h.08a1.6 1.6 0 0 0 .97-1.46v-.17a1.94 1.94 0 1 1 3.88 0v.09a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a1.94 1.94 0 1 1 2.75 2.75l-.06.06a1.6 1.6 0 0 0-.32 1.77v.08a1.6 1.6 0 0 0 1.46.97h.17a1.94 1.94 0 1 1 0 3.88h-.09a1.6 1.6 0 0 0-1.46.97z"/></svg></button>
+  </div>
+</div>
+
 <header class="page-boot">
   <div class="wrap">
     <div class="hd-row">
@@ -648,9 +699,6 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         <div class="hd-title">今日累计</div>
         <div class="hd-total" id="todayTotal">00:00:00</div>
         <div class="hd-sub" id="todaySub">—</div>
-      </div>
-      <div class="hd-r">
-        <button class="hd-gear" onclick="go('set')" aria-label="设置"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.6a1.6 1.6 0 0 0 .32 1.77l.06.06a1.94 1.94 0 1 1-2.75 2.75l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.46v.17a1.94 1.94 0 1 1-3.88 0v-.09a1.6 1.6 0 0 0-1.05-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a1.94 1.94 0 1 1-2.75-2.75l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.46-.97h-.17a1.94 1.94 0 1 1 0-3.88h.09a1.6 1.6 0 0 0 1.46-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a1.94 1.94 0 1 1 2.75-2.75l.06.06a1.6 1.6 0 0 0 1.77.32h.08a1.6 1.6 0 0 0 .97-1.46v-.17a1.94 1.94 0 1 1 3.88 0v.09a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a1.94 1.94 0 1 1 2.75 2.75l-.06.06a1.6 1.6 0 0 0-.32 1.77v.08a1.6 1.6 0 0 0 1.46.97h.17a1.94 1.94 0 1 1 0 3.88h-.09a1.6 1.6 0 0 0-1.46.97z"/></svg></button>
       </div>
     </div>
   </div>
@@ -722,9 +770,11 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
     <div class="stats-tabs">
       <div class="stats-tab on" data-t="ov" onclick="statsTab('ov')">总览</div>
       <div class="stats-tab" data-t="dt" onclick="statsTab('dt')">明细</div>
+      <div class="stats-tab" data-t="cal" onclick="statsTab('cal')">日历</div>
     </div>
     <div id="statsOv"></div>
     <div id="statsList" class="hide"></div>
+    <div id="statsCal" class="hide"></div>
   </section>
 
   <section id="page-set" class="hide">
@@ -15920,6 +15970,7 @@ function renderLight(){
   refreshTaskCards();
   renderBlocks();
   renderStats();
+  if(curPage === 'stats' && _statsTab === 'cal') renderCal();
 }
 
 
@@ -16269,10 +16320,12 @@ let _statsTab = 'ov';
 function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
-  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList');
+  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), cl = document.getElementById('statsCal');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
-  var sub = document.getElementById('statsSub'); if(sub) sub.textContent = (t === 'ov' ? '总览' : '明细');
+  if(cl) cl.classList.toggle('hide', t !== 'cal');
+  var sub = document.getElementById('statsSub'); if(sub) sub.textContent = (t === 'ov' ? '总览' : (t === 'dt' ? '明细' : '日历'));
+  if(t === 'cal' && !keepScroll){ calInit(); renderCal(); renderCalDetail(); }
   // 只有用户真正点击 tab 时才回顶；renderStats 内部刷新不滚动页面
   if(!keepScroll) window.scrollTo(0, 0);
 }
@@ -16373,10 +16426,117 @@ function renderStatsOv(){
   html += '<div class="ov-act"><button class="ov-btn" onclick="exportCSV()">导出 CSV 明细</button></div>';
   box.innerHTML = html;
 }
+/* ================= 日历：按月查看，点日期看当日学习 ================= */
+var calY = 0, calM = 0, calSel = 0;
+function calInit(){
+  if(calSel) return;
+  var n = Date.now(); calSel = dayStartOf(n);
+  var d = new Date(n); calY = d.getFullYear(); calM = d.getMonth();
+}
+function calNav(off){
+  calM += off;
+  if(calM < 0){ calM = 11; calY--; }
+  if(calM > 11){ calM = 0; calY++; }
+  renderCal(); renderCalDetail();
+}
+function calPick(ts){
+  calSel = ts;
+  var d = new Date(ts);
+  if(d.getFullYear() !== calY || d.getMonth() !== calM){ calY = d.getFullYear(); calM = d.getMonth(); }
+  renderCal(); renderCalDetail();
+}
+function renderCal(){
+  var box = document.getElementById('statsCal');
+  if(!box || box.classList.contains('hide')) return;
+  calInit();
+  var today = dayStartOf(Date.now());
+  var first = new Date(calY, calM, 1);
+  var startOffset = (first.getDay() + 6) % 7;
+  var startTs = dayStartOf(first.getTime()) - startOffset * DAY;
+  var html = '<div class="cal-box">'
+    + '<div class="cal-hd"><button class="cal-nav" onclick="calNav(-1)">\u2039</button>'
+    + '<b>' + calY + '\u5e74' + (calM + 1) + '\u6708</b>'
+    + '<button class="cal-nav" onclick="calNav(1)">\u203a</button></div>'
+    + '<div class="cal-week">' + ['\u4e00','\u4e8c','\u4e09','\u56db','\u4e94','\u516d','\u65e5'].map(function(w){ return '<span>' + w + '</span>'; }).join('') + '</div>'
+    + '<div class="cal-grid">';
+  for(var i = 0; i < 42; i++){
+    var ts = startTs + i * DAY;
+    var d = new Date(ts);
+    var other = d.getMonth() !== calM;
+    var cls = 'cal-cell' + (other ? ' other' : '') + (ts === today ? ' today' : '') + (ts === calSel ? ' sel' : '');
+    var has = msOnDay(ts) > 0;
+    html += '<button class="' + cls + '" onclick="calPick(' + ts + ')">'
+      + '<span class="cd">' + d.getDate() + '</span>'
+      + (has ? '<i class="cdot"></i>' : '')
+      + '</button>';
+  }
+  html += '</div></div><div class="cal-detail" id="calDetail"></div>';
+  box.innerHTML = html;
+}
+function renderCalDetail(){
+  var box = document.getElementById('calDetail');
+  if(!box) return;
+  calInit();
+  var a = calSel, b = calSel + DAY;
+  var total = msOnDay(a);
+  var d = new Date(a);
+  var wd = ['\u5468\u65e5','\u5468\u4e00','\u5468\u4e8c','\u5468\u4e09','\u5468\u56db','\u5468\u4e94','\u5468\u516d'][d.getDay()];
+  var isToday = a === dayStartOf(Date.now());
+  var html = '<div class="set-card" style="padding:16px 18px;margin-top:4px">'
+    + '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">'
+    + '<div style="font-weight:700;font-size:15px">' + (d.getMonth()+1) + '\u6708' + d.getDate() + '\u65e5 ' + wd + (isToday ? ' \u00b7 \u4eca\u5929' : '') + '</div>'
+    + '<div style="font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;color:#4E8F6E;flex:none">' + fmt(total) + '</div></div>';
+  if(total <= 0){
+    html += '<div style="color:#A9A39B;font-size:13px;margin-top:12px">\u8fd9\u4e00\u5929\u8fd8\u6ca1\u6709\u5b66\u4e60\u8bb0\u5f55</div></div>';
+    if(box.__lastHtml === html) return;
+    box.__lastHtml = html;
+    box.innerHTML = html; return;
+  }
+  var rows = [];
+  for(var i = 0; i < db.tasks.length; i++){
+    var t = db.tasks[i];
+    var v = durOnDay(t.id, a);
+    if(v > 0) rows.push({ name:t.name, tag:t.tag, v:v, id:t.id });
+  }
+  rows.sort(function(x, y){ return y.v - x.v; });
+  html += '<div style="margin-top:10px">';
+  for(var j = 0; j < rows.length; j++){
+    var r = rows[j];
+    var pct = Math.round(r.v / total * 100);
+    html += '<div class="cal-task" onclick="goDetail(\'' + r.id + '\')">'
+      + '<div class="cal-task-top"><span class="cal-task-name">' + esc(r.name) + (r.tag ? '<i class="cal-task-tag">' + esc(r.tag) + '</i>' : '') + '</span>'
+      + '<span class="cal-task-v">' + fmt(r.v) + ' \u00b7 ' + pct + '%</span></div>'
+      + '<div class="cal-task-bar"><i style="width:' + pct + '%"></i></div></div>';
+  }
+  html += '</div>';
+  var ss = db.sessions.filter(function(s2){ return Math.max(s2.s, a) < Math.min(s2.e, b); })
+    .sort(function(x, y){ return y.s - x.s; });
+  if(ss.length){
+    html += '<div style="margin-top:14px;border-top:1px dashed #EFE6E0;padding-top:10px">';
+    for(var k = 0; k < ss.length; k++){
+      var s2 = ss[k];
+      var t2 = db.tasks.find(function(x){ return x.id === s2.t; });
+      var v2 = Math.min(s2.e, b) - Math.max(s2.s, a);
+      var st = new Date(s2.s), en = new Date(s2.e);
+      var pad = function(n){ return String(n).padStart(2, '0'); };
+      html += '<div class="cal-ses"><span class="cal-ses-time">'
+        + pad(st.getHours()) + ':' + pad(st.getMinutes()) + ' ~ ' + pad(en.getHours()) + ':' + pad(en.getMinutes())
+        + '</span><span class="cal-ses-name">' + esc(t2 ? t2.name : '\u5df2\u5220\u9664\u4efb\u52a1') + '</span>'
+        + '<span class="cal-ses-v">' + fmt(v2) + '</span></div>';
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  if(box.__lastHtml === html) return;
+  box.__lastHtml = html;
+  box.innerHTML = html;
+}
+
 function renderStats(){
   renderStatsOv();
   renderStatsList();
   statsTab(_statsTab, true);
+  if(_statsTab === 'cal') renderCalDetail();
 }
 
 function renderStatsList(){
@@ -16588,6 +16748,9 @@ let curPage = 'today';
 function go(p){
   var _changed = (curPage !== p);
   curPage = p;
+  var _titles = { today:'时间累积', ach:'成就', stats:'统计', set:'设置', detail:'任务详情' };
+  var _tt = document.getElementById('topTitle'); if(_tt) _tt.textContent = _titles[p] || '时间累积';
+  var _tg = document.getElementById('topGear'); if(_tg) _tg.style.visibility = (p === 'set' ? 'hidden' : 'visible');
   for(const x of ['today','ach','stats','set','detail']){
     const pg = document.getElementById('page-'+x);
     if(!pg) continue;
