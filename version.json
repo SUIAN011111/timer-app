@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 114,
+  "pageVersion": 115,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "方块堆与成就图标配色统一为暖粉调，去掉突兀的冷绿冷蓝。"
+  "notes": "成就页新增做旧边框，藤蔓沿边框随成就解锁逐段生长，卷须盘绕已解锁卡片。"
 }
