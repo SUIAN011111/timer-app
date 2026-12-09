@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 100,
+  "pageVersion": 101,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "成就页顶部统一：改用与其他页相同的固定标题栏（成就+齿轮），计数胶囊移到进度条上方右侧。"
+  "notes": "开屏山峰重设计：素雅灰米色（石膏质感）、峰形更干净、三段色阶强化低多边形块面、冷调背光轮廓、更哑光材质；旋转与时序不变。"
 }
