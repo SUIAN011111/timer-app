@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=79;
+<script>window.__splashHold=true;window.__BUILD_VER=80;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14691,7 +14691,7 @@ function initB3D(canvas){
       const total = Math.min(9000, Math.max(1400, cnt * (fastMode ? 7 : 14)));
       const fall = fastMode ? 330 : 430;                // 单块下落
       const gap = cnt > 1 ? Math.max(0.6, (total - fall) / (cnt - 1)) : 0;
-      const baseRank = st.rank ? st.rank[st.animFrom] : 0;
+      const baseRank = (st.animFrom > 0 && st.rank) ? st.rank[st.animFrom] : 0;
       const drop = Math.max(4, st.animDrop || 6);
       const dm = st.dummy;
       let allDone = true;
@@ -17008,6 +17008,8 @@ window.__replayAnim = function(){
     }
     // 有录像：直接回放真实物理过程
     if(window.__physRec && window.__physRec.n === B3D.count && window.__physRec.frames && window.__physRec.frames.length > 1){
+      prepDropAnim(B3D);          // 先把当前堆藏掉，避免回放第一帧前新旧叠加
+      B3D._settled = null;
       if(playRec(B3D, 0)) return true;
     }
     // >300 块：无实时物理，重播伪物理下落动画

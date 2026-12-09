@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 79,
+  "pageVersion": 80,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "堆形按真实休止角重建(约37°，半径12.9/高9.7)，加噪声与坡脚散落；下落改为先垂直后横向归位。"
+  "notes": "修复重播时部分方块直接落定导致的\"半累加\"：下落基准排名从0开始计算。"
 }
