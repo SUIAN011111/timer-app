@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 104,
+  "pageVersion": 105,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "计时逻辑重做：分段记录(暂停不计入)、删除前结算、忘停重开确认；导入校验+备份、标签转义、云同步令牌走header+片段可配+合并去重；跨天显示真实日期、页面不可见停渲染、清理死代码。"
+  "notes": "新增：补录时间段、编辑记录、备注、连续同任务自动合并、14天趋势报表、番茄钟、分享图片。"
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=104;
+<script>window.__splashHold=true;window.__BUILD_VER=105;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -384,6 +384,20 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .stats-tabs{display:flex;gap:6px;margin:12px 0 6px;padding:4px;background:rgba(150,130,120,.055);border-radius:14px}
 .stats-tab{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--ink2);transition:background .2s,color .2s,box-shadow .2s;cursor:pointer}
 .stats-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(150,130,120,.12)}
+.trend-card{background:var(--card);border-radius:20px;padding:16px 16px 12px;margin:12px 0;box-shadow:var(--shadow)}
+.trend-t{font-size:14px;font-weight:650;color:#4a443f;margin-bottom:14px}
+.trend-bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+.trend-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.trend-col i{display:block;width:100%;max-width:16px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#E8B4A8,#D99C90);min-height:2px;transition:height .3s}
+.trend-col.empty i{background:#EFE7E1}
+.trend-col span{font-size:9px;color:#B3A9A1;margin-top:5px;white-space:nowrap}
+.trend-cmp{display:flex;gap:10px;margin-top:4px}
+.trend-cmp>div{flex:1;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.trend-cmp b{display:block;font-size:11.5px;color:#A39A92;font-weight:600;margin-bottom:4px}
+.trend-cmp span{font-size:16px;font-weight:700;color:#3E3733}
+.trend-diff{font-size:12.5px;font-weight:700;color:#8A807A;align-self:center;text-align:center}
+.trend-diff.up{color:#7BAE8E}
+.trend-diff.down{color:#D99C90}
 .sum-card{display:flex;gap:14px;align-items:center;background:linear-gradient(150deg,#FFF3F0,#FDF9F7);border-radius:24px;padding:20px;margin:14px 0;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07)}
 .sum-main{flex:1;min-width:0}
 .sum-lb{font-size:11px;letter-spacing:1.2px;color:var(--ink3);font-weight:500}
@@ -427,6 +441,29 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 #cloudDot.saving{background:#FFB300;animation:cdPulse 1s infinite}
 /* 高度详情弹层 */
 .grow-card{cursor:pointer}
+.pomo-badge{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99996;background:rgba(70,64,60,.93);color:#fff;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(80,60,50,.25);display:none}
+.pomo-badge.on{display:block}
+.share-mask{position:fixed;inset:0;z-index:99999;background:rgba(48,42,36,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.share-mask.hide{display:none}
+.share-mask img{max-width:100%;max-height:76vh;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.share-actions{display:flex;gap:10px}
+.share-actions button{padding:9px 18px;border-radius:12px;border:none;font-size:13.5px;font-weight:650}
+.rec-mask{position:fixed;inset:0;z-index:99998;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px;transition:opacity .2s}
+.rec-mask.hide{display:none}
+.rec-box{background:#FDFAF8;border-radius:22px;padding:16px 18px 14px;width:100%;max-width:370px;box-shadow:0 22px 64px rgba(60,45,35,.32);max-height:88vh;overflow:auto}
+.rec-hd{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px;color:#3E3733;margin-bottom:12px}
+.rec-x{border:none;background:none;font-size:22px;color:#B8AFA7;line-height:1;padding:0 2px}
+.rec-row{display:flex;align-items:center;gap:10px;margin:9px 0}
+.rec-row label{width:38px;flex:none;font-size:13px;color:#8A807A}
+.rec-row input,.rec-row select{flex:1;min-width:0;padding:9px 11px;border-radius:11px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13.5px;color:#4a463f;outline:none;font-family:inherit}
+.rec-err{color:#d9534f;font-size:12.5px;min-height:17px;margin:4px 0 2px;padding-left:48px}
+.rec-btns{display:flex;gap:10px;margin-top:10px}
+.rec-btns button{flex:1;padding:11px 0;border-radius:13px;font-size:14px;font-weight:650;border:none}
+.rec-cancel{background:#F2EDE8;color:#6B625C}
+.rec-ok{background:#E8B4A8;color:#fff}
+.rec-add-btn{width:100%;padding:10px 0;border:1px dashed #DCCFC6;border-radius:14px;background:#FCFAF7;color:#8A807A;font-size:13.5px;font-weight:600;margin:2px 0 10px}
+.dt-edit{border:none;background:#F4EEE9;color:#7A716A;font-size:12px;font-weight:650;padding:5px 10px;border-radius:9px;margin-left:8px}
+.dt-note{font-size:12px;color:#A39A92;margin-top:3px;line-height:1.4}
 .hm{position:fixed;inset:0;z-index:99997;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .22s}
 .hm.on{opacity:1;pointer-events:auto}
 .hm-box{background:#FDFAF8;border-radius:26px;padding:18px 18px 16px;width:100%;max-width:370px;box-shadow:0 22px 64px rgba(60,45,35,.32);position:relative;transform:translateY(12px) scale(.97);transition:transform .26s cubic-bezier(.2,.9,.3,1);max-height:88vh;overflow:auto}
@@ -760,6 +797,9 @@ body.on-ach #page-ach .page-hd{display:none}
 
     <div id="taskList"></div>
 
+    <button class="rec-add-btn" onclick="openRecEditor('add')">＋ 补录一段时间</button>
+    <button class="rec-add-btn" style="border-style:solid;border-color:#F0DCD6;background:#FDF6F3;color:#C08A7E" onclick="startPomodoro()">🍅 番茄专注</button>
+
     <div class="add">
       <div class="add-in">
         <span class="add-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CBBFB7" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -770,6 +810,28 @@ body.on-ach #page-ach .page-hd{display:none}
       <button class="add-btn" onclick="addTask()">添加</button>
     </div>
     </section>
+
+  <div id="pomoBadge" class="pomo-badge"></div>
+
+  <div id="shareMask" class="share-mask hide">
+    <img id="shareImg" alt="统计报表">
+    <div class="share-actions">
+      <button style="background:#F2EDE8;color:#6B625C" onclick="closeShare()">关闭</button>
+      <button style="background:#E8B4A8;color:#fff" onclick="downloadShare()">保存图片</button>
+    </div>
+  </div>
+
+  <div id="recMask" class="rec-mask hide">
+    <div class="rec-box">
+      <div class="rec-hd"><span id="recTitle">补录记录</span><button class="rec-x" onclick="closeRec()">×</button></div>
+      <div class="rec-row"><label>任务</label><select id="recTask"></select></div>
+      <div class="rec-row"><label>开始</label><input type="datetime-local" id="recStart"></div>
+      <div class="rec-row"><label>结束</label><input type="datetime-local" id="recEnd"></div>
+      <div class="rec-row"><label>备注</label><input id="recNote" maxlength="60" placeholder="可选，如：学完排列组合"></div>
+      <div class="rec-err" id="recErr"></div>
+      <div class="rec-btns"><button class="rec-cancel" onclick="closeRec()">取消</button><button class="rec-ok" onclick="saveRec()">保存</button></div>
+    </div>
+  </div>
 
   <div id="hModal" class="hm" onclick="if(event.target===this)closeHM()">
     <div class="hm-box">
@@ -796,10 +858,12 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="stats-tab on" data-t="ov" onclick="statsTab('ov')">总览</div>
       <div class="stats-tab" data-t="dt" onclick="statsTab('dt')">明细</div>
       <div class="stats-tab" data-t="cal" onclick="statsTab('cal')">日历</div>
+      <div class="stats-tab" data-t="trend" onclick="statsTab('trend')">趋势</div>
     </div>
     <div id="statsOv"></div>
     <div id="statsList" class="hide"></div>
     <div id="statsCal" class="hide"></div>
+    <div id="statsTrend" class="hide"></div>
   </section>
 
   <section id="page-set" class="hide">
@@ -811,6 +875,17 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="set-item"><span>复制数据到剪贴板</span><button onclick="copyData()">复制</button></div>
       <div class="set-item"><span>数据条数</span><span id="dbCount" style="color:#A9A39B;font-size:13px">—</span></div>
       <div class="set-item"><span>刷新页面（拉取最新版）</span><button onclick="forceReload()">刷新</button></div>
+    </div>
+    <div class="set-card" style="padding:14px 16px">
+      <div style="font-size:14px;font-weight:650;margin-bottom:8px">番茄钟</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:13px;color:#8A807A;flex:none">专注时长</span>
+        <input id="pomoMinInput" type="number" min="5" max="180" placeholder="25"
+               style="width:78px;padding:8px 10px;border-radius:10px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;outline:none">
+        <span style="font-size:13px;color:#8A807A">分钟</span>
+        <button onclick="savePomoMin()" style="margin-left:auto;padding:8px 16px;border:none;border-radius:11px;background:#E8B4A8;color:#fff;font-size:13px;font-weight:650">保存</button>
+      </div>
+      <div style="font-size:11.5px;color:#B3A9A1;margin-top:8px;line-height:1.5">开启后先点任务开始计时，再点今日页「🍅 番茄专注」，到点自动停止并提醒休息。</div>
     </div>
     <div class="set-card" style="padding:14px 16px">
       <div style="font-size:14px;font-weight:650;margin-bottom:8px">云同步（跨设备）</div>
@@ -15650,7 +15725,19 @@ function stopTimer(){
   var total = 0;
   for(var i = 0; i < segs.length; i++) total += segs[i].e - segs[i].s;
   if(total >= 1000){
-    db.sessions.push({ t:r.t, segs:segs });
+    // 连续同任务自动合并：最近一条同任务记录若与本次间隔 < 60 秒，并成一条
+    var merged = false;
+    for(var mi = db.sessions.length - 1; mi >= 0; mi--){
+      var last = db.sessions[mi];
+      if(last.t !== r.t) continue;
+      var le = recEnd(last);
+      if(segs[0].s >= le && segs[0].s - le < 60000){
+        last.segs = recSegs(last).concat(segs);
+        merged = true;
+      }
+      break;
+    }
+    if(!merged) db.sessions.push({ t:r.t, segs:segs });
   } else {
     toast('不足 1 秒，未计入');
   }
@@ -16509,12 +16596,15 @@ let _statsTab = 'ov';
 function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
-  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), cl = document.getElementById('statsCal');
+  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), cl = document.getElementById('statsCal'), tr = document.getElementById('statsTrend');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
   if(cl) cl.classList.toggle('hide', t !== 'cal');
-  var sub = document.getElementById('statsSub'); if(sub) sub.textContent = (t === 'ov' ? '总览' : (t === 'dt' ? '明细' : '日历'));
+  if(tr) tr.classList.toggle('hide', t !== 'trend');
+  var _subs = { ov:'总览', dt:'明细', cal:'日历', trend:'趋势' };
+  var sub = document.getElementById('statsSub'); if(sub) sub.textContent = _subs[t] || '总览';
   if(t === 'cal' && !keepScroll){ calInit(); renderCal(); renderCalDetail(); }
+  if(t === 'trend') renderTrend();
   // 只有用户真正点击 tab 时才回顶；renderStats 内部刷新不滚动页面
   if(!keepScroll) window.scrollTo(0, 0);
 }
@@ -16618,7 +16708,8 @@ function renderStatsOv(){
   html += '<div class="card" style="padding:18px 16px 12px"><div class="ov-t">近 7 天</div><div class="bar-chart">' + bars + '</div></div>';
   html += timelineHTML();
   html += tagShareHTML();
-  html += '<div class="ov-act"><button class="ov-btn" onclick="exportCSV()">导出 CSV 明细</button></div>';
+  html += '<div class="ov-act"><button class="ov-btn" onclick="shareReport()">生成分享图片</button>'
+       + '<button class="ov-btn" onclick="exportCSV()">导出 CSV 明细</button></div>';
   box.innerHTML = html;
 }
 /* ================= 日历：按月查看，点日期看当日学习 ================= */
@@ -16743,11 +16834,189 @@ function renderCalDetail(){
   box.innerHTML = html;
 }
 
+/* ---------- 番茄钟 ---------- */
+var _pomoTimer = null, _pomoEnd = 0;
+function pomoMin(){ var v = parseInt(localStorage.getItem('timer_pomo_min') || '25', 10); return (v >= 5 && v <= 180) ? v : 25; }
+function savePomoMin(){
+  var el = document.getElementById('pomoMinInput');
+  var v = parseInt((el && el.value) || '', 10);
+  if(!(v >= 5 && v <= 180)){ toast('请输入 5–180 分钟'); return; }
+  try{ localStorage.setItem('timer_pomo_min', String(v)); }catch(e){}
+  if(el) el.value = v;
+  toast('番茄时长已设为 ' + v + ' 分钟');
+}
+function updatePomoBadge(){
+  var el = document.getElementById('pomoBadge');
+  if(!el) return;
+  if(!_pomoTimer){ el.classList.remove('on'); return; }
+  var left = Math.max(0, _pomoEnd - Date.now());
+  var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+  el.textContent = '🍅 ' + m + ':' + String(sec).padStart(2, '0');
+  el.classList.add('on');
+}
+function stopPomodoro(silent){
+  if(_pomoTimer){ clearInterval(_pomoTimer); _pomoTimer = null; }
+  var el = document.getElementById('pomoBadge');
+  if(el) el.classList.remove('on');
+  if(!silent) toast('番茄钟已结束');
+}
+function startPomodoro(){
+  if(_pomoTimer){ stopPomodoro(); return; }
+  if(!db.running){ toast('先点一个任务开始计时，再开番茄钟'); return; }
+  var mins = pomoMin();
+  _pomoEnd = Date.now() + mins * 60000;
+  _pomoTimer = setInterval(function(){
+    if(Date.now() >= _pomoEnd){
+      clearInterval(_pomoTimer); _pomoTimer = null;
+      var el = document.getElementById('pomoBadge');
+      if(el) el.classList.remove('on');
+      try{ if(navigator.vibrate) navigator.vibrate([220, 110, 220, 110, 220]); }catch(e){}
+      stopTimer();
+      alert('🍅 番茄完成！已自动停止计时，休息一下～');
+      return;
+    }
+    updatePomoBadge();
+  }, 1000);
+  updatePomoBadge();
+  toast('番茄钟开始：' + mins + ' 分钟后提醒');
+}
+
+/* ---------- 分享报表（canvas 生成图片） ---------- */
+var _shareDataUrl = '';
+function shareReport(){
+  try{
+    var W = 620, H = 900;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    // 背景
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#FDFAF7'); bg.addColorStop(1, '#F7F0EA');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // 标题
+    g.fillStyle = '#3E3733'; g.font = '700 36px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText('时间累积', 44, 82);
+    g.fillStyle = '#A39A92'; g.font = '400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    var d = new Date();
+    g.fillText(d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 周三', 44, 116);
+    // 今日大数字
+    var todayMs = todayAllMs();
+    g.fillStyle = '#3E3733'; g.font = '700 64px -apple-system,"PingFang SC",sans-serif';
+    g.fillText(fmt(todayMs), 44, 210);
+    g.fillStyle = '#B3A9A1'; g.font = '400 18px -apple-system,"PingFang SC",sans-serif';
+    g.fillText('今日累计', 44, 244);
+    // 三个指标
+    var wk = weekStartTs();
+    var stats = [
+      ['本周', fmt(msInRange(wk, wk + 7 * DAY))],
+      ['本月', fmt(msInRange(monthStartTs(), monthStartTs() + 32 * DAY))],
+      ['全部', fmt(totalAllMs())]
+    ];
+    for(var i = 0; i < stats.length; i++){
+      var x = 44 + i * 178;
+      g.fillStyle = '#3E3733'; g.font = '700 30px -apple-system,"PingFang SC",sans-serif';
+      g.fillText(stats[i][1], x, 330);
+      g.fillStyle = '#B3A9A1'; g.font = '400 16px -apple-system,"PingFang SC",sans-serif';
+      g.fillText(stats[i][0], x, 358);
+    }
+    // 任务分布
+    g.fillStyle = '#4a443f'; g.font = '650 22px -apple-system,"PingFang SC",sans-serif';
+    g.fillText('任务分布（今日）', 44, 420);
+    var perTask = {}, total = 0;
+    for(var si = 0; si < db.sessions.length; si++){
+      var rec = db.sessions[si];
+      var v = recMsInRange(rec, dayStartOf(Date.now()), dayStartOf(Date.now()) + DAY);
+      if(v > 0){ perTask[rec.t] = (perTask[rec.t] || 0) + v; total += v; }
+    }
+    if(db.running){
+      var rv = recMsInRange({ segs: runningSegs() }, dayStartOf(Date.now()), dayStartOf(Date.now()) + DAY);
+      if(rv > 0){ perTask[db.running.t] = (perTask[db.running.t] || 0) + rv; total += rv; }
+    }
+    var arr = Object.keys(perTask).map(function(k){ return { id:k, v:perTask[k] }; }).sort(function(a, b){ return b.v - a.v; }).slice(0, 6);
+    var colors = ['#E8B4A8', '#D9C0A8', '#B9C7D9', '#C9B9D9', '#A8C7B9', '#D9B9C7'];
+    if(!arr.length){
+      g.fillStyle = '#C4BBB3'; g.font = '400 18px -apple-system,"PingFang SC",sans-serif';
+      g.fillText('今天还没有计时记录', 44, 470);
+    }
+    for(var j = 0; j < arr.length; j++){
+      var it = arr[j];
+      var nm = (db.tasks.find(function(t){ return t.id === it.id; }) || {}).name || '已删除任务';
+      var y = 460 + j * 62;
+      g.fillStyle = colors[j % colors.length];
+      g.beginPath(); g.arc(56, y - 7, 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4a443f'; g.font = '600 19px -apple-system,"PingFang SC",sans-serif';
+      g.fillText(nm.length > 10 ? nm.slice(0, 10) + '…' : nm, 76, y);
+      g.fillStyle = '#8A807A'; g.font = '400 17px -apple-system,"PingFang SC",sans-serif';
+      var right = fmt(it.v) + '  ' + (total ? Math.round(it.v / total * 100) : 0) + '%';
+      g.fillText(right, W - 44 - g.measureText(right).width, y);
+      // 进度条
+      g.fillStyle = '#EFE7E1'; g.fillRect(76, y + 10, W - 120, 6);
+      g.fillStyle = colors[j % colors.length];
+      g.fillRect(76, y + 10, (W - 120) * (total ? it.v / total : 0), 6);
+    }
+    // 底部
+    g.fillStyle = '#C4BBB3'; g.font = '400 14px -apple-system,"PingFang SC",sans-serif';
+    g.fillText('每 10 分钟，长高一块 · 时间累积', 44, H - 44);
+    _shareDataUrl = cv.toDataURL('image/png');
+    var img = document.getElementById('shareImg');
+    if(img) img.src = _shareDataUrl;
+    document.getElementById('shareMask').classList.remove('hide');
+  }catch(e){ toast('生成图片失败：' + e.message); }
+}
+function closeShare(){ document.getElementById('shareMask').classList.add('hide'); }
+function downloadShare(){
+  if(!_shareDataUrl) return;
+  var a = document.createElement('a');
+  a.href = _shareDataUrl;
+  a.download = '时间累积_' + dayKey(Date.now()) + '.png';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ a.remove(); }, 800);
+}
+
+function renderTrend(){
+  var box = document.getElementById('statsTrend');
+  if(!box) return;
+  var today = dayStartOf(Date.now());
+  var days = [], vals = [];
+  for(var i = 13; i >= 0; i--){ var d = today - i * DAY; days.push(d); vals.push(msOnDay(d)); }
+  var maxV = 1;
+  for(var k = 0; k < vals.length; k++) if(vals[k] > maxV) maxV = vals[k];
+  var bars = '';
+  for(var j = 0; j < days.length; j++){
+    var dt = new Date(days[j]);
+    var hPct = vals[j] > 0 ? Math.max(3, vals[j] / maxV * 100) : 0;
+    var lbl = (dt.getMonth() + 1) + '/' + dt.getDate();
+    bars += '<div class="trend-col' + (vals[j] ? '' : ' empty') + '" title="' + lbl + ' ' + fmt(vals[j]) + '">'
+      + '<i style="height:' + hPct.toFixed(1) + '%"></i><span>' + lbl + '</span></div>';
+  }
+  var wk = weekStartTs();
+  var thisWeek = msInRange(wk, wk + 7 * DAY);
+  var lastWeek = msInRange(wk - 7 * DAY, wk);
+  var monthV = msInRange(monthStartTs(), monthStartTs() + 32 * DAY);
+  var diffPct = 0, diffCls = '', diffTxt = '—';
+  if(lastWeek > 0){
+    diffPct = Math.round((thisWeek - lastWeek) / lastWeek * 100);
+    diffCls = diffPct > 0 ? 'up' : (diffPct < 0 ? 'down' : '');
+    diffTxt = (diffPct > 0 ? '+' : '') + diffPct + '%';
+  } else if(thisWeek > 0){
+    diffCls = 'up'; diffTxt = '新增';
+  }
+  box.innerHTML = '<div class="trend-card"><div class="trend-t">最近 14 天</div><div class="trend-bars">' + bars + '</div></div>'
+    + '<div class="trend-cmp">'
+    + '<div><b>本周</b><span>' + fmt(thisWeek) + '</span></div>'
+    + '<div class="trend-diff ' + diffCls + '">' + diffTxt + '<br><span style="font-size:10px;font-weight:500;color:#B3A9A1">较上周</span></div>'
+    + '<div><b>上周</b><span>' + fmt(lastWeek) + '</span></div>'
+    + '</div>'
+    + '<div class="trend-cmp" style="margin-top:10px"><div><b>本月累计</b><span>' + fmt(monthV) + '</span></div>'
+    + '<div><b>全部累计</b><span>' + fmt(totalAllMs()) + '</span></div></div>';
+}
+
 function renderStats(){
   renderStatsOv();
   renderStatsList();
   statsTab(_statsTab, true);
   if(_statsTab === 'cal') renderCalDetail();
+  if(_statsTab === 'trend') renderTrend();
 }
 
 function renderStatsList(){
@@ -16873,6 +17142,8 @@ function renderSet(){
     if(gi && !gi.value) gi.value = cloudGist();
     var ti = document.getElementById('cloudTokenInput');
     if(ti && cloudToken()) ti.placeholder = '已保存（重新粘贴可更换）';
+    var pi = document.getElementById('pomoMinInput');
+    if(pi && !pi.value) pi.value = pomoMin();
   }catch(e){}
 }
 
@@ -16945,10 +17216,13 @@ function renderDetail(taskId){
         return hmStr(a) + '~' + (same ? hmStr(b) : (dayStr(b) + ' ' + hmStr(b)));
       }).join(' · ');
     }
+    var _idx = db.sessions.indexOf(s);
+    var _note = s.note ? '<div class="dt-note">' + esc(s.note) + '</div>' : '';
     html += '<div class="swipe-wrap" data-t="' + taskId + '" data-s="' + g[0].s + '">'
       + '<div class="dt-row">'
-      + '<div class="dt-l"><div class="dt-date">' + dayStr(first) + (multi ? '（' + g.length + ' 段）' : '') + '</div><div class="dt-time">' + tm + '</div></div>'
-      + '<div class="dt-r"><span class="dt-dur">' + fmt(recMs(s)) + '</span></div>'
+      + '<div class="dt-l"><div class="dt-date">' + dayStr(first) + (multi ? '（' + g.length + ' 段）' : '') + '</div><div class="dt-time">' + tm + '</div>' + _note + '</div>'
+      + '<div class="dt-r"><span class="dt-dur">' + fmt(recMs(s)) + '</span>'
+      + '<button class="dt-edit" onclick="openRecEditor(\'edit\',{idx:' + _idx + '})">改</button></div>'
       + '</div>'
       + '<div class="swipe-del" onclick="delSessionAt(\'' + taskId + '\',' + g[0].s + ')"><span>删除</span></div>'
       + '</div>';
@@ -16958,6 +17232,81 @@ function renderDetail(taskId){
   bindSwipeDelete(listEl);
   sumEl.textContent = '共 ' + list.length + ' 条记录 · 总计 ' + fmt(total);
 }
+/* ---------- 补录 / 编辑记录 ---------- */
+var _recEdit = null;
+function toLocalInput(ts){
+  var d = new Date(ts), p = function(n){ return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function fromLocalInput(v){
+  if(!v) return NaN;
+  var t = new Date(v).getTime();
+  return isFinite(t) ? t : NaN;
+}
+function openRecEditor(mode, opts){
+  opts = opts || {};
+  var mask = document.getElementById('recMask');
+  if(!mask) return;
+  if(!db.tasks.length){ toast('先添加一个任务'); return; }
+  var sel = document.getElementById('recTask');
+  sel.innerHTML = db.tasks.map(function(t){
+    return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>';
+  }).join('');
+  if(opts.taskId) sel.value = opts.taskId;
+  if(mode === 'edit' && typeof opts.idx === 'number' && db.sessions[opts.idx]){
+    var rec = db.sessions[opts.idx];
+    var g = recSegs(rec);
+    if(!g.length){ toast('这条记录没有有效时间段'); return; }
+    _recEdit = { mode:'edit', idx: opts.idx };
+    document.getElementById('recTitle').textContent = '编辑记录';
+    document.getElementById('recStart').value = toLocalInput(g[0].s);
+    document.getElementById('recEnd').value = toLocalInput(g[g.length - 1].e);
+    document.getElementById('recNote').value = rec.note || '';
+  } else {
+    _recEdit = { mode:'add' };
+    var now = Date.now();
+    document.getElementById('recTitle').textContent = '补录记录';
+    document.getElementById('recStart').value = toLocalInput(now - 30 * 60000);
+    document.getElementById('recEnd').value = toLocalInput(now);
+    document.getElementById('recNote').value = '';
+  }
+  document.getElementById('recErr').textContent = '';
+  mask.classList.remove('hide');
+}
+function closeRec(){
+  var mask = document.getElementById('recMask');
+  if(mask) mask.classList.add('hide');
+  _recEdit = null;
+}
+function saveRec(){
+  if(!_recEdit) return;
+  var taskId = document.getElementById('recTask').value;
+  var s = fromLocalInput(document.getElementById('recStart').value);
+  var e = fromLocalInput(document.getElementById('recEnd').value);
+  var note = (document.getElementById('recNote').value || '').trim().slice(0, 60);
+  var errEl = document.getElementById('recErr');
+  if(!taskId){ errEl.textContent = '请选择任务'; return; }
+  if(!isFinite(s) || !isFinite(e)){ errEl.textContent = '时间格式不对'; return; }
+  if(e <= s){ errEl.textContent = '结束时间要晚于开始时间'; return; }
+  if(e - s > 24 * 3600 * 1000){ errEl.textContent = '单条记录不能超过 24 小时'; return; }
+  if(e > Date.now() + 60000){ errEl.textContent = '结束时间不能在未来'; return; }
+  if(_recEdit.mode === 'edit'){
+    var rec = db.sessions[_recEdit.idx];
+    if(!rec){ closeRec(); return; }
+    rec.t = taskId;
+    rec.segs = [{ s:s, e:e }];
+    if(note) rec.note = note; else delete rec.note;
+  } else {
+    var o = { t: taskId, segs: [{ s:s, e:e }] };
+    if(note) o.note = note;
+    db.sessions.push(o);
+  }
+  closeRec();
+  save(); renderAll(false); renderHeader();
+  try{ renderStats(); }catch(e){}
+  toast('已保存');
+}
+
 function delSessionAt(taskId, startTs){
   const i = db.sessions.findIndex(x => x.t === taskId && recStart(x) === startTs);
   if(i < 0) return;
