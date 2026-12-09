@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 119,
+  "pageVersion": 120,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "删除层固定右侧不再露红；添加任务选完标签自动完成；设置页可载入/清除600分钟演示数据；方块堆镜头拉远。"
+  "notes": "藤蔓按手机窄屏重做：更细、更柔和、抖动减小，不再出现锯齿折线。"
 }
