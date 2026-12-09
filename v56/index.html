@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=107;
+<script>window.__splashHold=true;window.__BUILD_VER=108;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14533,6 +14533,39 @@ function load(){
   return { tasks:[{id:uid(), name:'写字帖'}], sessions:[], running:null };
 }
 let db = load();
+
+/* ===== 冷启动结算：APP 被划掉/关闭后重新打开，自动结束计时 =====
+   切后台不重载页面 → 不触发，继续计时；
+   划掉后台/关闭 APP → 重开时触发，结算到最后活跃时刻，避免时间虚增。 */
+(function settleColdStart(){
+  var fresh = false;
+  try{
+    fresh = !sessionStorage.getItem('timer_sess');
+    sessionStorage.setItem('timer_sess', '1');
+  }catch(e){ fresh = true; }
+  if(!fresh) return;
+  var r = db.running;
+  if(!r) return;
+  var cur = r.cur || r.s || 0;
+  if(!cur){ return; }                       // 暂停状态，无需结算
+  /* 注意：此处执行早于 SEEN_KEY 变量赋值，必须用字面量 key，不能调 lastSeen() */
+  var seen = 0;
+  try{ seen = parseInt(localStorage.getItem('timer_last_seen_v1') || '0', 10) || 0; }catch(e){}
+  var end = (seen > cur) ? Math.min(seen, Date.now()) : cur;
+  r.segs = r.segs || [];
+  if(end > cur) r.segs.push({ s: cur, e: end });
+  var total = 0;
+  for(var i = 0; i < r.segs.length; i++){ var d = r.segs[i].e - r.segs[i].s; if(d > 0) total += d; }
+  if(total > 0) db.sessions.push({ t: r.t, segs: r.segs.slice(), note: '' });
+  db.running = null;
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
+  if(total >= 60000){
+    setTimeout(function(){
+      try{ toast('APP 上次被关闭，已自动结束计时（' + fmt(total) + '）'); }catch(e){}
+    }, 1500);
+  }
+})();
+
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('保存失败：'+e.message); } if(typeof scheduleAutoBackup === 'function') scheduleAutoBackup(); if(typeof scheduleCloudSave === 'function') scheduleCloudSave(); }
 /* ================= 云同步（YesApi） ================= */
 const CLOUD = {
@@ -16368,7 +16401,7 @@ function tick(){
   if(window.__splashHold) return;
   if(!db.running) return;
   var _nw = Date.now();
-  if(_nw - _seenAt > 30000){ _seenAt = _nw; markSeen(); }
+  if(_nw - _seenAt > 15000){ _seenAt = _nw; markSeen(); }
   renderRunning();
   renderHeader();
   const ts = Date.now();
@@ -17659,18 +17692,17 @@ function esc(s){
 
 /* ================= 生命周期 ================= */
 function onBackToFront(){
-  try{ checkForgotten(); }catch(e){}
+  /* 后台继续计时是预期行为，不再弹窗询问 */
   markSeen();
   renderAll(false);
 }
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) onBackToFront(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ markSeen(); } else { onBackToFront(); } });
 window.addEventListener('focus', onBackToFront);
 window.addEventListener('pageshow', onBackToFront);
 
 setInterval(tick, 1000);
 (function(){
   window.__afterSplashRun(function(){
-    try{ checkForgotten(); }catch(e){}
     markSeen();
     renderAll(false);
   });
