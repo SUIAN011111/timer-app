@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=103;
+<script>window.__splashHold=true;window.__BUILD_VER=104;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -819,6 +819,8 @@ body.on-ach #page-ach .page-hd{display:none}
       </div>
       <input id="cloudTokenInput" type="password" autocomplete="off" placeholder="粘贴 Gitee 私人令牌"
              style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;color:#4a463f;outline:none">
+      <input id="cloudGistInput" type="text" autocomplete="off" placeholder="填你自己的 Gitee 片段 ID（从片段地址里复制）"
+             style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;color:#4a463f;outline:none;margin-top:8px">
       <div style="display:flex;gap:8px;margin-top:10px">
         <button onclick="saveCloudToken()" style="flex:1;padding:9px 0;border:none;border-radius:12px;background:#8FC7A8;color:#fff;font-size:13px;font-weight:650">保存并同步</button>
         <button onclick="clearCloudToken()" style="flex:1;padding:9px 0;border:1px solid #E6E1D8;border-radius:12px;background:#fff;color:#8A807A;font-size:13px;font-weight:650">清除</button>
@@ -1335,7 +1337,6 @@ body.on-ach #page-ach .page-hd{display:none}
 })();
 </script>
 <script src="three.min.js"></script>
-<script>(0,eval)(atob(document.getElementById("three-b64").textContent));</script>
 <script>
 /**
  * Records what objects are colliding with each other
@@ -14385,14 +14386,32 @@ function load(){
         if(!d.archived || typeof d.archived !== 'object') d.archived = {};
         // 校验计时状态：起点异常（未来/超过 24 小时）就自动结算，避免时间虚增
         var _r = d.running;
-        if(_r && _r.t && _r.s){
-          var _now = Date.now(), _dur = _now - _r.s;
-          if(!isFinite(_dur) || _dur < 0 || _dur > 24 * 3600 * 1000){
-            var _end = (_dur < 0 || !isFinite(_dur)) ? _now : Math.min(_now, _r.s + 24 * 3600 * 1000);
-            if(_end > _r.s) d.sessions.push({ t: _r.t, s: _r.s, e: _end });
-            d.running = null;
+        // 旧结构 {t,s,acc,paused} → 新结构 {t,segs,cur}
+        if(_r && _r.t && !Array.isArray(_r.segs)){
+          var _acc = Math.max(0, _r.acc || 0);
+          var _now0 = Date.now();
+          var _segs = _acc > 0 ? [{ s: _now0 - _acc, e: _now0 }] : [];
+          _r = { t: _r.t, segs: _segs, cur: _r.paused ? null : (_r.s || _now0) };
+          d.running = _r;
+        }
+        if(_r && _r.t && (Array.isArray(_r.segs) || _r.cur)){
+          var _now = Date.now();
+          _r.segs = Array.isArray(_r.segs) ? _r.segs : [];
+          // 当前段异常（未来时间 / 超过 24 小时）→ 截断并提示，而不是静默膨胀
+          if(_r.cur && (!isFinite(_r.cur) || _r.cur > _now || _now - _r.cur > 24 * 3600 * 1000)){
+            var _end = (!isFinite(_r.cur) || _r.cur > _now) ? _now : (_r.cur + 24 * 3600 * 1000);
+            if(_end > _r.cur) _r.segs.push({ s: _r.cur, e: _end });
+            _r.cur = null;
             d._autoClosed = true;
           }
+          // 各段超过 24 小时也截断
+          for(var _gi = 0; _gi < _r.segs.length; _gi++){
+            var _g = _r.segs[_gi];
+            if(!isFinite(_g.s) || !isFinite(_g.e) || _g.e <= _g.s){ _r.segs.splice(_gi, 1); _gi--; continue; }
+            if(_g.e - _g.s > 24 * 3600 * 1000){ _g.e = _g.s + 24 * 3600 * 1000; d._autoClosed = true; }
+          }
+          // 停表状态且没有任何有效段 → 清掉
+          if(!_r.cur && !_r.segs.length){ d.running = null; }
         } else if(_r){ d.running = null; }
         return d;
       }
@@ -14404,14 +14423,29 @@ let db = load();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('保存失败：'+e.message); } if(typeof scheduleAutoBackup === 'function') scheduleAutoBackup(); if(typeof scheduleCloudSave === 'function') scheduleCloudSave(); }
 /* ================= 云同步（YesApi） ================= */
 const CLOUD = {
-  token:'',                       // 不再写死：改为本机保存，首次在设置页填写
-  gist:'io2mqa1js0rlfgh9ywb5n43',
   file:'timer_data.json',
   base:'https://gitee.com/api/v5/gists/',
   on:true
 };
 function cloudToken(){
   try{ return (localStorage.getItem('timer_cloud_token') || '').trim(); }catch(e){ return ''; }
+}
+function cloudGist(){
+  try{ return (localStorage.getItem('timer_cloud_gist') || '').trim(); }catch(e){ return ''; }
+}
+function saveCloudGist(){
+  var el = document.getElementById('cloudGistInput');
+  var v = el ? (el.value || '').trim() : '';
+  try{
+    if(v) localStorage.setItem('timer_cloud_gist', v);
+    else localStorage.removeItem('timer_cloud_gist');
+  }catch(e){}
+  setTokenState(v ? '片段已保存' : '未设置片段（不会同步）', !v);
+}
+function cloudReady(){ return !!(cloudToken() && cloudGist()); }
+function cloudHeaders(){
+  // 令牌走请求头，不再拼进 URL（避免进入历史/日志/Referer）
+  return { 'Content-Type':'application/json', 'Authorization':'token ' + cloudToken() };
 }
 function setTokenState(txt, bad){
   const el = document.getElementById('cloudTokenState');
@@ -14424,6 +14458,7 @@ function saveCloudToken(){
   const v = el ? (el.value || '').trim() : '';
   if(!v){ setTokenState('请先粘贴令牌', true); return; }
   try{ localStorage.setItem('timer_cloud_token', v); }catch(e){ setTokenState('本机存储不可用', true); return; }
+  if(!cloudGist()){ setTokenState('令牌已保存；还需填片段 ID 才能同步', true); return; }
   setTokenState('已保存，正在拉取云端数据…');
   setCloudState('saving');
   cloudPullAndMerge();
@@ -14448,14 +14483,14 @@ function cloudPayload(){
 }
 function cloudSave(){
   if(!CLOUD.on) return;
-  if(!cloudToken()){ setCloudState('off'); return; }
+  if(!cloudReady()){ setCloudState('off'); return; }
   if(cloudBusy){ cloudDirty = true; return; }
   cloudBusy = true;
-  const body = { access_token: cloudToken(), files: {} };
+  const body = { files: {} };
   body.files[CLOUD.file] = { content: cloudPayload() };
-  fetch(CLOUD.base + CLOUD.gist, {
+  fetch(CLOUD.base + cloudGist(), {
     method:'PATCH',
-    headers:{ 'Content-Type':'application/json' },
+    headers: cloudHeaders(),
     body: JSON.stringify(body)
   })
     .then(function(r){ return r.json(); })
@@ -14469,14 +14504,14 @@ function cloudSave(){
     .catch(function(){ cloudBusy = false; setCloudState('err'); });
 }
 function scheduleCloudSave(){
-  if(!CLOUD.on || !cloudToken()) return;
+  if(!CLOUD.on || !cloudReady()) return;
   setCloudState('saving');
   if(cloudTimer) clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudSave, 1500);
 }
 function cloudLoad(){
-  if(!cloudToken()) return Promise.resolve(null);
-  return fetch(CLOUD.base + CLOUD.gist + '?access_token=' + cloudToken() + '&t=' + Date.now())
+  if(!cloudReady()) return Promise.resolve(null);
+  return fetch(CLOUD.base + cloudGist() + '?t=' + Date.now(), { headers: cloudHeaders() })
     .then(function(r){ return r.json(); })
     .then(function(d){
       const f = d && d.files && d.files[CLOUD.file];
@@ -14486,24 +14521,44 @@ function cloudLoad(){
     })
     .catch(function(){ return null; });
 }
+/* 把远端数据合并进本地（按 id / 时间段去重），不整份覆盖 */
+function mergeRemote(remote){
+  if(!remote) return 0;
+  var added = 0;
+  // 任务：并集
+  var haveT = {};
+  for(const t of db.tasks) haveT[t.id] = 1;
+  if(Array.isArray(remote.tasks)) for(const t of remote.tasks){
+    if(t && typeof t.id === 'string' && !haveT[t.id]){ db.tasks.push(t); haveT[t.id] = 1; added++; }
+  }
+  // 记录：按「任务 + 首段起点 + 总时长」指纹去重
+  var keyOf = function(rec){ return rec.t + '|' + recStart(rec) + '|' + recMs(rec); };
+  var haveS = {};
+  for(const s2 of db.sessions) haveS[keyOf(s2)] = 1;
+  if(Array.isArray(remote.sessions)) for(const s2 of remote.sessions){
+    if(!s2 || typeof s2.t !== 'string') continue;
+    var k = keyOf(s2);
+    if(!haveS[k]){ db.sessions.push(s2); haveS[k] = 1; added++; }
+  }
+  // 已删除任务名：本地优先，缺的用远端补
+  db.archived = Object.assign({}, remote.archived || {}, db.archived || {});
+  // 计时状态：只在本机空闲时采用远端
+  if(!db.running && remote.running){
+    var r = remote.running;
+    if(r && r.t && db.tasks.some(function(t){ return t.id === r.t; })) db.running = r;
+  }
+  return added;
+}
 function cloudPullAndMerge(){
   cloudLoad().then(function(remote){
     if(!remote){ setCloudState('err'); return; }
-    if(remote.ts && remote.ts > (db._syncTs||0)){
-      db.tasks = Array.isArray(remote.tasks) ? remote.tasks : db.tasks;
-      db.sessions = Array.isArray(remote.sessions) ? remote.sessions : db.sessions;
-      db.archived = remote.archived || db.archived || {};
-      // 计时状态也要同步：否则换设备打开后不知道还在计时
-      if('running' in remote){
-        const r = remote.running;
-        if(r && r.t && r.s && db.tasks.some(function(t){ return t.id === r.t; })) db.running = r;
-        else if(!r) db.running = null;
-      }
-      db._syncTs = remote.ts;
-      try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
-      window.__afterSplashRun(function(){ try{ renderAll(true); }catch(e){} });
-    }
-    setCloudState('ok');
+    var added = 0;
+    if(remote.ts && remote.ts > (db._syncTs || 0)) added = mergeRemote(remote);
+    db._syncTs = Math.max(remote.ts || 0, db._syncTs || 0);
+    try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
+    window.__afterSplashRun(function(){ try{ renderAll(true); }catch(e){} });
+    if(added > 0){ setCloudState('ok'); toast('已从云端合并 ' + added + ' 项'); }
+    else setCloudState('ok');
   });
 }
 
@@ -14523,46 +14578,72 @@ function fmt(ms){
   return p(h)+':'+p(m)+':'+p(ss);
 }
 
-function segsOf(taskId){
-  const arr = db.sessions.filter(s => s.t === taskId);
-  if(db.running && db.running.t === taskId){
-    arr.push({ t: taskId, s: db.running.s, e: Date.now() });
+/* ---------- 时间记录统一访问器 ----------
+   新结构：session = { t:taskId, segs:[{s,e},...] }  （暂停不污染区间）
+   旧结构：session = { t:taskId, s, e }              （兼容读取，写入时统一为新结构）
+*/
+function recSegs(rec){
+  if(!rec) return [];
+  if(Array.isArray(rec.segs)) return rec.segs;
+  if(typeof rec.s === 'number' && typeof rec.e === 'number') return [{ s: rec.s, e: rec.e }];
+  return [];
+}
+function recMs(rec){
+  var g = recSegs(rec), t = 0;
+  for(var i = 0; i < g.length; i++){ var d = g[i].e - g[i].s; if(d > 0) t += d; }
+  return t;
+}
+function recStart(rec){ var g = recSegs(rec); return g.length ? g[0].s : 0; }
+function recEnd(rec){ var g = recSegs(rec); return g.length ? g[g.length - 1].e : 0; }
+function recMsInRange(rec, a, b){
+  var g = recSegs(rec), t = 0;
+  for(var i = 0; i < g.length; i++){
+    var x = Math.max(g[i].s, a), y = Math.min(g[i].e, b);
+    if(y > x) t += y - x;
   }
-  return arr;
+  return t;
+}
+function runningSegs(){
+  var r = db.running; if(!r) return [];
+  var g = (r.segs || []).slice();
+  if(r.cur) g.push({ s: r.cur, e: Date.now() });
+  return g;
+}
+function segsOf(taskId){
+  var out = [];
+  for(var i = 0; i < db.sessions.length; i++){
+    var s = db.sessions[i];
+    if(s.t === taskId) out.push(s);
+  }
+  if(db.running && db.running.t === taskId){
+    out.push({ t: taskId, segs: runningSegs() });
+  }
+  return out;
 }
 function durOnDay(taskId, dayTs){
   const ds = dayStartOf(dayTs), de = ds + DAY;
   let total = 0;
-  for(const g of segsOf(taskId)){
-    const a = Math.max(g.s, ds), b = Math.min(g.e, de);
-    if(b > a) total += b - a;
-  }
+  for(const rec of segsOf(taskId)) total += recMsInRange(rec, ds, de);
   return total;
 }
 function durAll(taskId){
   let total = 0;
-  for(const g of segsOf(taskId)) total += Math.max(0, g.e - g.s);
+  for(const rec of segsOf(taskId)) total += recMs(rec);
   return total;
 }
 function totalAllMs(){
   // 直接统计所有记录（含已删除任务的历史），删任务不会让累计时间变少
   let t = 0;
-  for(const s of db.sessions) t += Math.max(0, s.e - s.s);
-  if(db.running) t += Math.max(0, Date.now() - db.running.s);
+  for(const s of db.sessions) t += recMs(s);
+  if(db.running) t += runningMs();
   return t;
 }
 function todayAllMs(){
   const d0 = new Date(); d0.setHours(0,0,0,0);
   const a = d0.getTime(), b = a + 86400000;
   let t = 0;
-  for(const s of db.sessions){
-    const ov = Math.min(s.e, b) - Math.max(s.s, a);
-    if(ov > 0) t += ov;
-  }
-  if(db.running){
-    const ov = Math.min(Date.now(), b) - Math.max(db.running.s, a);
-    if(ov > 0) t += ov;
-  }
+  for(const s of db.sessions) t += recMsInRange(s, a, b);
+  if(db.running){ t += recMsInRange({ segs: runningSegs() }, a, b); }
   return t;
 }
 
@@ -14797,8 +14878,8 @@ function initB3D(canvas){
   }, { passive: false });
 
   function loop(){
-    // 不在今日页 或 正在滚动页面 → 跳过 3D 渲染，省 GPU（解决滚动卡顿）
-    if(curPage !== 'today' || window.__scrolling){
+    // 不在今日页 / 正在滚动 / 页面不可见 → 跳过 3D 渲染，省 GPU 和电
+    if(curPage !== 'today' || window.__scrolling || document.hidden){
       requestAnimationFrame(loop);
       return;
     }
@@ -15528,44 +15609,83 @@ function startTimer(id){
   if(db.running && db.running.t === id) return;
   if(db.running){
     const prevT = db.tasks.find(x => x.id === db.running.t);
-    const prevMs = Date.now() - db.running.s;
+    const prevMs = runningMs();
     stopTimer();
     if(prevT) toast('已停止「' + prevT.name + '」（' + fmt(prevMs) + '）');
   }
-  db.running = { t:id, s:Date.now(), acc:0, paused:false };
+  db.running = { t:id, segs:[], cur:Date.now() };
+  markSeen();
   save(); renderLight();
 }
 function runningMs(){
   var r = db.running;
   if(!r) return 0;
-  var acc = r.acc || 0;
-  if(r.paused) return acc;
-  return acc + (Date.now() - r.s);
+  var t = 0, g = r.segs || [];
+  for(var i = 0; i < g.length; i++){ var d = g[i].e - g[i].s; if(d > 0) t += d; }
+  if(r.cur){ var d2 = Date.now() - r.cur; if(d2 > 0) t += d2; }
+  return t;
 }
+function isPaused(){ return !!(db.running && !db.running.cur); }
 function togglePause(){
   var r = db.running;
   if(!r) return;
-  if(r.paused){
-    r.s = Date.now() - (r.acc || 0);
-    r.paused = false;
-  } else {
-    r.acc = (r.acc || 0) + (Date.now() - r.s);
-    r.paused = true;
+  var now = Date.now();
+  r.segs = r.segs || [];
+  if(r.cur){                      // 正在跑 → 暂停：把这一段收口，暂停时间不计入
+    if(now - r.cur >= 500) r.segs.push({ s:r.cur, e:now });
+    r.cur = null;
+  } else {                        // 暂停中 → 恢复：开新的一段
+    r.cur = now;
   }
+  markSeen();
   save(); renderLight();
 }
 function stopTimer(){
   if(!db.running) return;
   const r = db.running;
   const now = Date.now();
-  const dur = r.paused ? (r.acc || 0) : ((r.acc || 0) + (now - r.s));
-  if(dur >= 1000){
-    db.sessions.push({ t:r.t, s:r.s, e:now });
+  r.segs = r.segs || [];
+  if(r.cur){ if(now - r.cur >= 500) r.segs.push({ s:r.cur, e:now }); r.cur = null; }
+  const segs = r.segs.filter(function(g){ return g.e - g.s >= 500; });
+  var total = 0;
+  for(var i = 0; i < segs.length; i++) total += segs[i].e - segs[i].s;
+  if(total >= 1000){
+    db.sessions.push({ t:r.t, segs:segs });
   } else {
     toast('不足 1 秒，未计入');
   }
   db.running = null;
   save(); renderLight();
+}
+
+/* ---------- 忘停保护：记录最后活跃时间，重开时询问 ---------- */
+var SEEN_KEY = 'timer_last_seen_v1';
+var AWAY_GAP = 5 * 60 * 1000;    // 超过 5 分钟没动静 = 页面离开过
+function markSeen(){
+  try{ localStorage.setItem(SEEN_KEY, String(Date.now())); }catch(e){}
+}
+function lastSeen(){ try{ return parseInt(localStorage.getItem(SEEN_KEY) || '0', 10) || 0; }catch(e){ return 0; } }
+function checkForgotten(){
+  var r = db.running;
+  if(!r || !r.cur) return;
+  var now = Date.now(), seen = lastSeen();
+  if(!seen || now - seen < AWAY_GAP) return;
+  var awayFrom = r.cur, awayTo = seen;
+  if(awayTo <= awayFrom) return;
+  var gapMs = awayTo - awayFrom;
+  if(gapMs < 60000) return;
+  var name = (db.tasks.find(function(t){ return t.id === r.t; }) || {}).name || '当前任务';
+  var ask = '检测到你离开过「' + name + '」，离开期间（' + fmt(gapMs) + '）还在计时。\n\n'
+    + '确定 = 全部计入（算到刚才）\n取消 = 只算到离开时（' + fmt(awayTo - awayFrom) + ' 前）';
+  var keep = window.confirm(ask);
+  r.segs = r.segs || [];
+  if(keep){
+    r.segs.push({ s: awayFrom, e: now });     // 计入：从开始一直算到现在
+  } else {
+    r.segs.push({ s: awayFrom, e: awayTo });  // 不计入：只保留离开前真实在用的那段
+  }
+  r.cur = now;
+  save();
 }
 let _newTag = '';
 var TAG_DEFAULT = ['', '学习', '运动', '阅读', '工作', '其他'];
@@ -15627,7 +15747,7 @@ function openTagPop(anchorEl, cur, onPick){
       b.className = 'tag-bub' + (v === (cur || '') && !editing ? ' on' : '') + (editing ? ' edit' : '');
       b.setAttribute('data-v', v);
       var ico = TAG_ICON[v] || '🏷';
-      b.innerHTML = '<span class="tb-ico">' + ico + '</span><span>' + (v || '无标签') + '</span>' + (v ? '<i class="tb-x">×</i>' : '');
+      b.innerHTML = '<span class="tb-ico">' + ico + '</span><span>' + esc(v || '无标签') + '</span>' + (v ? '<i class="tb-x">×</i>' : '');
       b.style.left = '-999px'; b.style.top = '-999px'; b.style.visibility = 'hidden';
       mask.appendChild(b);
       items.push({ el: b, v: v, i: items.length });
@@ -15889,7 +16009,9 @@ function delTask(id){
   const bakTasks = db.tasks.slice();
   const bakArch = Object.assign({}, db.archived || {});
   const bakRun = db.running;
-  if(db.running && db.running.t === id) db.running = null;
+  const bakSessLen = db.sessions.length;
+  // 删除前先把正在计时的部分结算落库，避免这段工时凭空消失
+  if(db.running && db.running.t === id) stopTimer();
   db.archived = db.archived || {};
   db.archived[id] = t.name;
   db.tasks = db.tasks.filter(x => x.id !== id);
@@ -15897,6 +16019,7 @@ function delTask(id){
   toast('已删除「' + t.name + '」', {
     undo: function(){
       db.tasks = bakTasks; db.archived = bakArch; db.running = bakRun;
+      if(db.sessions.length > bakSessLen) db.sessions.length = bakSessLen;   // 撤销结算写入的记录
       save(); renderAll(true); toast('已恢复');
     },
     ms: 4500
@@ -15932,7 +16055,7 @@ function renderRunning(){
       document.getElementById('rName').textContent = '正在计时 · ' + t.name;
       document.getElementById('rTime').textContent = fmt(runningMs());
       var _pb = document.getElementById('rPauseBtn');
-      if(_pb) _pb.textContent = db.running.paused ? '继续' : '暂停';
+      if(_pb) _pb.textContent = isPaused() ? '继续' : '暂停';
       var _dur = runningMs();
       var _warn = document.getElementById('runWarn');
       if(_dur > 4 * 3600 * 1000){
@@ -16115,9 +16238,12 @@ function bindSwipeDelete(box){
 bindSwipeDelete(document.getElementById('taskList'));
 try{ bindNewTagBtn(); }catch(e){}
 
+var _seenAt = 0;
 function tick(){
   if(window.__splashHold) return;
   if(!db.running) return;
+  var _nw = Date.now();
+  if(_nw - _seenAt > 30000){ _seenAt = _nw; markSeen(); }
   renderRunning();
   renderHeader();
   const ts = Date.now();
@@ -16243,8 +16369,8 @@ const ACH_DESC = {
 
 function totalMinutesAll(){
   let ms = 0;
-  for(const s of db.sessions) ms += Math.max(0, s.e - s.s);
-  if(db.running) ms += Math.max(0, Date.now() - db.running.s);
+  for(const s of db.sessions) ms += recMs(s);
+  if(db.running) ms += runningMs();
   return ms / 60000;
 }
 
@@ -16396,8 +16522,8 @@ function weekStartTs(){ var d = new Date(); d.setHours(0,0,0,0); var wd = (d.get
 function monthStartTs(){ var d = new Date(); d.setHours(0,0,0,0); d.setDate(1); return d.getTime(); }
 function msInRange(a, b){
   var t = 0;
-  for(var i = 0; i < db.sessions.length; i++){ var s = db.sessions[i]; var x = Math.max(s.s, a), y = Math.min(s.e, b); if(y > x) t += y - x; }
-  if(db.running){ var x2 = Math.max(db.running.s, a), y2 = Math.min(Date.now(), b); if(y2 > x2) t += y2 - x2; }
+  for(var i = 0; i < db.sessions.length; i++) t += recMsInRange(db.sessions[i], a, b);
+  if(db.running) t += recMsInRange({ segs: runningSegs() }, a, b);
   return t;
 }
 function msOnDay(dayTs){ var ds = dayStartOf(dayTs); return msInRange(ds, ds + DAY); }
@@ -16409,8 +16535,11 @@ function hm(ms){
 }
 function timelineHTML(){
   var ds = dayStartOf(Date.now()), de = ds + DAY, segs = [];
-  for(var i = 0; i < db.sessions.length; i++){ var s = db.sessions[i]; var a = Math.max(s.s, ds), b = Math.min(s.e, de); if(b > a) segs.push({ a:a, b:b }); }
-  if(db.running){ var a2 = Math.max(db.running.s, ds), b2 = Math.min(Date.now(), de); if(b2 > a2) segs.push({ a:a2, b:b2, run:true }); }
+  for(var i = 0; i < db.sessions.length; i++){
+    var _g = recSegs(db.sessions[i]);
+    for(var _j = 0; _j < _g.length; _j++){ var a = Math.max(_g[_j].s, ds), b = Math.min(_g[_j].e, de); if(b > a) segs.push({ a:a, b:b }); }
+  }
+  if(db.running){ var _rg = runningSegs(); for(var _k = 0; _k < _rg.length; _k++){ var a2 = Math.max(_rg[_k].s, ds), b2 = Math.min(_rg[_k].e, de); if(b2 > a2) segs.push({ a:a2, b:b2, run:true }); } }
   var blocks = '';
   for(var k = 0; k < segs.length; k++){
     var sg = segs[k];
@@ -16427,11 +16556,11 @@ function tagShareHTML(){
   var perTag = {}, total = 0;
   var tagOf = function(id){ for(var k = 0; k < db.tasks.length; k++){ if(db.tasks[k].id === id) return db.tasks[k].tag || ''; } return ''; };
   for(var i = 0; i < db.sessions.length; i++){
-    var s = db.sessions[i], dur = Math.max(0, s.e - s.s); if(!dur) continue;
+    var s = db.sessions[i], dur = recMs(s); if(!dur) continue;
     var tg = tagOf(s.t) || '未分类';
     perTag[tg] = (perTag[tg] || 0) + dur; total += dur;
   }
-  if(db.running){ var rd = Math.max(0, Date.now() - db.running.s); if(rd){ var tg2 = tagOf(db.running.t) || '未分类'; perTag[tg2] = (perTag[tg2] || 0) + rd; total += rd; } }
+  if(db.running){ var rd = runningMs(); if(rd){ var tg2 = tagOf(db.running.t) || '未分类'; perTag[tg2] = (perTag[tg2] || 0) + rd; total += rd; } }
   var arr = Object.keys(perTag).map(function(k){ return { k:k, v:perTag[k] }; }).sort(function(a, b){ return b.v - a.v; });
   if(!arr.length || !total) return '';
   var colors = ['#DFA9A1','#D9C0A8','#B9C7D9','#C9B9D9','#A8C7B9','#D9B9C7'];
@@ -16450,12 +16579,15 @@ function exportCSV(){
   var pad = function(n){ return String(n).padStart(2, '0'); };
   var fmtT = function(ts){ var d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var rows = ['开始时间,结束时间,任务,标签,时长(分钟)'];
-  var all = db.sessions.slice().sort(function(a, b){ return a.s - b.s; });
+  var csvCell = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var all = db.sessions.slice().sort(function(a, b){ return recStart(a) - recStart(b); });
   for(var i = 0; i < all.length; i++){
-    var s = all[i];
-    rows.push(fmtT(s.s) + ',' + fmtT(s.e) + ',"' + nameOf(s.t).replace(/"/g, '""') + '",' + tagOf(s.t) + ',' + Math.round((s.e - s.s) / 60000));
+    var s = all[i], g = recSegs(s);
+    for(var j = 0; j < g.length; j++){
+      rows.push(fmtT(g[j].s) + ',' + fmtT(g[j].e) + ',' + csvCell(nameOf(s.t)) + ',' + csvCell(tagOf(s.t)) + ',' + Math.round((g[j].e - g[j].s) / 60000));
+    }
   }
-  if(db.running) rows.push(fmtT(db.running.s) + ',进行中,"' + nameOf(db.running.t).replace(/"/g, '""') + '",' + tagOf(db.running.t) + ',' + Math.round((Date.now() - db.running.s) / 60000));
+  if(db.running){ var _rg = runningSegs(); for(var j2 = 0; j2 < _rg.length; j2++) rows.push(fmtT(_rg[j2].s) + ',进行中,' + csvCell(nameOf(db.running.t)) + ',' + csvCell(tagOf(db.running.t)) + ',' + Math.round((_rg[j2].e - _rg[j2].s) / 60000)); }
   var blob = new Blob(['\ufeff' + rows.join('\n')], { type:'text/csv;charset=utf-8' });
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '计时记录_' + dayKey(Date.now()) + '.csv';
   document.body.appendChild(a); a.click();
@@ -16582,20 +16714,26 @@ function renderCalDetail(){
       + '<div class="cal-task-bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   html += '</div>';
-  var ss = db.sessions.filter(function(s2){ return Math.max(s2.s, a) < Math.min(s2.e, b); })
-    .sort(function(x, y){ return y.s - x.s; });
-  if(ss.length){
+  var _sesRows = [];
+  for(var _si = 0; _si < db.sessions.length; _si++){
+    var _s = db.sessions[_si], _gs = recSegs(_s);
+    for(var _gj = 0; _gj < _gs.length; _gj++){
+      var _ov = Math.min(_gs[_gj].e, b) - Math.max(_gs[_gj].s, a);
+      if(_ov > 0) _sesRows.push({ t: _s.t, s: Math.max(_gs[_gj].s, a), e: Math.min(_gs[_gj].e, b), v: _ov });
+    }
+  }
+  _sesRows.sort(function(x, y){ return y.s - x.s; });
+  if(_sesRows.length){
     html += '<div style="margin-top:14px;border-top:1px dashed #EFE6E0;padding-top:10px">';
-    for(var k = 0; k < ss.length; k++){
-      var s2 = ss[k];
+    for(var k = 0; k < _sesRows.length; k++){
+      var s2 = _sesRows[k];
       var t2 = db.tasks.find(function(x){ return x.id === s2.t; });
-      var v2 = Math.min(s2.e, b) - Math.max(s2.s, a);
       var st = new Date(s2.s), en = new Date(s2.e);
       var pad = function(n){ return String(n).padStart(2, '0'); };
       html += '<div class="cal-ses"><span class="cal-ses-time">'
         + pad(st.getHours()) + ':' + pad(st.getMinutes()) + ' ~ ' + pad(en.getHours()) + ':' + pad(en.getMinutes())
         + '</span><span class="cal-ses-name">' + esc(t2 ? t2.name : '\u5df2\u5220\u9664\u4efb\u52a1') + '</span>'
-        + '<span class="cal-ses-v">' + fmt(v2) + '</span></div>';
+        + '<span class="cal-ses-v">' + fmt(s2.v) + '</span></div>';
     }
     html += '</div>';
   }
@@ -16616,16 +16754,16 @@ function renderStatsList(){
   const box = document.getElementById('statsList');
   const map = {};
   for(const s of db.sessions){
-    map[dayKey(s.s)] = 1;
-    map[dayKey(s.e - 1)] = 1;
+    const _g = recSegs(s);
+    for(const _x of _g){ map[dayKey(_x.s)] = 1; map[dayKey(_x.e - 1)] = 1; }
   }
-  if(db.running) map[dayKey(db.running.s)] = 1;
+  if(db.running){ const _rg = runningSegs(); for(const _x of _rg){ map[dayKey(_x.s)] = 1; map[dayKey(_x.e - 1)] = 1; } }
 
   const days = Object.keys(map).sort().reverse();
   // 全部累计：可折叠，展开后按任务分列用时（含已删除任务）
   const perTask = {};
-  for(const s of db.sessions){ perTask[s.t] = (perTask[s.t] || 0) + Math.max(0, s.e - s.s); }
-  if(db.running) perTask[db.running.t] = (perTask[db.running.t] || 0) + Math.max(0, Date.now() - db.running.s);
+  for(const s of db.sessions){ perTask[s.t] = (perTask[s.t] || 0) + recMs(s); }
+  if(db.running) perTask[db.running.t] = (perTask[db.running.t] || 0) + runningMs();
   const nameOf = id => {
     const t = db.tasks.find(x => x.id === id);
     if(t) return { n: t.name, gone: false };
@@ -16664,9 +16802,7 @@ function renderStatsList(){
     const orphanIds = {};
     for(const ss of db.sessions){
       if(aliveIds[ss.t]) continue;
-      const d0 = dayKey(ss.s), d1 = dayKey(ss.e - 1);
-      if(d0 !== k && d1 !== k) continue;
-      const ov = Math.min(ss.e, ds + 86400000) - Math.max(ss.s, ds);
+      const ov = recMsInRange(ss, ds, ds + 86400000);
       if(ov > 0) orphanIds[ss.t] = (orphanIds[ss.t] || 0) + ov;
     }
     for(const oid in orphanIds){
@@ -16706,11 +16842,16 @@ function delDayTask(taskId, dayStr){
   let removed = 0;
   for(const s of db.sessions){
     if(s.t !== taskId){ kept.push(s); continue; }
-    const ovS = Math.max(s.s, ds), ovE = Math.min(s.e, de);
-    if(ovE <= ovS){ kept.push(s); continue; }
-    removed += ovE - ovS;
-    if(s.s < ds) kept.push({ t: s.t, s: s.s, e: ds });
-    if(s.e > de) kept.push({ t: s.t, s: de, e: s.e });
+    const g = recSegs(s), out = [];
+    let hit = false;
+    for(const x of g){
+      const ovS = Math.max(x.s, ds), ovE = Math.min(x.e, de);
+      if(ovE > ovS){ removed += ovE - ovS; hit = true; }
+      if(x.s < ds) out.push({ s: x.s, e: ds });
+      if(x.e > de) out.push({ s: de, e: x.e });
+    }
+    if(!hit){ kept.push(s); continue; }
+    if(out.length) kept.push({ t: s.t, segs: out });
   }
   if(removed <= 0){ toast('这天没有可删除的记录'); return; }
   db.sessions = kept;
@@ -16727,6 +16868,12 @@ function delDayTask(taskId, dayStr){
 function renderSet(){
   document.getElementById('dbCount').textContent =
     db.sessions.length + ' 条记录 / ' + db.tasks.length + ' 个任务';
+  try{
+    var gi = document.getElementById('cloudGistInput');
+    if(gi && !gi.value) gi.value = cloudGist();
+    var ti = document.getElementById('cloudTokenInput');
+    if(ti && cloudToken()) ti.placeholder = '已保存（重新粘贴可更换）';
+  }catch(e){}
 }
 
 
@@ -16772,23 +16919,38 @@ function renderDetail(taskId){
   titleEl.textContent = nm;
   titleEl.style.opacity = gone ? .55 : 1;
 
-  const list = db.sessions.filter(s => s.t === taskId).sort((a, b) => b.s - a.s);
+  const list = db.sessions.filter(s => s.t === taskId).sort((a, b) => recStart(b) - recStart(a));
   let total = 0;
-  for(const s of list) total += Math.max(0, s.e - s.s);
+  for(const s of list) total += recMs(s);
 
   const pad = n => String(n).padStart(2, '0');
+  const WD = ['周日','周一','周二','周三','周四','周五','周六'];
+  const dayStr = t => (t.getMonth() + 1) + '月' + t.getDate() + '日 ' + WD[t.getDay()];
+  const hmStr = t => pad(t.getHours()) + ':' + pad(t.getMinutes());
   let html = '';
   for(const s of list){
-    const d = new Date(s.s), e = new Date(s.e);
-    const sameDay = d.toDateString() === e.toDateString();
-    const dateStr = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
-    const tm = pad(d.getHours()) + ':' + pad(d.getMinutes()) + (sameDay ? (' ~ ' + pad(e.getHours()) + ':' + pad(e.getMinutes())) : (' ~ 次日 ' + pad(e.getHours()) + ':' + pad(e.getMinutes())));
-    html += '<div class="swipe-wrap" data-t="' + taskId + '" data-s="' + s.s + '">'
+    const g = recSegs(s);
+    if(!g.length) continue;
+    const first = new Date(g[0].s), last = new Date(g[g.length - 1].e);
+    const multi = g.length > 1;
+    // 单段：起止都写；多段：每段单独一行，带真实日期
+    let tm;
+    if(!multi){
+      const sameDay = first.toDateString() === last.toDateString();
+      tm = hmStr(first) + ' ~ ' + (sameDay ? hmStr(last) : (dayStr(last) + ' ' + hmStr(last)));
+    } else {
+      tm = g.map(function(x){
+        const a = new Date(x.s), b = new Date(x.e);
+        const same = a.toDateString() === b.toDateString();
+        return hmStr(a) + '~' + (same ? hmStr(b) : (dayStr(b) + ' ' + hmStr(b)));
+      }).join(' · ');
+    }
+    html += '<div class="swipe-wrap" data-t="' + taskId + '" data-s="' + g[0].s + '">'
       + '<div class="dt-row">'
-      + '<div class="dt-l"><div class="dt-date">' + dateStr + '</div><div class="dt-time">' + tm + '</div></div>'
-      + '<div class="dt-r"><span class="dt-dur">' + fmt(s.e - s.s) + '</span></div>'
+      + '<div class="dt-l"><div class="dt-date">' + dayStr(first) + (multi ? '（' + g.length + ' 段）' : '') + '</div><div class="dt-time">' + tm + '</div></div>'
+      + '<div class="dt-r"><span class="dt-dur">' + fmt(recMs(s)) + '</span></div>'
       + '</div>'
-      + '<div class="swipe-del" onclick="delSessionAt(\'' + taskId + '\',' + s.s + ')"><span>删除</span></div>'
+      + '<div class="swipe-del" onclick="delSessionAt(\'' + taskId + '\',' + g[0].s + ')"><span>删除</span></div>'
       + '</div>';
   }
   if(!html) html = '<div class="empty">该任务还没有记录</div>';
@@ -16797,11 +16959,11 @@ function renderDetail(taskId){
   sumEl.textContent = '共 ' + list.length + ' 条记录 · 总计 ' + fmt(total);
 }
 function delSessionAt(taskId, startTs){
-  const i = db.sessions.findIndex(x => x.t === taskId && x.s === startTs);
+  const i = db.sessions.findIndex(x => x.t === taskId && recStart(x) === startTs);
   if(i < 0) return;
   const s = db.sessions[i];
   const pad = n => String(n).padStart(2, '0');
-  const d = new Date(s.s), e = new Date(s.e);
+  const d = new Date(recStart(s)), e = new Date(recEnd(s));
   const desc = (d.getMonth()+1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '~' + pad(e.getHours()) + ':' + pad(e.getMinutes());
   const bakSessions = db.sessions.slice();   // 必须在删除前备份，否则撤销恢复的是已删除的列表
   db.sessions.splice(i, 1);
@@ -16809,7 +16971,7 @@ function delSessionAt(taskId, startTs){
   renderDetail(taskId);
   renderStats();
   renderHeader();
-  toast('已删除 ' + desc + '（' + fmt(s.e - s.s) + '）', { undo: function(){
+  toast('已删除 ' + desc + '（' + fmt(recMs(s)) + '）', { undo: function(){
     db.sessions = bakSessions; save();
     renderDetail(taskId); renderStats(); renderHeader(); renderAll(false);
     toast('已恢复');
@@ -16938,6 +17100,71 @@ function renderBackupStatus(){
   el.style.color = ((Date.now() - t) / 86400000 > 7) ? '#C05A4A' : '#7A8B6F';
 }
 
+/* 导入前结构校验：不合格直接拒绝，避免脏数据污染本地 */
+function validateImportData(d){
+  var errs = [];
+  if(!d || typeof d !== 'object') return ['内容不是有效的 JSON 对象'];
+  if(!Array.isArray(d.tasks)) return ['缺少 tasks 列表'];
+  if(d.tasks.length > 5000) errs.push('任务数量异常（' + d.tasks.length + '）');
+  var ids = {};
+  for(var i = 0; i < d.tasks.length && errs.length < 8; i++){
+    var t = d.tasks[i];
+    if(!t || typeof t !== 'object'){ errs.push('第 ' + (i+1) + ' 个任务格式错误'); continue; }
+    if(typeof t.id !== 'string' || !t.id) errs.push('第 ' + (i+1) + ' 个任务缺少 id');
+    else if(ids[t.id]) errs.push('任务 id 重复：' + t.id);
+    else ids[t.id] = 1;
+    if(typeof t.name !== 'string' || !t.name) errs.push('第 ' + (i+1) + ' 个任务缺少名称');
+    else if(t.name.length > 200) errs.push('第 ' + (i+1) + ' 个任务名称过长');
+    if(t.tag != null && typeof t.tag !== 'string') errs.push('第 ' + (i+1) + ' 个任务标签格式错误');
+  }
+  if(!Array.isArray(d.sessions)) errs.push('缺少 sessions 记录列表');
+  else {
+    if(d.sessions.length > 500000) errs.push('记录数量异常（' + d.sessions.length + '）');
+    var LIMIT = 24 * 3600 * 1000;
+    for(var j = 0; j < d.sessions.length && errs.length < 8; j++){
+      var s2 = d.sessions[j];
+      if(!s2 || typeof s2 !== 'object'){ errs.push('第 ' + (j+1) + ' 条记录格式错误'); continue; }
+      if(typeof s2.t !== 'string'){ errs.push('第 ' + (j+1) + ' 条记录缺少任务 id'); continue; }
+      if(Array.isArray(s2.segs)){
+        if(!s2.segs.length) errs.push('第 ' + (j+1) + ' 条记录没有任何时间段');
+        for(var k = 0; k < s2.segs.length && errs.length < 8; k++){
+          var g = s2.segs[k];
+          if(!g || !isFinite(g.s) || !isFinite(g.e)) errs.push('第 ' + (j+1) + ' 条记录第 ' + (k+1) + ' 段时间非法');
+          else if(g.e < g.s) errs.push('第 ' + (j+1) + ' 条记录第 ' + (k+1) + ' 段结束早于开始');
+          else if(g.e - g.s > LIMIT) errs.push('第 ' + (j+1) + ' 条记录第 ' + (k+1) + ' 段超过 24 小时');
+        }
+      } else if(!isFinite(s2.s) || !isFinite(s2.e)){
+        errs.push('第 ' + (j+1) + ' 条记录时间非法');
+      } else if(s2.e < s2.s){
+        errs.push('第 ' + (j+1) + ' 条记录结束早于开始');
+      } else if(s2.e - s2.s > LIMIT){
+        errs.push('第 ' + (j+1) + ' 条记录超过 24 小时');
+      }
+    }
+  }
+  return errs;
+}
+function backupBeforeImport(){
+  try{ localStorage.setItem('timer_backup_before_import', JSON.stringify({ at: Date.now(), data: db })); }catch(e){}
+}
+function applyImport(d, label){
+  var errs = validateImportData(d);
+  if(errs.length){
+    alert('导入被拒绝，数据有问题：\n\n· ' + errs.slice(0, 6).join('\n· ') + (errs.length > 6 ? '\n…共 ' + errs.length + ' 处' : '') + '\n\n本地数据没有被改动。');
+    return false;
+  }
+  backupBeforeImport();
+  var bak = JSON.stringify(db);
+  if(!Array.isArray(d.sessions)) d.sessions = [];
+  if(!('running' in d)) d.running = null;
+  if(!d.archived || typeof d.archived !== 'object') d.archived = {};
+  db = d; save(); renderAll(true);
+  toast('已导入 ' + d.tasks.length + ' 个任务 / ' + d.sessions.length + ' 条记录', { undo: function(){
+    try{ db = JSON.parse(bak); save(); renderAll(true); toast('已还原'); }catch(e){}
+  }, ms: 6000 });
+  return true;
+}
+
 async function importFromFile(inp){
   const f = inp.files && inp.files[0];
   if(!f) return;
@@ -16945,14 +17172,7 @@ async function importFromFile(inp){
   inp.value = '';
   try{
     const d = JSON.parse(txt);
-    if(!d || !Array.isArray(d.tasks)) throw new Error('文件格式不对');
-    const bak = JSON.stringify(db);
-    if(!Array.isArray(d.sessions)) d.sessions = [];
-    if(!('running' in d)) d.running = null;
-    db = d; save(); renderAll(true);
-    toast('已导入 ' + (d.tasks.length) + ' 个任务', { undo: function(){
-      try{ db = JSON.parse(bak); save(); renderAll(true); toast('已还原'); }catch(e){}
-    }, ms: 6000 });
+    applyImport(d, '文件');
   }catch(e){ alert('导入失败：' + e.message); }
 }
 
@@ -17005,15 +17225,7 @@ function doImport(){
   if(!v){ toast('请先粘贴 JSON'); return; }
   let obj;
   try{ obj = JSON.parse(v); }catch(e){ alert('JSON 格式不对：'+e.message); return; }
-  if(!obj || !Array.isArray(obj.tasks)){ alert('数据里没有 tasks，可能不是本工具的备份'); return; }
-  if(!Array.isArray(obj.sessions)) obj.sessions = [];
-  if(!('running' in obj)) obj.running = null;
-  const bak = JSON.stringify(db);
-  db = obj; save(); renderAll(true);
-  document.getElementById('importBox').value = '';
-  toast('导入成功：' + obj.tasks.length + ' 个任务', { undo: function(){
-    try{ db = JSON.parse(bak); save(); renderAll(true); toast('已还原'); }catch(e){}
-  }, ms: 6000 });
+  if(applyImport(obj, '粘贴')) document.getElementById('importBox').value = '';
 }
 function clearAll(ev){
   const btn = (ev && ev.target) || document.querySelector('[onclick^="clearAll"]');
@@ -17042,19 +17254,28 @@ function esc(s){
 }
 
 /* ================= 生命周期 ================= */
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) renderAll(false); });
-window.addEventListener('focus', ()=>renderAll(false));
-window.addEventListener('pageshow', ()=>renderAll(false));
+function onBackToFront(){
+  try{ checkForgotten(); }catch(e){}
+  markSeen();
+  renderAll(false);
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) onBackToFront(); });
+window.addEventListener('focus', onBackToFront);
+window.addEventListener('pageshow', onBackToFront);
 
 setInterval(tick, 1000);
 (function(){
-  window.__afterSplashRun(function(){ renderAll(false); });
+  window.__afterSplashRun(function(){
+    try{ checkForgotten(); }catch(e){}
+    markSeen();
+    renderAll(false);
+  });
 })();
 
 /* 启动云同步拉取 */
 setTimeout(function(){
   try{
-    if(cloudToken()){ cloudPullAndMerge(); }
+    if(cloudReady()){ cloudPullAndMerge(); }
     else { setCloudState('off'); }
   }catch(e){ console.warn('cloud init', e); }
 }, 700);
