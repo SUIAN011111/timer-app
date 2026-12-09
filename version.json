@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 95,
+  "pageVersion": 96,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "体检修复：时段明细删除后的\"撤销\"恢复失效（备份时机错误），已修复；其余全面体检通过。"
+  "notes": "日历视觉：本月/本年总结从大卡片改为一行小字，月份标题16→15px，整体更紧凑。"
 }
