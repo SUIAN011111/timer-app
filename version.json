@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 85,
+  "pageVersion": 86,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "退场边飞边淡出，主界面延后240ms淡入，形成交叉过渡。"
+  "notes": "堆形加低频轮廓噪声/高度起伏/块体微倾斜/坡脚塌落；下落加翻滚、回弹、平滑横向归位与随机时序。"
 }
