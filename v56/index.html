@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=113;
+<script>window.__splashHold=true;window.__BUILD_VER=114;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14919,12 +14919,12 @@ function physTier(n){
   return null;
 }
 const BLOCK_COLORS = [
-  ['#A8D8B9', '#7CBF97', '#5EA37B'],
-  ['#F5D6A0', '#E8B96F', '#C99655'],
-  ['#F7B7C4', '#E394A6', '#BE7184'],
-  ['#B9D4F0', '#8FB4DC', '#6D93BE'],
-  ['#D8C9F0', '#B5A0DC', '#9179BE'],
-  ['#F0D0B0', '#DCAE85', '#BE8B5E']
+  ['#F6C9CF', '#E7A3AC', '#C77F89'],   // 玫瑰粉
+  ['#F9D7C2', '#EDB795', '#CE916F'],   // 蜜桃
+  ['#F7E3CA', '#E9CAA5', '#CBA57D'],   // 奶杏
+  ['#D5DFC9', '#B6C6A6', '#95A884'],   // 鼠尾草（柔和暖绿）
+  ['#DFD4E5', '#C2B5CD', '#A192AE'],   // 雾紫灰
+  ['#EDDAE0', '#D8BBC4', '#BA99A5']    // 藕荷
 ];
 
 function matMul(A, B){
@@ -16860,20 +16860,20 @@ function achIconSVG(item, unlocked){
   if(isSpace){
     let st = '';
     for(let i = 0; i < 9; i++){
-      st += '<circle cx="' + (8 + (i * 19) % 84) + '" cy="' + (6 + (i * 31) % 54) + '" r="' + (i % 3 ? 1.1 : 1.9) + '" fill="#c2d0ea" opacity="' + (0.35 + (i % 4) * 0.17).toFixed(2) + '"/>';
+      st += '<circle cx="' + (8 + (i * 19) % 84) + '" cy="' + (6 + (i * 31) % 54) + '" r="' + (i % 3 ? 1.1 : 1.9) + '" fill="#DCCFE0" opacity="' + (0.35 + (i % 4) * 0.17).toFixed(2) + '"/>';
     }
     return '<svg viewBox="0 0 100 100" width="100%" height="100%">' + st
-      + '<circle cx="50" cy="58" r="20" fill="#41567f"/>'
-      + '<circle cx="43" cy="51" r="6.5" fill="#63799f" opacity=".5"/>'
-      + '<ellipse cx="50" cy="58" rx="32" ry="7" fill="none" stroke="#9db2dc" stroke-width="1.7" opacity=".85" transform="rotate(-16 50 58)"/>'
+      + '<circle cx="50" cy="58" r="20" fill="#7B6885"/>'
+      + '<circle cx="43" cy="51" r="6.5" fill="#9C8AA6" opacity=".5"/>'
+      + '<ellipse cx="50" cy="58" rx="32" ry="7" fill="none" stroke="#C6B6CE" stroke-width="1.7" opacity=".85" transform="rotate(-16 50 58)"/>'
       + '</svg>';
   }
   let body, top, snow = false;
-  if(h < 1000){ body = '#aadcbe'; top = '#8ccba6'; }
-  else if(h < 2500){ body = '#9ed3b2'; top = '#EFA9A1'; }
-  else if(h < 5000){ body = '#b7c79f'; top = '#95a97d'; }
-  else if(h < 7000){ body = '#c6d5e8'; top = '#9eb4d0'; snow = true; }
-  else { body = '#d6e4f3'; top = '#a9bed9'; snow = true; }
+  if(h < 1000){ body = '#EBD3CE'; top = '#DDB6AE'; }
+  else if(h < 2500){ body = '#F1C9BE'; top = '#E2A796'; }
+  else if(h < 5000){ body = '#F0D8BE'; top = '#DDB994'; }
+  else if(h < 7000){ body = '#DFD6E4'; top = '#C3B6CE'; snow = true; }
+  else { body = '#E9E1EC'; top = '#CDC1D4'; snow = true; }
 
   let g = '';
   if(h < 1000){

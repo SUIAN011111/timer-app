@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 113,
+  "pageVersion": 114,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓从背景层改为前景攀爬：沿边缘生长、可随机穿入、带浮起阴影。"
+  "notes": "方块堆与成就图标配色统一为暖粉调，去掉突兀的冷绿冷蓝。"
 }
