@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=97;
+<script>window.__splashHold=true;window.__BUILD_VER=98;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16039,6 +16039,9 @@ function bindSwipeDelete(box){
     tx = Math.round(tx);
     var pn = panelOf(cur);
     if(pn){ pn.style.transform = 'translateX(' + tx + 'px)'; pn.style.willChange = 'transform'; }
+    // 右滑时删除层跟随卡片同步右移，避免左侧露出红色删除区
+    var dl = cur.querySelector('.swipe-del');
+    if(dl){ dl.style.transform = tx > 0 ? 'translateX(' + tx + 'px)' : ''; }
   }, { passive: false });
 
   box.addEventListener('touchcancel', function(){
@@ -16047,6 +16050,7 @@ function bindSwipeDelete(box){
     wrap.classList.remove('dragging');
     var pn0 = panelOf(wrap);
     if(pn0){ pn0.style.transform = ''; pn0.style.willChange = ''; }
+    var dl0 = wrap.querySelector('.swipe-del'); if(dl0) dl0.style.transform = '';
     window.__scrolling = false;
   }, { passive: true });
 
@@ -16056,6 +16060,7 @@ function bindSwipeDelete(box){
     wrap.classList.remove('dragging');
     var pn = panelOf(wrap);
     if(pn){ pn.style.transform = ''; pn.style.willChange = ''; }
+    var dl1 = wrap.querySelector('.swipe-del'); if(dl1) dl1.style.transform = '';
     setTimeout(function(){ window.__scrolling = false; }, 120);
     var open = wrap.classList.contains('open');
     if(!open && dx < -38){ closeAll(wrap); wrap.classList.add('open'); }

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 97,
+  "pageVersion": 98,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "日历：选中日期无记录时不再显示任务卡片，只显示一行小字提示。"
+  "notes": "滑动修复：右滑时删除层跟随卡片同步移动，左侧不再露出红色删除区。"
 }
