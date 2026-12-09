@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 74,
+  "pageVersion": 75,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复：开屏结束后必定重播掉落动画（不再因动画提前播完而停在落定状态）。"
+  "notes": "修复：真实物理模式下也强制重播掉落动画（物理结果写回后转伪物理回放）。"
 }

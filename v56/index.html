@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=74;
+<script>window.__splashHold=true;window.__BUILD_VER=75;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17023,8 +17023,28 @@ window.__replayAnim = function(){
     window.__splashHold = false;
     var _t = performance.now();
     if(window.__phys){ window.__phys.lastRelease = _t; window.__phys.last = _t; }
-    if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0 && !window.__phys){
+    if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0){
       var _st3 = window.__b3d;
+      // 真实物理模式：把物理落定结果写回 blocks 并停掉物理，改走伪物理回放
+      if(window.__phys && window.__phys.bodies && window.__phys.bodies.length === _st3.count){
+        var _q3 = new THREE.Quaternion(), _e3 = new THREE.Euler();
+        for(var _i3 = 0; _i3 < _st3.count; _i3++){
+          var _b3 = _st3.blocks[_i3], _pb3 = window.__phys.bodies[_i3];
+          if(!_b3 || !_pb3) continue;
+          _b3.x = _pb3.position.x; _b3.y = _pb3.position.y; _b3.z = _pb3.position.z;
+          _q3.set(_pb3.quaternion.x, _pb3.quaternion.y, _pb3.quaternion.z, _pb3.quaternion.w);
+          _e3.setFromQuaternion(_q3, 'YXZ');
+          _b3.rx = _e3.x; _b3.ry = _e3.y; _b3.rz = _e3.z;
+        }
+        var _sy3 = new Float32Array(_st3.count);
+        for(var _j3 = 0; _j3 < _st3.count; _j3++){
+          var _bb3 = _st3.blocks[_j3];
+          var _lh3 = (_bb3.ly != null ? _bb3.ly : 0);
+          _sy3[_j3] = _bb3.y + 6.5 + Math.random() * 2.5 + _lh3 * 0.12;
+        }
+        _st3.startY = _sy3;
+        try{ window.__phys = null; }catch(e){}
+      }
       _st3.animT0 = 0;                 // 先冻结：退场期间不播
       _st3.animFrom = 0;               // 从头播，不要从上次块数开始
       _st3._settled = null;
