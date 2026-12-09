@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=81;
+<script>window.__splashHold=true;window.__BUILD_VER=82;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14705,7 +14705,7 @@ function initB3D(canvas){
         const rr2 = st.rank ? (st.rank[i] - baseRank) : (i - st.animFrom);
         const t = now - st.animT0 - rr2 * gap;
         if(t <= 0){
-          if(settled[i] !== 2){
+          if(st._hideAll || settled[i] !== 2){
             dm.position.set(b.x, b.y - 800, b.z);
             dm.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
             dm.scale.setScalar(1);
@@ -14748,6 +14748,7 @@ function initB3D(canvas){
           }
         }
       }
+      if(st._hideAll) st._hideAll = false;
       if(changed){
         const im = st.mesh.instanceMatrix;
         if(im.updateRange && minI >= 0){
@@ -17009,16 +17010,13 @@ window.__replayAnim = function(){
       if(typeof stackTip === 'function') stackTip('轻点方块堆 · 垒成立方体（再点复原）　长按看高度');
     }
     // 有录像：直接回放真实物理过程
-    if(window.__physRec && window.__physRec.n === B3D.count && window.__physRec.frames && window.__physRec.frames.length > 1){
-      prepDropAnim(B3D);          // 先把当前堆藏掉，避免回放第一帧前新旧叠加
-      B3D._settled = null;
-      if(playRec(B3D, 0)) return true;
-    }
+    // 录像回放暂时停用：改用稳定的沙漏伪物理
     // >300 块：无实时物理，重播伪物理下落动画
     if(!window.__phys){
       if(B3D && B3D.blocks && B3D.blocks.length){
         B3D.animFrom = 0;
         B3D._settled = null;
+        B3D._hideAll = true;
         prepDropAnim(B3D);
         B3D.animT0 = performance.now();
         B3D.dirty = true;
@@ -17094,12 +17092,7 @@ window.__replayAnim = function(){
     if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0){
       var _st3 = window.__b3d;
       // 有录像：直接回放真实物理过程（沙漏释放 → 堆坡）
-      if(window.__physRec && window.__physRec.n === _st3.count && window.__physRec.frames && window.__physRec.frames.length > 1){
-        try{ window.__phys = null; }catch(e){}
-        _st3.animT0 = 0;
-        _st3.stack = null;
-        _st3.recPlay = null;
-        setTimeout(function(){ playRec(_st3, 0); }, 1400);
+      if(false){
       } else {
       // 无录像：回到锥形布局，用沙漏伪物理回放（不依赖物理是否跑完）
       try{ window.__phys = null; }catch(e){}
@@ -17118,11 +17111,13 @@ window.__replayAnim = function(){
       _st3.animT0 = 0;                 // 先冻结：退场期间不播
       _st3.animFrom = 0;               // 从头播，不要从上次块数开始
       _st3._settled = null;
+      _st3._hideAll = true;
       prepDropAnim(_st3);              // 全部藏到地下
       _st3.dirty = true;
       setTimeout(function(){           // 开屏完全消失后再开始掉落（回放，不卡）
         _st3.animFrom = 0;
         _st3._settled = null;
+        _st3._hideAll = true;
         prepDropAnim(_st3);
         _st3.animT0 = performance.now();
         _st3.dirty = true;

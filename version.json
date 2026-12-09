@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 81,
+  "pageVersion": 82,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复重播时部分方块未隐藏：按实例数遍历全部藏起，不再依赖blocks长度。"
+  "notes": "重播改为强制全隐藏后再落（_hideAll首帧兜底），停用不稳定的录像回放。"
 }
