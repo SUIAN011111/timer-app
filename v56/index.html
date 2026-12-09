@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=110;
+<script>window.__splashHold=true;window.__BUILD_VER=111;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -461,6 +461,19 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .share-mask img{max-width:100%;max-height:76vh;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .share-actions{display:flex;gap:10px}
 .share-actions button{padding:9px 18px;border-radius:12px;border:none;font-size:13.5px;font-weight:650}
+.tp-mask{position:fixed;inset:0;z-index:999998;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;transition:opacity .2s}
+.tp-mask.hide{display:none}
+.tp-box{width:100%;max-width:560px;background:#FBF8F4;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(80,60,50,.2);max-height:70vh;display:flex;flex-direction:column;animation:dtUp .22s ease}
+.tp-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px}
+.tp-hd span{font-size:15.5px;font-weight:700;color:#3E3733}
+.tp-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.tp-item{display:flex;align-items:center;gap:8px;padding:13px 14px;border-radius:13px;font-size:15px;color:#3E3733;margin-bottom:4px;background:#fff;cursor:pointer;border:1px solid transparent}
+.tp-item.on{background:#F9E7E2;color:#A8695F;font-weight:650;border-color:#F0D3CC}
+.tp-item .tp-tag{font-style:normal;font-size:11.5px;color:#A69C94;background:#F4EFEA;padding:2px 7px;border-radius:999px;flex:none}
+.tp-item.on .tp-tag{background:#fff;color:#C0908A}
+.tp-ck{margin-left:auto;width:17px;height:17px;border-radius:50%;background:#E8B4A8;position:relative;flex:none}
+.tp-ck::after{content:'';position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tp-empty{padding:26px 0;text-align:center;color:#B3A9A1;font-size:13.5px}
 .dt-mask{position:fixed;inset:0;z-index:999998;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;transition:opacity .2s}
 .dt-mask.hide{display:none}
 .dt-box{width:100%;max-width:560px;background:#FBF8F4;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(80,60,50,.2);max-height:90vh;display:flex;flex-direction:column;animation:dtUp .22s ease}
@@ -955,6 +968,13 @@ body.on-ach #page-ach .page-hd{display:none}
 </main>
 
   <!-- 浮层：必须放在 main 外，否则被 .wrap 的层叠上下文困住，会被底部导航遮挡 -->
+  <div id="taskPick" class="tp-mask hide" onclick="if(event.target===this)closeTaskPick()">
+    <div class="tp-box">
+      <div class="tp-hd"><span>选择任务</span><button class="dt-x" onclick="closeTaskPick()">×</button></div>
+      <div class="tp-list" id="taskPickList"></div>
+    </div>
+  </div>
+
   <div id="dtPick" class="dt-mask hide" onclick="if(event.target===this)closeDtPick()">
     <div class="dt-box">
       <div class="dt-hd"><span id="dtTitle">选择时间</span><button class="dt-x" onclick="closeDtPick()">×</button></div>
@@ -1023,7 +1043,7 @@ body.on-ach #page-ach .page-hd{display:none}
   <div id="recMask" class="rec-mask hide">
     <div class="rec-box">
       <div class="rec-hd"><span id="recTitle">补录记录</span><button class="rec-x" onclick="closeRec()">×</button></div>
-      <div class="rec-row"><label>任务</label><select id="recTask"></select></div>
+      <div class="rec-row"><label>任务</label><input type="text" readonly id="recTaskTxt" placeholder="点击选择" onclick="openTaskPick()"><input type="hidden" id="recTask"></div>
       <div class="rec-row"><label>开始</label><input type="text" readonly id="recStart" placeholder="点击选择" onclick="openDtPick('recStart','选择开始时间')"></div>
       <div class="rec-row"><label>结束</label><input type="text" readonly id="recEnd" placeholder="点击选择" onclick="openDtPick('recEnd','选择结束时间')"></div>
       <div class="rec-row"><label>备注</label><input id="recNote" maxlength="60" placeholder="可选，如：学完排列组合"></div>
@@ -16245,6 +16265,38 @@ function addTask(){
   resetNewTag();
   save(); renderAll(false);
 }
+/* ===== 自定义任务选择器：替代 select 系统控件 ===== */
+function setRecTask(id){
+  var hid = document.getElementById('recTask');
+  var txt = document.getElementById('recTaskTxt');
+  if(!hid || !txt) return;
+  var t = db.tasks.find(function(x){ return x.id === id; }) || db.tasks[0];
+  if(!t){ hid.value = ''; txt.value = ''; return; }
+  hid.value = t.id;
+  txt.value = t.name + (t.tag ? ' · ' + t.tag : '');
+}
+function openTaskPick(){
+  var cur = document.getElementById('recTask').value;
+  var list = document.getElementById('taskPickList');
+  if(!db.tasks.length){ list.innerHTML = '<div class="tp-empty">还没有任务，先去添加一个</div>'; }
+  else {
+    list.innerHTML = db.tasks.map(function(t){
+      var on = t.id === cur;
+      return '<div class="tp-item' + (on ? ' on' : '') + '" onclick="pickTask(\'' + t.id + '\')">'
+        + '<span>' + esc(t.name) + '</span>'
+        + (t.tag ? '<i class="tp-tag">' + esc(t.tag) + '</i>' : '')
+        + (on ? '<b class="tp-ck"></b>' : '')
+        + '</div>';
+    }).join('');
+  }
+  document.getElementById('taskPick').classList.remove('hide');
+}
+function pickTask(id){
+  setRecTask(id);
+  closeTaskPick();
+}
+function closeTaskPick(){ var m = document.getElementById('taskPick'); if(m) m.classList.add('hide'); }
+
 /* ===== 自定义日期时间选择器：替代 datetime-local 系统控件 ===== */
 var _dtP = { id:null, y:0, mo:0, d:0, h:0, mi:0 };
 function dtPad(n){ return String(n).padStart(2,'0'); }
@@ -17581,11 +17633,9 @@ function openRecEditor(mode, opts){
   var mask = document.getElementById('recMask');
   if(!mask) return;
   if(!db.tasks.length){ toast('先添加一个任务'); return; }
-  var sel = document.getElementById('recTask');
-  sel.innerHTML = db.tasks.map(function(t){
-    return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>';
-  }).join('');
-  if(opts.taskId) sel.value = opts.taskId;
+  var initTaskId = opts.taskId || null;
+  if(mode === 'edit' && typeof opts.idx === 'number' && db.sessions[opts.idx]) initTaskId = db.sessions[opts.idx].t;
+  setRecTask(initTaskId);
   if(mode === 'edit' && typeof opts.idx === 'number' && db.sessions[opts.idx]){
     var rec = db.sessions[opts.idx];
     var g = recSegs(rec);

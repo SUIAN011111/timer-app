@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 110,
+  "pageVersion": 111,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "补录时间的系统日期控件换成自定义选择器（月历+滚轮+快捷），全站不再出现系统弹窗。"
+  "notes": "补录的任务下拉也换成自定义选择器，全站已无系统原生控件。"
 }
