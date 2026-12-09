@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=84;
+<script>window.__splashHold=true;window.__BUILD_VER=85;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
 window.__flushAfterSplash=function(){ var q=window.__afterSplash||[]; window.__afterSplash=[]; for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){ console.error(e); } } };
 window.__bootDone=function(){
-  try{
-    var els=document.querySelectorAll('.page-boot');
-    for(var i=0;i<els.length;i++) els[i].classList.add('page-in');
-  }catch(e){}
+  setTimeout(function(){
+    try{
+      var els=document.querySelectorAll('.page-boot');
+      for(var i=0;i<els.length;i++) els[i].classList.add('page-in');
+    }catch(e){}
+  }, 240);
   setTimeout(function(){
     try{
       var els=document.querySelectorAll('.page-boot');
       for(var i=0;i<els.length;i++){ els[i].classList.remove('page-boot'); els[i].classList.remove('page-in'); }
     }catch(e){}
-  },1500);
+  },1740);
 };
 </script>
 <meta charset="utf-8">
@@ -503,7 +505,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 #splash.out{opacity:0;pointer-events:none;transform:scale(1.035)}
 /* 开屏 → 主界面交叉淡入，避免硬切突兀 */
 .page-boot{opacity:0}
-.page-boot.page-in{opacity:1;transition:opacity .65s cubic-bezier(.25,.8,.3,1)}
+.page-boot.page-in{opacity:1;transition:opacity .62s cubic-bezier(.25,.8,.3,1)}
 .sp-cv-wrap{position:relative;width:min(64vw,270px);height:min(64vw,270px)}
 #splashCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 
@@ -17135,15 +17137,11 @@ window.__replayAnim = function(){
     sp.style.transition = 'transform .26s cubic-bezier(.4,0,.6,1)';
     sp.style.transform = 'translateY(16px) scale(.974)';
     setTimeout(function(){
-      // 2) 向上飞走
-      sp.style.transition = 'transform .62s cubic-bezier(.45,0,.18,1)';
+      // 2) 向上飞走 + 同步淡出（边飞边透明，与主界面淡入交叉）
+      sp.style.transition = 'transform .62s cubic-bezier(.45,0,.18,1), opacity .60s ease';
       sp.style.transform = 'translateY(-106%) scale(.974)';
-      setTimeout(function(){
-        // 3) 慢慢淡出
-        sp.style.transition = 'opacity .42s ease';
-        sp.style.opacity = '0';
-        setTimeout(function(){ sp.style.display = 'none'; }, 440);
-      }, 620);
+      sp.style.opacity = '0';
+      setTimeout(function(){ sp.style.display = 'none'; }, 660);
     }, 260);
   }
 

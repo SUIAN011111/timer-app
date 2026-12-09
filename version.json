@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 84,
+  "pageVersion": 85,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "文字与方块淡入时机/时长统一（0.28s）。"
+  "notes": "退场边飞边淡出，主界面延后240ms淡入，形成交叉过渡。"
 }
