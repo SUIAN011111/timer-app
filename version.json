@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 88,
+  "pageVersion": 89,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏脚本前移不再等three加载(消除开局空白)；沙漏回到中心一点漏下、横向全程平滑推进。"
+  "notes": "开屏恢复 WebGL 3D（脚本仍在前，就绪后立即启动），兼顾启动速度与观感。"
 }

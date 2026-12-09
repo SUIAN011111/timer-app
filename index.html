@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=88;
+<script>window.__splashHold=true;window.__BUILD_VER=89;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -885,18 +885,28 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   function fallback(){
     if(fbMade) return;
     fbMade = true;
-    if(webglSplash()) return;
-    var ctx = null;
-    try{ ctx = cv.getContext('2d'); }catch(e){}
-    if(ctx){ fallback2D(ctx); return; }
-    // 连 2D 上下文都拿不到：退回 CSS 方块
-    var d = document.getElementById('spCss');
-    if(d) d.style.display = 'block';
-    (function wait(){
-      if(exiting) return;
-      if(isReady()){ exit(); return; }
-      setTimeout(wait, 150);
+    // 开屏脚本已前移，three 可能还没执行完：短暂等它，就绪后优先走 WebGL 3D 开屏
+    var tries = 0;
+    (function tryStart(){
+      if(window.THREE && THREE.WebGLRenderer){
+        if(webglSplash()) return;
+        to2D(); return;                       // 有 three 但 WebGL 不可用 → 2D
+      }
+      if(tries++ < 32){ setTimeout(tryStart, 50); return; }
+      to2D();
     })();
+    function to2D(){
+      var ctx = null;
+      try{ ctx = cv.getContext('2d'); }catch(e){}
+      if(ctx){ fallback2D(ctx); return; }
+      var d = document.getElementById('spCss');
+      if(d) d.style.display = 'block';
+      (function wait(){
+        if(exiting) return;
+        if(isReady()){ exit(); return; }
+        setTimeout(wait, 150);
+      })();
+    }
   }
 
   /* 第一版原版：Three.js WebGL 细分网格山（BoxGeometry 8x8x8 + 顶点变形 + flatShading），配色粉色 */
