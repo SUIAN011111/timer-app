@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 89,
+  "pageVersion": 90,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "开屏恢复 WebGL 3D（脚本仍在前，就绪后立即启动），兼顾启动速度与观感。"
+  "notes": "首页优化：顶部今日+累计分工、下一块进度条、任务圆点状态、重播按钮改圆形、计时支持暂停/继续。"
 }

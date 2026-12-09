@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=89;
+<script>window.__splashHold=true;window.__BUILD_VER=90;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -107,12 +107,18 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
   background:linear-gradient(180deg,#FFF1ED 0%,#FFF8F5 48%,#FDF0EA 100%);
   box-shadow:var(--shadow)}
 #blockCanvas{display:block;width:100%;height:270px}
+.replay-btn{position:absolute;right:12px;bottom:12px;z-index:5;width:34px;height:34px;border-radius:50%;
+  border:none;background:rgba(255,255,255,.82);color:#7A9A88;font-size:16px;line-height:1;
+  box-shadow:0 2px 8px rgba(90,70,50,.10);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+.replay-btn:active{transform:scale(.92)}
 .grow-info{padding:2px 18px 16px;text-align:center}
 .grow-title{font-size:15px;font-weight:650;color:#4A3E3B;letter-spacing:.3px}
 .grow-sub{font-size:12.5px;color:#9C8A86;margin-top:5px;line-height:1.5}
 .grow-next{display:inline-block;margin-top:11px;font-size:12.5px;color:var(--green-d);
   background:rgba(224,175,168,.14);border-radius:99px;padding:7px 16px;font-weight:600}
 .grow-next b{font-variant-numeric:tabular-nums}
+.grow-bar{height:4px;border-radius:99px;background:rgba(150,130,120,.13);margin:9px auto 0;width:58%;overflow:hidden}
+.grow-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#F3C4BB,#E79488);transition:width .5s ease}
 
 /* 正在计时 */
 .running{background:linear-gradient(135deg,#E6B2AC 0%,#EBC2BC 55%,#F0D2CD 100%);color:#fff;border-radius:22px;
@@ -124,6 +130,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 .r-btn{background:rgba(255,255,255,.97);color:var(--green-d);border:none;border-radius:15px;
   padding:13px 20px;font-size:15px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .r-btn:active{transform:scale(.96)}
+.r-btn.ghost{background:rgba(255,255,255,.55);color:#fff;box-shadow:none;padding:13px 16px}
 
 /* 任务卡 */
 .card{position:relative;z-index:1;background:var(--card);border-radius:26px;padding:19px 19px 17px;margin:14px 0;
@@ -136,6 +143,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(253,249,246,.93);
 .t-top{display:flex;align-items:center;gap:10px}
 .t-dot{width:10px;height:10px;border-radius:50%;background:#DCD5CF;flex:none}
 .card.active .t-dot{background:var(--green);box-shadow:0 0 0 4px rgba(224,175,168,.20);animation:pulse 1.6s infinite}
+.card.has:not(.active) .t-dot{background:#E0AFA8}
+.card:not(.has):not(.active) .t-dot{background:transparent;border:1.5px solid #DCD5CF}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .t-name{font-size:16.5px;font-weight:640;letter-spacing:.1px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-more{color:#CFC7C0;font-size:20px;padding:2px 6px;line-height:1}
@@ -653,12 +662,13 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
     <!-- 方块堆 -->
     <div class="grow-card" style="position:relative">
-      <button onclick="window.__replayAnim && window.__replayAnim()" style="position:absolute;right:10px;top:10px;z-index:5;padding:6px 12px;border-radius:16px;border:none;background:rgba(255,255,255,.86);color:#5F8E76;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px rgba(90,70,50,.1);backdrop-filter:blur(6px)">重播</button>
+      <button class="replay-btn" onclick="window.__replayAnim && window.__replayAnim()" aria-label="重播">↻</button>
       <canvas id="blockCanvas"></canvas>
       <div class="grow-info">
         <div class="grow-title" id="stageName">空地</div>
         <div class="grow-sub" id="stageSub"></div>
         <div class="grow-next" id="nextHint">学满 <b>10</b> 分钟，堆下第一块</div>
+        <div class="grow-bar"><i id="growBarIn"></i></div>
         <div class="grow-tip">轻点方块堆 · 垒成立方体（再点复原）　长按看高度</div>
       </div>
     </div>
@@ -669,7 +679,10 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
         <div class="r-name" id="rName">正在计时</div>
         <div class="r-time" id="rTime">00:00:00</div>
       </div>
-      <button class="r-btn" onclick="stopTimer()">停止</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="r-btn ghost" id="rPauseBtn" onclick="togglePause()">暂停</button>
+        <button class="r-btn" onclick="stopTimer()">停止</button>
+      </div>
     </div>
 
     <div id="taskList"></div>
@@ -15656,6 +15669,8 @@ function updateBlockText(n){
   var totalMin = Math.floor(totalAllMs() / 60000);
   var remainMin = 10 - (totalMin % 10);
   if(elNext) elNext.innerHTML = '再学 <b>' + remainMin + '</b> 分钟，再高一块';
+  var _bar = document.getElementById('growBarIn');
+  if(_bar) _bar.style.width = Math.round(((10 - remainMin) / 10) * 100) + '%';
 }
 
 function renderBlocks2D(n){
@@ -15731,14 +15746,33 @@ function startTimer(id){
     stopTimer();
     if(prevT) toast('已停止「' + prevT.name + '」（' + fmt(prevMs) + '）');
   }
-  db.running = { t:id, s:Date.now() };
+  db.running = { t:id, s:Date.now(), acc:0, paused:false };
+  save(); renderAll(true);
+}
+function runningMs(){
+  var r = db.running;
+  if(!r) return 0;
+  var acc = r.acc || 0;
+  if(r.paused) return acc;
+  return acc + (Date.now() - r.s);
+}
+function togglePause(){
+  var r = db.running;
+  if(!r) return;
+  if(r.paused){
+    r.s = Date.now() - (r.acc || 0);
+    r.paused = false;
+  } else {
+    r.acc = (r.acc || 0) + (Date.now() - r.s);
+    r.paused = true;
+  }
   save(); renderAll(true);
 }
 function stopTimer(){
   if(!db.running) return;
   const r = db.running;
   const now = Date.now();
-  const dur = now - r.s;
+  const dur = r.paused ? (r.acc || 0) : ((r.acc || 0) + (now - r.s));
   if(dur >= 1000){
     db.sessions.push({ t:r.t, s:r.s, e:now });
   } else {
@@ -16133,7 +16167,7 @@ function renderHeader(){
   const d = new Date();
   const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
   document.getElementById('todaySub').textContent =
-    d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+wd;
+    '累计 ' + fmt(totalAllMs()) + ' · ' + d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+wd;
   const _as = document.getElementById('allSub');
   if(_as) _as.textContent = fmt(totalAllMs());
 }
@@ -16145,8 +16179,10 @@ function renderRunning(){
     if(t){
       box.classList.remove('hide');
       document.getElementById('rName').textContent = '正在计时 · ' + t.name;
-      document.getElementById('rTime').textContent = fmt(Date.now() - db.running.s);
-      var _dur = Date.now() - db.running.s;
+      document.getElementById('rTime').textContent = fmt(runningMs());
+      var _pb = document.getElementById('rPauseBtn');
+      if(_pb) _pb.textContent = db.running.paused ? '继续' : '暂停';
+      var _dur = runningMs();
       var _warn = document.getElementById('runWarn');
       if(_dur > 4 * 3600 * 1000){
         if(!_warn){
@@ -16174,7 +16210,7 @@ function renderTasks(){
     const running = db.running && db.running.t === t.id;
     html += `
     <div class="swipe-wrap" data-id="${t.id}">
-    <div class="card${running?' active':''}">
+    <div class="card${running?' active':(durOnDay(t.id, ts) > 0 ? ' has' : '')}">
       <div class="t-top">
         <div class="t-dot"></div>
         <div class="t-name" onclick="renameTask('${t.id}')">${esc(t.name)}</div>
