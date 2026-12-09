@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 80,
+  "pageVersion": 81,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复重播时部分方块直接落定导致的\"半累加\"：下落基准排名从0开始计算。"
+  "notes": "修复重播时部分方块未隐藏：按实例数遍历全部藏起，不再依赖blocks长度。"
 }

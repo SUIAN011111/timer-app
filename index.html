@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=80;
+<script>window.__splashHold=true;window.__BUILD_VER=81;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14891,20 +14891,22 @@ function playRec(st, from){
 }
 
 function prepDropAnim(st){
-  if(!st || !st.mesh || !st.blocks) return;
-  const n = st.count;
+  if(!st || !st.mesh) return;
+  // 用实例数遍历，确保每一个实例都被藏起来（不依赖 blocks 长度，避免漏块留在原位）
+  const n = (st.mesh.count || st.count || 0);
+  const blocks = st.blocks || [];
   const d = st.dummy || new THREE.Object3D();
   st._settled = new Uint8Array(n); st._settled.fill(2);
   for(let i = 0; i < n; i++){
-    const b = st.blocks[i];
-    if(!b) continue;
-    d.position.set(b.x, b.y - 800, b.z);
-    d.rotation.set(b.rx || 0, b.ry || 0, b.rz || 0);
+    const b = blocks[i];
+    d.position.set(b ? b.x : 0, b ? (b.y - 800) : -800, b ? b.z : 0);
+    d.rotation.set(0, 0, 0);
     d.scale.setScalar(1);
     d.updateMatrix();
     st.mesh.setMatrixAt(i, d.matrix);
   }
   st.mesh.instanceMatrix.needsUpdate = true;
+  st.dirty = true;
 }
 
 function updateMesh3D(st, n){
