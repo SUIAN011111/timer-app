@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=101;
+<script>window.__splashHold=true;window.__BUILD_VER=102;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -517,6 +517,10 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .page-boot{opacity:0}
 .page-boot.page-in{opacity:1;transition:opacity .62s cubic-bezier(.25,.8,.3,1)}
 .sp-cv-wrap{position:relative;width:min(64vw,270px);height:min(64vw,270px)}
+.sp-shadow{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:44%;height:8%;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(150,108,92,.17) 0%,rgba(150,108,92,.06) 48%,rgba(150,108,92,0) 72%);
+  pointer-events:none;opacity:0;animation:shadowIn .9s ease 1.25s forwards}
+@keyframes shadowIn{to{opacity:1}}
 #splashCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 .sp-txt{opacity:0;transform:none;transition:opacity .28s ease, transform .28s cubic-bezier(.2,.8,.3,1)}
@@ -532,6 +536,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 <body>
 <div id="splash">
   <div class="sp-cv-wrap">
+    <div class="sp-shadow"></div>
     <canvas id="splashCv"></canvas>
   </div>
   <div class="sp-fallback" id="spCss"></div>
@@ -1038,10 +1043,14 @@ body.on-ach #page-ach .page-hd{display:none}
         bx[i*3] = x; bx[i*3+1] = y; bx[i*3+2] = z;
         var nx = x / MX, nz = z / MX;
         var r = Math.min(1, Math.sqrt(nx*nx + nz*nz));
-        var wob = Math.sin(nx*4.3 + 0.7)*0.022 + Math.cos(nz*3.6 - 0.4)*0.016 + Math.sin((nx+nz)*6.1)*0.010;
-        var hgt = Math.pow(1 - r, 1.9)*3.2 + wob*(0.30 + r*0.45);
+        var ang2 = Math.atan2(nz, nx);
+        var ridge = Math.cos(ang2 * 3) * 0.075 * (0.25 + r);   // 三条山脊棱线，越靠山脚越明显
+        var wob = ridge + Math.sin(nx*4.3 + 0.7)*0.018 + Math.cos(nz*3.6 - 0.4)*0.013;
+        var hgt = Math.pow(1 - r, 1.9)*3.2 + wob*(0.45 + r*0.55);
+        var tyv = hgt - 1.05;
+        if(tyv < -1.05) tyv = -1.05;   // 钳制：不允许低于底面，避免杂角外凸
         tx[i*3] = x * (1 - r*0.62) * 1.1;
-        tx[i*3+1] = hgt - 1.05;
+        tx[i*3+1] = tyv;
         tx[i*3+2] = z * (1 - r*0.62) * 1.1;
       }
 
@@ -1049,11 +1058,16 @@ body.on-ach #page-ach .page-hd{display:none}
       for(var c = 0; c < cnt; c++){
         var hh = tx[c*3+1];
         var t = Math.max(0, Math.min(1, (hh + 1.05) / 3.2));
-        // 素雅灰米渐变（石膏/陶土质感），三段微台阶强化低多边形块面
-        var cr = 0.655 + (0.955 - 0.655) * t;
-        var cg = 0.640 + (0.945 - 0.640) * t;
-        var cb = 0.615 + (0.925 - 0.615) * t;
-        var band = t < 0.34 ? -0.012 : (t < 0.67 ? 0.010 : -0.006);
+        // APP 同款暖色渐变（褐→浅粉），三段微台阶强化低多边形块面
+        var cr, cg, cb;
+        if(t < 0.62){
+          var k = t / 0.62;
+          cr = (0.878 + 0.060*k) * 0.91; cg = (0.678 + 0.130*k) * 0.91; cb = (0.651 + 0.130*k) * 0.91;
+        } else {
+          var k2 = (t - 0.62) / 0.38;
+          cr = (0.938 + 0.042*k2) * 0.91; cg = (0.808 + 0.141*k2) * 0.91; cb = (0.781 + 0.180*k2) * 0.91;
+        }
+        var band = t < 0.34 ? -0.010 : (t < 0.67 ? 0.009 : -0.005);
         cr += band; cg += band; cb += band;
         colors[c*3] = cr; colors[c*3+1] = cg; colors[c*3+2] = cb;
       }
@@ -1170,11 +1184,14 @@ body.on-ach #page-ach .page-hd{display:none}
           BX.push([x, y, z]);
           var nx = x/MX, nz = z/MX;
           var rr = Math.min(1, Math.sqrt(nx*nx + nz*nz));
-          var wob = Math.sin(nx*4.3 + 0.7)*0.022 + Math.cos(nz*3.6 - 0.4)*0.016 + Math.sin((nx+nz)*6.1)*0.010;
-          var hgt = Math.pow(1 - rr, 1.85)*2.35 + wob*(0.34 + rr*0.50);
+          var ang2 = Math.atan2(nz, nx);
+          var ridge = Math.cos(ang2 * 3) * 0.075 * (0.25 + rr);
+          var wob = ridge + Math.sin(nx*4.3 + 0.7)*0.018 + Math.cos(nz*3.6 - 0.4)*0.013;
+          var hgt = Math.pow(1 - rr, 1.85)*2.35 + wob*(0.45 + rr*0.55);
           var ty = hgt - 1.05;
           if(y <= -HALF + 1e-6) ty = -1.05;
-          TX.push([ x*(1 - rr*0.30)*1.1, ty, z*(1 - rr*0.30)*1.1 ]);
+          if(ty < -1.05) ty = -1.05;   // 钳制：不允许低于底面
+          TX.push([ x*(1 - rr*0.62)*1.1, ty, z*(1 - rr*0.62)*1.1 ]);
         }
       }
       for(var j2 = 0; j2 < SEG; j2++){
@@ -1252,9 +1269,14 @@ body.on-ach #page-ach .page-hd{display:none}
           var Q2 = QUADS[qi];
           var hy = (VY[Q2[0]] + VY[Q2[1]] + VY[Q2[2]] + VY[Q2[3]])*0.25 + 1.05;
           var tt = Math.max(0, Math.min(1, hy/2.35));
-          var cr = 167 + (243 - 167)*tt;
-          var cg = 163 + (240 - 163)*tt;
-          var cb = 157 + (235 - 157)*tt;
+          var cr, cg, cb;
+          if(tt < 0.62){
+            var ka = tt/0.62;
+            cr = (224 + 15*ka)*0.91; cg = (173 + 25*ka)*0.91; cb = (166 + 25*ka)*0.91;
+          } else {
+            var kb = (tt - 0.62)/0.38;
+            cr = (237 + 13*kb)*0.91; cg = (204 + 38*kb)*0.91; cb = (194 + 51*kb)*0.91;
+          }
           var band = tt < 0.34 ? -3 : (tt < 0.67 ? 2.5 : -1.5);
           cr += band; cg += band; cb += band;
           var e1x = PX[Q2[1]] - PX[Q2[0]], e1y = PY[Q2[1]] - PY[Q2[0]];
