@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 108,
+  "pageVersion": 109,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "清理后台后重开APP会自动结束计时，不再虚增；切后台仍正常计时。"
+  "notes": "修复弹层被底部导航遮挡；原生弹窗（改名/提示/确认）全部换成统一风格自定义弹窗。"
 }

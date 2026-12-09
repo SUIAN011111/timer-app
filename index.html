@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=108;
+<script>window.__splashHold=true;window.__BUILD_VER=109;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -441,7 +441,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 #cloudDot.saving{background:#FFB300;animation:cdPulse 1s infinite}
 /* 高度详情弹层 */
 .grow-card{cursor:pointer}
-.pomo-pick{position:fixed;inset:0;z-index:99997;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;padding:0 0 22px}
+.pomo-pick{position:fixed;inset:0;z-index:99997;background:rgba(48,42,36,.42);display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(22px + env(safe-area-inset-bottom))}
 .pomo-pick.hide{display:none}
 .pomo-pick-box{width:100%;max-width:430px;background:#FBF8F4;border-radius:22px;padding:20px 18px 14px;box-shadow:0 -8px 40px rgba(80,60,50,.2);margin:0 12px}
 .pomo-pick-t{font-size:17px;font-weight:700;color:#3E3733;text-align:center}
@@ -461,14 +461,27 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .share-mask img{max-width:100%;max-height:76vh;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .share-actions{display:flex;gap:10px}
 .share-actions button{padding:9px 18px;border-radius:12px;border:none;font-size:13.5px;font-weight:650}
-.rec-mask{position:fixed;inset:0;z-index:99998;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px;transition:opacity .2s}
+.ui-mask{position:fixed;inset:0;z-index:999999;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+.ui-mask.hide{display:none}
+.ui-box{width:100%;max-width:340px;background:#FBF8F4;border-radius:20px;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(80,60,50,.28);animation:uiIn .18s ease}
+@keyframes uiIn{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+.ui-msg{font-size:15px;color:#3E3733;line-height:1.62;white-space:pre-wrap;text-align:center}
+.ui-input{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 13px;border-radius:12px;border:1px solid #E6E1D8;background:#fff;font-size:15px;color:#3E3733;outline:none}
+.ui-input:focus{border-color:#E8B4A8}
+.ui-btns{display:flex;gap:10px;margin-top:18px}
+.ui-btns button{flex:1;padding:12px 0;border:none;border-radius:13px;font-size:14.5px;font-weight:650}
+.ui-cancel{background:#F2EDE8;color:#6B625C}
+.ui-ok{background:#E8B4A8;color:#fff}
+.rec-mask{position:fixed;inset:0;z-index:99998;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));transition:opacity .2s}
 .rec-mask.hide{display:none}
 .rec-box{background:#FDFAF8;border-radius:22px;padding:16px 18px 14px;width:100%;max-width:370px;box-shadow:0 22px 64px rgba(60,45,35,.32);max-height:88vh;overflow:auto}
 .rec-hd{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px;color:#3E3733;margin-bottom:12px}
 .rec-x{border:none;background:none;font-size:22px;color:#B8AFA7;line-height:1;padding:0 2px}
 .rec-row{display:flex;align-items:center;gap:10px;margin:9px 0}
 .rec-row label{width:38px;flex:none;font-size:13px;color:#8A807A}
-.rec-row input,.rec-row select{flex:1;min-width:0;padding:9px 11px;border-radius:11px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13.5px;color:#4a463f;outline:none;font-family:inherit}
+.rec-row input,.rec-row select{flex:1;min-width:0;padding:9px 11px;border-radius:11px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13.5px;color:#4a463f;outline:none;font-family:inherit;color-scheme:light}
+.rec-row input:focus,.rec-row select:focus{border-color:#E8B4A8;background:#fff}
+.ui-mask .ui-input{color-scheme:light}
 .rec-err{color:#d9534f;font-size:12.5px;min-height:17px;margin:4px 0 2px;padding-left:48px}
 .rec-btns{display:flex;gap:10px;margin-top:10px}
 .rec-btns button{flex:1;padding:11px 0;border-radius:13px;font-size:14px;font-weight:650;border:none}
@@ -824,54 +837,7 @@ body.on-ach #page-ach .page-hd{display:none}
     </div>
     </section>
 
-  <div id="pomoBadge" class="pomo-badge"></div>
 
-  <div id="pomoPick" class="pomo-pick hide" onclick="if(event.target===this)closePomoPick()">
-    <div class="pomo-pick-box">
-      <div class="pomo-pick-t">专注多久？</div>
-      <div class="pomo-pick-sub">到点自动停止计时并提醒你</div>
-      <div class="pomo-pick-opts">
-        <button data-min="10" onclick="pickPomo(10)"><b>10</b><span>分钟 · 1 块</span></button>
-        <button data-min="20" onclick="pickPomo(20)"><b>20</b><span>分钟 · 2 块</span></button>
-        <button data-min="30" onclick="pickPomo(30)"><b>30</b><span>分钟 · 3 块</span></button>
-        <button data-min="45" onclick="pickPomo(45)"><b>45</b><span>分钟 · 4.5 块</span></button>
-        <button data-min="60" onclick="pickPomo(60)"><b>60</b><span>分钟 · 6 块</span></button>
-        <button data-min="90" onclick="pickPomo(90)"><b>90</b><span>分钟 · 9 块</span></button>
-      </div>
-      <div class="pomo-pick-foot"><button onclick="closePomoPick()">取消</button></div>
-    </div>
-  </div>
-
-  <div id="shareMask" class="share-mask hide">
-    <img id="shareImg" alt="统计报表">
-    <div class="share-actions">
-      <button style="background:#F2EDE8;color:#6B625C" onclick="closeShare()">关闭</button>
-      <button style="background:#E8B4A8;color:#fff" onclick="downloadShare()">保存图片</button>
-    </div>
-  </div>
-
-  <div id="recMask" class="rec-mask hide">
-    <div class="rec-box">
-      <div class="rec-hd"><span id="recTitle">补录记录</span><button class="rec-x" onclick="closeRec()">×</button></div>
-      <div class="rec-row"><label>任务</label><select id="recTask"></select></div>
-      <div class="rec-row"><label>开始</label><input type="datetime-local" id="recStart"></div>
-      <div class="rec-row"><label>结束</label><input type="datetime-local" id="recEnd"></div>
-      <div class="rec-row"><label>备注</label><input id="recNote" maxlength="60" placeholder="可选，如：学完排列组合"></div>
-      <div class="rec-err" id="recErr"></div>
-      <div class="rec-btns"><button class="rec-cancel" onclick="closeRec()">取消</button><button class="rec-ok" onclick="saveRec()">保存</button></div>
-    </div>
-  </div>
-
-  <div id="hModal" class="hm" onclick="if(event.target===this)closeHM()">
-    <div class="hm-box">
-      <button class="hm-x" onclick="closeHM()">×</button>
-      <div class="hm-m" id="hmMeters">0<small>米</small></div>
-      <div class="hm-sub" id="hmSub">0 块 · 累计 0 小时</div>
-      <div class="hm-stage" id="hmStage">地面</div>
-      <div class="hm-svg" id="hmSvg"></div>
-      <div class="hm-next" id="hmNext"></div>
-    </div>
-  </div>
 
 
 
@@ -954,6 +920,68 @@ body.on-ach #page-ach .page-hd{display:none}
   </section>
 
 </main>
+
+  <!-- 浮层：必须放在 main 外，否则被 .wrap 的层叠上下文困住，会被底部导航遮挡 -->
+  <div id="uiMask" class="ui-mask hide" onclick="if(event.target===this)_uiTapMask()">
+    <div class="ui-box">
+      <div class="ui-msg" id="uiMsg"></div>
+      <input id="uiInput" class="ui-input hide" maxlength="16"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();_uiOk();}">
+      <div class="ui-btns">
+        <button id="uiCancel" class="ui-cancel" onclick="_uiCancel()">取消</button>
+        <button id="uiOk" class="ui-ok" onclick="_uiOk()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pomoBadge" class="pomo-badge"></div>
+
+  <div id="pomoPick" class="pomo-pick hide" onclick="if(event.target===this)closePomoPick()">
+    <div class="pomo-pick-box">
+      <div class="pomo-pick-t">专注多久？</div>
+      <div class="pomo-pick-sub">到点自动停止计时并提醒你</div>
+      <div class="pomo-pick-opts">
+        <button data-min="10" onclick="pickPomo(10)"><b>10</b><span>分钟 · 1 块</span></button>
+        <button data-min="20" onclick="pickPomo(20)"><b>20</b><span>分钟 · 2 块</span></button>
+        <button data-min="30" onclick="pickPomo(30)"><b>30</b><span>分钟 · 3 块</span></button>
+        <button data-min="45" onclick="pickPomo(45)"><b>45</b><span>分钟 · 4.5 块</span></button>
+        <button data-min="60" onclick="pickPomo(60)"><b>60</b><span>分钟 · 6 块</span></button>
+        <button data-min="90" onclick="pickPomo(90)"><b>90</b><span>分钟 · 9 块</span></button>
+      </div>
+      <div class="pomo-pick-foot"><button onclick="closePomoPick()">取消</button></div>
+    </div>
+  </div>
+
+  <div id="shareMask" class="share-mask hide">
+    <img id="shareImg" alt="统计报表">
+    <div class="share-actions">
+      <button style="background:#F2EDE8;color:#6B625C" onclick="closeShare()">关闭</button>
+      <button style="background:#E8B4A8;color:#fff" onclick="downloadShare()">保存图片</button>
+    </div>
+  </div>
+
+  <div id="recMask" class="rec-mask hide">
+    <div class="rec-box">
+      <div class="rec-hd"><span id="recTitle">补录记录</span><button class="rec-x" onclick="closeRec()">×</button></div>
+      <div class="rec-row"><label>任务</label><select id="recTask"></select></div>
+      <div class="rec-row"><label>开始</label><input type="datetime-local" id="recStart"></div>
+      <div class="rec-row"><label>结束</label><input type="datetime-local" id="recEnd"></div>
+      <div class="rec-row"><label>备注</label><input id="recNote" maxlength="60" placeholder="可选，如：学完排列组合"></div>
+      <div class="rec-err" id="recErr"></div>
+      <div class="rec-btns"><button class="rec-cancel" onclick="closeRec()">取消</button><button class="rec-ok" onclick="saveRec()">保存</button></div>
+    </div>
+  </div>
+
+  <div id="hModal" class="hm" onclick="if(event.target===this)closeHM()">
+    <div class="hm-box">
+      <button class="hm-x" onclick="closeHM()">×</button>
+      <div class="hm-m" id="hmMeters">0<small>米</small></div>
+      <div class="hm-sub" id="hmSub">0 块 · 累计 0 小时</div>
+      <div class="hm-stage" id="hmStage">地面</div>
+      <div class="hm-svg" id="hmSvg"></div>
+      <div class="hm-next" id="hmNext"></div>
+    </div>
+  </div>
 <canvas id="vineCanvas"></canvas>
 
 <nav>
@@ -14566,7 +14594,7 @@ let db = load();
   }
 })();
 
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('保存失败：'+e.message); } if(typeof scheduleAutoBackup === 'function') scheduleAutoBackup(); if(typeof scheduleCloudSave === 'function') scheduleCloudSave(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ uiAlert('保存失败：'+e.message); } if(typeof scheduleAutoBackup === 'function') scheduleAutoBackup(); if(typeof scheduleCloudSave === 'function') scheduleCloudSave(); }
 /* ================= 云同步（YesApi） ================= */
 const CLOUD = {
   file:'timer_data.json',
@@ -15835,7 +15863,7 @@ function checkForgotten(){
   var name = (db.tasks.find(function(t){ return t.id === r.t; }) || {}).name || '当前任务';
   var ask = '检测到你离开过「' + name + '」，离开期间（' + fmt(gapMs) + '）还在计时。\n\n'
     + '确定 = 全部计入（算到刚才）\n取消 = 只算到离开时（' + fmt(awayTo - awayFrom) + ' 前）';
-  var keep = window.confirm(ask);
+  var keep = false;
   r.segs = r.segs || [];
   if(keep){
     r.segs.push({ s: awayFrom, e: now });     // 计入：从开始一直算到现在
@@ -16157,10 +16185,56 @@ function addTask(){
   resetNewTag();
   save(); renderAll(false);
 }
+/* ===== 自定义弹窗：替代 prompt/alert/confirm，统一 APP 风格 ===== */
+var _uiResolve = null, _uiHasInput = false;
+function _uiOpen(cfg){
+  var m = document.getElementById('uiMask');
+  if(!m) return;
+  document.getElementById('uiMsg').textContent = cfg.msg || '';
+  var inp = document.getElementById('uiInput');
+  _uiHasInput = !!cfg.input;
+  if(cfg.input){
+    inp.classList.remove('hide');
+    inp.value = cfg.value || '';
+    inp.maxLength = cfg.maxlength || 16;
+  } else {
+    inp.classList.add('hide');
+  }
+  var c = document.getElementById('uiCancel');
+  c.style.display = (cfg.cancel === false) ? 'none' : '';
+  c.textContent = cfg.cancelText || '取消';
+  document.getElementById('uiOk').textContent = cfg.okText || '确定';
+  _uiResolve = cfg.resolve || null;
+  m.classList.remove('hide');
+  if(cfg.input){ setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} }, 80); }
+}
+function _uiClose(val){
+  var m = document.getElementById('uiMask');
+  if(m) m.classList.add('hide');
+  var r = _uiResolve; _uiResolve = null;
+  if(r){ try{ r(val); }catch(e){ console.error(e); } }
+}
+function _uiOk(){ _uiClose(_uiHasInput ? document.getElementById('uiInput').value : true); }
+function _uiCancel(){ _uiClose(_uiHasInput ? null : false); }
+function _uiTapMask(){ if(document.getElementById('uiCancel').style.display !== 'none') _uiCancel(); }
+function uiAlert(msg, okText){
+  return new Promise(function(res){ _uiOpen({ msg:msg, cancel:false, okText:okText || '知道了', resolve:function(){ res(); } }); });
+}
+function uiConfirm(msg, okText){
+  return new Promise(function(res){ _uiOpen({ msg:msg, okText:okText || '确定', resolve:function(v){ res(v === true); } }); });
+}
+function uiPrompt(msg, def, maxlength){
+  return new Promise(function(res){
+    _uiOpen({ msg:msg, input:true, value:def || '', maxlength:maxlength || 16,
+      resolve:function(v){ res(v === null ? null : String(v)); } });
+  });
+}
+
 function renameTask(id){
   const t = db.tasks.find(x => x.id === id); if(!t) return;
-  const v = prompt('修改任务名称', t.name);
-  if(v && v.trim()){ t.name = v.trim().slice(0,16); save(); renderAll(false); }
+  uiPrompt('修改任务名称', t.name, 16).then(function(v){
+    if(v && v.trim()){ t.name = v.trim().slice(0,16); save(); renderAll(false); }
+  });
 }
 function delTask(id){
   const t = db.tasks.find(x => x.id === id); if(!t) return;
@@ -16960,7 +17034,7 @@ function startPomodoro(mins){
       if(el) el.classList.remove('on');
       try{ if(navigator.vibrate) navigator.vibrate([220, 110, 220, 110, 220]); }catch(e){}
       stopTimer();
-      alert('⏱ 专注完成！已自动停止计时，休息一下～');
+      uiAlert('⏱ 专注完成！已自动停止计时，休息一下～');
       return;
     }
     updatePomoBadge();
@@ -17485,7 +17559,7 @@ async function loadHandle(){
 
 async function pickBackupFile(){
   if(!window.showSaveFilePicker){
-    alert('当前环境不支持「自动备份到文件」。\n\n请用下面的「立即导出备份」，文件会保存到手机的「下载」文件夹，之后用「选择备份文件导入」恢复即可。');
+    uiAlert('当前环境不支持「自动备份到文件」。\n\n请用下面的「立即导出备份」，文件会保存到手机的「下载」文件夹，之后用「选择备份文件导入」恢复即可。');
     return;
   }
   try{
@@ -17496,8 +17570,8 @@ async function pickBackupFile(){
     _bkHandle = h;
     await saveHandle(h);
     await writeBackupNow();
-    alert('已绑定！以后每次数据变化都会自动写入这个文件。\n浏览器清缓存、换浏览器都不影响，导入该文件即可恢复。');
-  }catch(e){ if(e.name !== 'AbortError') alert('绑定失败：' + e.message); }
+    uiAlert('已绑定！以后每次数据变化都会自动写入这个文件。\n浏览器清缓存、换浏览器都不影响，导入该文件即可恢复。');
+  }catch(e){ if(e.name !== 'AbortError') uiAlert('绑定失败：' + e.message); }
 }
 
 async function writeBackupNow(){
@@ -17587,7 +17661,7 @@ function backupBeforeImport(){
 function applyImport(d, label){
   var errs = validateImportData(d);
   if(errs.length){
-    alert('导入被拒绝，数据有问题：\n\n· ' + errs.slice(0, 6).join('\n· ') + (errs.length > 6 ? '\n…共 ' + errs.length + ' 处' : '') + '\n\n本地数据没有被改动。');
+    uiAlert('导入被拒绝，数据有问题：\n\n· ' + errs.slice(0, 6).join('\n· ') + (errs.length > 6 ? '\n…共 ' + errs.length + ' 处' : '') + '\n\n本地数据没有被改动。');
     return false;
   }
   backupBeforeImport();
@@ -17610,7 +17684,7 @@ async function importFromFile(inp){
   try{
     const d = JSON.parse(txt);
     applyImport(d, '文件');
-  }catch(e){ alert('导入失败：' + e.message); }
+  }catch(e){ uiAlert('导入失败：' + e.message); }
 }
 
 (async function restoreBackupHandle(){
@@ -17645,7 +17719,7 @@ function copyData(){
   if(window.AndroidBridge && window.AndroidBridge.copyText){
     try{ window.AndroidBridge.copyText(data); return; }catch(e){}
   }
-  const done = ()=>alert('已复制，可粘贴到备忘录保存');
+  const done = ()=>uiAlert('已复制，可粘贴到备忘录保存');
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(data).then(done).catch(()=>fallbackCopy(data, done));
   }else fallbackCopy(data, done);
@@ -17654,14 +17728,14 @@ function fallbackCopy(text, cb){
   const ta = document.createElement('textarea');
   ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
   document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); cb(); }catch(e){ alert('复制失败，请用导出'); }
+  try{ document.execCommand('copy'); cb(); }catch(e){ uiAlert('复制失败，请用导出'); }
   ta.remove();
 }
 function doImport(){
   const v = document.getElementById('importBox').value.trim();
   if(!v){ toast('请先粘贴 JSON'); return; }
   let obj;
-  try{ obj = JSON.parse(v); }catch(e){ alert('JSON 格式不对：'+e.message); return; }
+  try{ obj = JSON.parse(v); }catch(e){ uiAlert('JSON 格式不对：'+e.message); return; }
   if(applyImport(obj, '粘贴')) document.getElementById('importBox').value = '';
 }
 function clearAll(ev){
