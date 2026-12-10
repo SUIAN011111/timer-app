@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 135,
+  "pageVersion": 136,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "主干藏到成就框之后，分支从框后冲出、沿框沿横向走、末端钩下，形成环抱。"
+  "notes": "分支形态改为：陡着冲出框顶、平缓斜跨框沿、末端钩下，像手指从背后扣住边框。"
 }

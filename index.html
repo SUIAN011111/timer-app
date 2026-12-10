@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=135;
+<script>window.__splashHold=true;window.__BUILD_VER=136;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16388,12 +16388,12 @@ function drawVine(){
     var hookDir = (bx < W / 2) ? 1 : -1;               /* 朝页面内侧环抱 */
     for(var i = 0; i < steps; i++){
       var tt = i / steps;
-      if(tt < 0.46){                                    /* ① 斜上冲出卡片顶部 */
-        a = ang + (rnd() - 0.5) * 0.22;
-      } else if(tt < 0.78){                             /* ② 严格水平，沿框沿上方向内走 */
-        a = (hookDir > 0 ? 0 : Math.PI);
-      } else {                                          /* ③ 末端向内钩下，扣住框沿 */
-        a = (hookDir > 0 ? 1.5 : Math.PI - 1.5);
+      if(tt < 0.45){                                    /* ① 陡着冲出卡片顶部 */
+        a = -Math.PI / 2 + dir * 0.22;
+      } else if(tt < 0.82){                             /* ② 平缓斜着横跨框顶，像手指搭上去 */
+        a = (dir > 0 ? 0 : Math.PI) + dir * (0.14 + rnd() * 0.12);
+      } else {                                          /* ③ 末端钩下，扣住框沿 */
+        a = (dir > 0 ? 1.5 : Math.PI - 1.5);
       }
       var nx = cx + Math.cos(a) * 9;
       var ny = cy + Math.sin(a) * 9;
@@ -16412,16 +16412,16 @@ function drawVine(){
   }
   for(var t2 = 0; t2 < trunks.length; t2++){
     var tr = trunks[t2];
-    for(var k2 = 3; k2 < tr.pts.length; k2 += 2){
+    for(var k2 = 2; k2 < tr.pts.length; k2 += 1){
       var pp = tr.pts[k2], pn = tr.pts[k2 - 1] || pp;
       var endA = tr.anchors[(pp.seg || 0) + 1];
       /* 这一段通往的成就之后还有成就解锁 → 这段已长满；否则按当前段内进度长 */
       var done = !!(endA && endA.ci >= 0 && (endA.ci + 1) <= openIdx);
-      var prob = done ? 0.84 : (0.24 + 0.62 * frac);
+      var prob = done ? 0.42 : (0.12 + 0.34 * frac);
       if(rnd() > prob) continue;
       var dir = rnd() > 0.5 ? 1 : -1;
-      var ang0 = -Math.PI / 2 + dir * (0.16 + rnd() * 1.0);  /* 向上扇开，像伸出胳膊 */
-      growBranch(pp.x, pp.y, ang0, 62 + rnd() * 30, 1);
+      var ang0 = -Math.PI / 2 + dir * (0.62 + rnd() * 0.42);  /* 斜着跨过框顶，从两侧扣上来 */
+      growBranch(pp.x, pp.y, ang0, 100 + rnd() * 40, 1);
     }
   }
 
