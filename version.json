@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 121,
+  "pageVersion": 122,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓改为随页面滚动（褐色枝条+绿叶）；标签面板误触修复；方块堆镜头再拉远并加大俯视。"
+  "notes": "修复透明 toast 遮挡导致的点击失效：toast 隐藏时不再拦截触摸，标签选择恢复正常。"
 }

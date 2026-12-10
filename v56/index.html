@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=121;
+<script>window.__splashHold=true;window.__BUILD_VER=122;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17682,7 +17682,7 @@ function toast(msg, opts){
   if(!el){
     el = document.createElement('div');
     el.id = '__toast';
-    el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:86%;background:rgba(70,64,60,.95);color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;line-height:1.5;z-index:999999;opacity:0;transition:opacity .25s;text-align:center;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(80,60,50,.22)';
+    el.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:86%;background:rgba(70,64,60,.95);color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;line-height:1.5;z-index:999999;opacity:0;pointer-events:none;transition:opacity .25s;text-align:center;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(80,60,50,.22)';
     document.body.appendChild(el);
   }
   el.innerHTML = '';
@@ -17693,12 +17693,13 @@ function toast(msg, opts){
     var b = document.createElement('b');
     b.textContent = opts.undoText || '撤销';
     b.style.cssText = 'color:#FFC9BD;font-weight:700;white-space:nowrap;padding:2px 4px';
-    b.onclick = function(){ el.style.opacity = '0'; clearTimeout(el.__t); try{ opts.undo(); }catch(e){ console.warn(e); } };
+    b.onclick = function(){ el.style.opacity = '0'; el.style.pointerEvents = 'none'; clearTimeout(el.__t); try{ opts.undo(); }catch(e){ console.warn(e); } };
     el.appendChild(b);
   }
   el.style.opacity = '1';
+  el.style.pointerEvents = opts.undo ? 'auto' : 'none';
   clearTimeout(el.__t);
-  el.__t = setTimeout(function(){ el.style.opacity = '0'; }, opts.ms || 2600);
+  el.__t = setTimeout(function(){ el.style.opacity = '0'; el.style.pointerEvents = 'none'; }, opts.ms || 2600);
 }
 /* ================= 任务明细页 ================= */
 let _detailTask = null;
