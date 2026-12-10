@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 140,
+  "pageVersion": 141,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复标签面板点不动：弹出时收起键盘，触摸抬起即判定标签（不等 click）。"
+  "notes": "标签气泡改为元素级直接绑定 pointerup/click，加 touch-action，彻底绕开事件委托。"
 }

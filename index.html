@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=140;
+<script>window.__splashHold=true;window.__BUILD_VER=141;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -326,7 +326,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .t-tag.on{color:#C9908A;background:rgba(224,175,168,.16)}
 .tag-pop-mask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(250,247,245,.28);backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);animation:tpFade .18s ease}
 @keyframes tpFade{from{opacity:0}to{opacity:1}}
-.tag-bub{position:fixed;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;
+.tag-bub{position:fixed;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   padding:9px 14px 9px 12px;border-radius:20px;z-index:9501;white-space:nowrap;
   background:linear-gradient(148deg, rgba(255,255,255,.95), rgba(255,251,249,.88));
   backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);
@@ -16015,6 +16015,13 @@ function openTagPop(anchorEl, cur, onPick){
   var GAP = 12, editing = false;
 
   var _openAt = Date.now();
+  var picked = false;
+  function pickVal(val){
+    if(picked) return;
+    picked = true;
+    mask.remove();
+    try{ onPick(val); }catch(err){ if(typeof toast === 'function') toast('选择标签出错：' + err.message); }
+  }
   var hint = document.createElement('div');
   hint.className = 'tag-hint';
   hint.textContent = '长按气泡可编辑标签';
@@ -16031,6 +16038,20 @@ function openTagPop(anchorEl, cur, onPick){
       var ico = TAG_ICON[v] || '🏷';
       b.innerHTML = '<span class="tb-ico">' + ico + '</span><span>' + esc(v || '无标签') + '</span>' + (v ? '<i class="tb-x">×</i>' : '');
       b.style.left = '-999px'; b.style.top = '-999px'; b.style.visibility = 'hidden';
+      /* 元素级绑定：不依赖事件委托，WebView 里最稳 */
+      (function(el, val){
+        el.addEventListener('pointerup', function(ev){
+          if(editing || lpFired) return;
+          ev.stopPropagation();
+          try{ ev.preventDefault(); }catch(e){}
+          pickVal(val);
+        });
+        el.addEventListener('click', function(ev){
+          if(editing) return;
+          ev.stopPropagation();
+          pickVal(val);
+        });
+      })(b, v);
       mask.appendChild(b);
       items.push({ el: b, v: v, i: items.length });
     }
@@ -16111,10 +16132,8 @@ function openTagPop(anchorEl, cur, onPick){
     if(!it) return;
     if(editing) return;
     if(Date.now() - _openAt < 120) return;
-    e.preventDefault();
-    touchPicked = true;
-    var v2 = it.getAttribute('data-v');
-    mask.remove(); onPick(v2);
+    try{ e.preventDefault(); }catch(err){}
+    pickVal(it.getAttribute('data-v'));
   }, { passive: false });
 
   function askNewTag(){
@@ -16158,9 +16177,7 @@ function openTagPop(anchorEl, cur, onPick){
     var it = e.target.closest && e.target.closest('.tag-bub');
     if(it){
       if(editing) return;
-      if(touchPicked) return;                /* 触摸抬起时已处理 */
-      var v2 = it.getAttribute('data-v');
-      mask.remove(); onPick(v2); return;
+      pickVal(it.getAttribute('data-v')); return;
     }
     if(e.target.closest && e.target.closest('.tag-new-box')) return;
     if(Date.now() - _openAt < 120) return;   /* 刚弹出时的误触保护 */
