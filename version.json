@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 138,
+  "pageVersion": 139,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "树枝改为：根部在成就框背后（边缘处消失），末端折向框正面表面搭上去，带轻微弧度。"
+  "notes": "移除成就页藤蔓装饰，页面恢复干净。"
 }
