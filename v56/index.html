@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=143;
+<script>window.__splashHold=true;window.__BUILD_VER=144;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16205,12 +16205,7 @@ function bindNewTagBtn(){
     lpFired = false;
     lpTimer = setTimeout(function(){
       lpFired = true;
-      openTagPop(b, _newTag, function(v){
-        _newTag = v; syncNewTagBtn();
-        var el = document.getElementById('newTask');
-        var nm = el ? (el.value || '').trim() : '';
-        if(nm) doAddTask(nm);        /* 输入框有内容：选完标签直接添加，不用再点一次 */
-      });
+      openTagPop(b, _newTag, function(v){ _newTag = v; syncNewTagBtn(); });
     }, 420);
   }, { passive: true });
   b.addEventListener('touchend', function(e){ clearTimeout(lpTimer); if(lpFired){ e.preventDefault(); } }, { passive: false });
@@ -17857,7 +17852,8 @@ function delDayTask(taskId, dayStr){
 
 function renderSet(){
   document.getElementById('dbCount').textContent =
-    db.sessions.length + ' 条记录 / ' + db.tasks.length + ' 个任务';
+    db.sessions.length + ' 条记录 / ' + db.tasks.length + ' 个任务' +
+    ' · v' + (window.__BUILD_VER || '?');
   try{
     var gi = document.getElementById('cloudGistInput');
     if(gi && !gi.value) gi.value = cloudGist();

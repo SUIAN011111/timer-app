@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 143,
+  "pageVersion": 144,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复点标签按钮选完标签不添加任务：输入框有内容时选完自动添加；修短按标签按钮的变量未定义报错。"
+  "notes": "回退标签按钮的自动添加；设置页显示当前版本号，便于确认是否加载到新版。"
 }
