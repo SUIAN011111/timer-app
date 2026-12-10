@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=148;
+<script>window.__splashHold=true;window.__BUILD_VER=149;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16225,6 +16225,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
   });
 }
 function openTaskTagPop(id, el){
+  if(document.getElementById('tagPopMask')) return;   /* 面板已开：忽略穿透点击 */
   var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
   logOp('⚠ 点了任务卡片的标签（不是新增流程）｜任务="' + t.name + '"');
   openTagPop(el, t.tag || '', function(v){
@@ -16607,42 +16608,30 @@ function addTask(){
   const name = (el.value || '').trim();
   logOp('点添加｜输入框="' + name + '"｜已有标签="' + _newTag + '"');
   if(!name){ el.focus(); logOp('→ 名字为空，只聚焦，不弹面板'); return; }
-  if(!_newTag){
-    /* 还没选标签：先弹标签面板，选完直接完成添加，不用再点一次 */
-    var btn = document.getElementById('newTaskTagBtn');
-    if(btn && typeof openTagPop === 'function'){
-      _pendingTaskName = name;              /* 存到外层，防止闭包变量丢失 */
-      var _pendName = name;
-      openTagPop(btn, '', function(v){
-        logOp('新增流程选标签="' + v + '"｜待添加名="' + _pendingTaskName + '"');
-        _newTag = v || '';
-        syncNewTagBtn();
-        var nm = _pendingTaskName;
-        _pendingTaskName = '';
-        if(!nm){
-          var cur = (document.getElementById('newTask').value || '').trim();
-          nm = cur;
-        }
-        if(!nm){ if(typeof toast==='function') toast('任务名是空的，请重新输入'); return; }
-        doAddTask(nm);
-      }, function(){
-        /* 面板被点空白关掉：不选标签也照样把任务加上 */
-        logOp('新增流程点空白关闭 → 无标签直接添加');
-        if(_pendingTaskName){
-          var nm2 = _pendingTaskName; _pendingTaskName = '';
-          doAddTask(nm2);
-        }
-      });
-      return;
-    }
+  /* 先把任务加上（保证不丢），再弹面板补标签 */
+  var newId = doAddTask(name);
+  logOp('先添加任务 id=' + newId + '，再弹面板补标签');
+  if(!newId) return;
+  if(_newTag) return;                     /* 已有标签就不用弹了 */
+  var btn = document.getElementById('newTaskTagBtn');
+  if(btn && typeof openTagPop === 'function'){
+    openTagPop(btn, '', function(v){
+      logOp('补标签="' + v + '"');
+      var t = db.tasks.find(function(x){ return x.id === newId; });
+      if(t){
+        t.tag = v || '';
+        save(); renderAll(false);
+        if(typeof toast === 'function') toast(v ? '已添加「' + t.name + '」· ' + v : '已添加「' + t.name + '」');
+      }
+    });
   }
-  doAddTask(name);
 }
 function doAddTask(name){
   try{
     logOp('doAddTask 入参="' + name + '"｜当前任务数=' + db.tasks.length);
-    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); logOp('→ 名字空，放弃添加'); return; }
-    db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
+    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); logOp('→ 名字空，放弃添加'); return ''; }
+    var _nid = uid();
+    db.tasks.push({ id:_nid, name: name.slice(0,16), tag: _newTag || '' });
     var el = document.getElementById('newTask');
     if(el) el.value = '';
     resetNewTag();
@@ -16658,8 +16647,10 @@ function doAddTask(name){
         if(node && node.scrollIntoView) node.scrollIntoView({ block:'center', behavior:'smooth' });
       }, 140);
     }catch(e){}
+    return _nid;
   }catch(e){
     if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
+    return '';
   }
 }
 /* ===== 自定义任务选择器：替代 select 系统控件 ===== */
