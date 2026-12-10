@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=141;
+<script>window.__splashHold=true;window.__BUILD_VER=142;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16555,6 +16555,7 @@ function clearDemo600(){
   save(); renderAll(false);
   if(typeof toast==='function') toast(n ? '已清除 ' + n + ' 条演示记录' : '没有演示记录');
 }
+var _pendingTaskName = '';
 function addTask(){
   const el = document.getElementById('newTask');
   const name = (el.value || '').trim();
@@ -16563,10 +16564,18 @@ function addTask(){
     /* 还没选标签：先弹标签面板，选完直接完成添加，不用再点一次 */
     var btn = document.getElementById('newTaskTagBtn');
     if(btn && typeof openTagPop === 'function'){
+      _pendingTaskName = name;              /* 存到外层，防止闭包变量丢失 */
       openTagPop(btn, '', function(v){
         _newTag = v || '';
         syncNewTagBtn();
-        doAddTask(name);
+        var nm = _pendingTaskName;
+        _pendingTaskName = '';
+        if(!nm){
+          var cur = (document.getElementById('newTask').value || '').trim();
+          nm = cur;
+        }
+        if(!nm){ if(typeof toast==='function') toast('任务名是空的，请重新输入'); return; }
+        doAddTask(nm);
       });
       return;
     }
@@ -16574,11 +16583,18 @@ function addTask(){
   doAddTask(name);
 }
 function doAddTask(name){
-  db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
-  var el = document.getElementById('newTask');
-  if(el) el.value = '';
-  resetNewTag();
-  save(); renderAll(false);
+  try{
+    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); return; }
+    db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
+    var el = document.getElementById('newTask');
+    if(el) el.value = '';
+    resetNewTag();
+    save();
+    renderAll(false);
+    if(typeof toast==='function') toast('已添加「' + name.slice(0,16) + '」');
+  }catch(e){
+    if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
+  }
 }
 /* ===== 自定义任务选择器：替代 select 系统控件 ===== */
 function setRecTask(id){

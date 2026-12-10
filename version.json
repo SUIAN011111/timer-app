@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 141,
+  "pageVersion": 142,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "标签气泡改为元素级直接绑定 pointerup/click，加 touch-action，彻底绕开事件委托。"
+  "notes": "添加任务加成功/失败提示，任务名改外层变量兜底，便于定位标签选中后未添加的问题。"
 }
