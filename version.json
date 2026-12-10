@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 125,
+  "pageVersion": 126,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓：方向沿解锁顺序向下+局部乱爬，条数/长度/叶片随解锁进度增长，已解锁区域更茂盛，叶片加大提亮。"
+  "notes": "藤蔓两层生长：长度按已解锁到第几个框（不越界），密度按框内进度（先变茂盛，再等下一个框解锁才继续延伸）。"
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=125;
+<script>window.__splashHold=true;window.__BUILD_VER=126;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16195,9 +16195,35 @@ function drawVine(){
   var W = sec.clientWidth || window.innerWidth;
   if(!W || W < 60) return;
 
-  var allCards = sec.querySelectorAll('.ach');
-  var cards = sec.querySelectorAll('.ach.open');
-  if(!cards.length || !allCards.length){ cv.style.display = 'none'; return; }
+  /* ---- 解锁进度：到第几个框、以及框内的连续进度 ---- */
+  var all = (typeof allLandmarks === 'function') ? allLandmarks() : [];
+  var meters = (typeof totalMinutesAll === 'function') ? Math.floor(totalMinutesAll() / 10) * 10 : 0;
+  var openIdx = -1, nextH = null;
+  for(var i = 0; i < all.length; i++){
+    if(meters >= all[i].h){ openIdx = i; }
+    else { nextH = all[i].h; break; }
+  }
+  if(openIdx < 0){ cv.style.display = 'none'; return; }
+  var lastH = all[openIdx].h;
+  var frac = (nextH && nextH > lastH)
+    ? Math.min(1, Math.max(0, (meters - lastH) / (nextH - lastH)))
+    : 1;
+
+  var cardEls = sec.querySelectorAll('.ach');
+  if(!cardEls.length){ cv.style.display = 'none'; return; }
+
+  var secRect = sec.getBoundingClientRect();
+  var idxLast = Math.min(openIdx, cardEls.length - 1);
+  var rLast = cardEls[idxLast].getBoundingClientRect();
+  var limitY = rLast.bottom - secRect.top;                      /* 当前已解锁到的位置 */
+  var rNext = (idxLast + 1 < cardEls.length) ? cardEls[idxLast + 1].getBoundingClientRect() : null;
+  var gapY = rNext ? Math.max(40, rNext.bottom - secRect.top - limitY) : 60;
+  /* 长度：严格不越过下一个框，只允许随段内进度轻微探出一点 */
+  var lenLimit = limitY + gapY * frac * 0.22;
+
+  /* ---- 两层生长：向远（lenLimit）+ 向宽（密度随 frac） ---- */
+  var dens = 0.30 + 0.58 * frac;              /* 段内越来越茂盛 */
+  var mainCount = 2 + Math.round(frac * 3);   /* 2 → 5 条 */
 
   var fullH = Math.max(600, sec.offsetHeight || 0);
   var dpr = Math.min(1.75, window.devicePixelRatio || 1);
@@ -16209,22 +16235,7 @@ function drawVine(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, fullH);
 
-  var secRect = sec.getBoundingClientRect();
-  /* 已解锁区域底部：藤蔓主要长在这一带 */
-  var unlockBottom = 0;
-  for(var i0 = 0; i0 < cards.length; i0++){
-    var rb = cards[i0].getBoundingClientRect().bottom - secRect.top;
-    if(rb > unlockBottom) unlockBottom = rb;
-  }
-  var ratio = cards.length / allCards.length;                 /* 解锁进度 */
-  var vh = window.innerHeight || 700;
-  /* 主蔓长度：随解锁进度增长，但至少覆盖近一屏 */
-  var mainLen = Math.max(unlockBottom * 1.3, vh * 0.85, fullH * 0.28);
-  if(mainLen > fullH) mainLen = fullH;
-  /* 主蔓条数：2 → 6 条随进度增加 */
-  var mainCount = 2 + Math.round(Math.min(1, ratio * 4) * 4);
-
-  var sd = 20261210;
+  var sd = 20261210 + openIdx * 977;
   function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
   var stemCol = 'rgba(152,124,98,', leafD = 'rgba(104,148,98,', leafL = 'rgba(148,188,138,', frameCol = 'rgba(186,162,144,';
 
@@ -16250,7 +16261,7 @@ function drawVine(){
   frameSeg(x0 + R, y0, x1 - R, y0);
   frameSeg(x0 + R, y1, x1 - R, y1);
 
-  /* ---------- 叶片（带叶尖与叶脉） ---------- */
+  /* ---------- 叶片 / 卷须 ---------- */
   function leaf(x, y, ang, sz){
     sz = sz || (4.4 + rnd() * 3.2);
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
@@ -16281,22 +16292,22 @@ function drawVine(){
     ctx.lineWidth = 0.85; ctx.strokeStyle = stemCol + '0.34)'; ctx.lineCap = 'round'; ctx.stroke();
   }
 
-  /* ---------- 生长：沿解锁方向（向下）为主，局部乱爬 ---------- */
+  /* ---------- 生长：向下为主 + 局部乱爬，到 lenLimit 停止 ---------- */
   var segs = [];
   var _bid = 0;
-  function grow(x, y, ang, len, depth, width){
+  function grow(x, y, ang, len, depth, width, limY){
     var bid = ++_bid;
     var cx = x, cy = y, a = ang;
     var steps = Math.max(4, Math.round(len / 13));
     for(var i = 0; i < steps; i++){
-      a += (rnd() - 0.5) * 0.88;                 /* 局部随机乱转（摆动更大） */
-      a += (Math.PI / 2 - a) * 0.042;            /* 轻微向下牵引：顺解锁方向但不僵直 */
+      a += (rnd() - 0.5) * 0.88;
+      a += (Math.PI / 2 - a) * 0.042;
       var nx = cx + Math.cos(a) * 13;
       var ny = cy + Math.sin(a) * 13;
       if(nx < 10){ nx = 10; a = Math.PI - a; }
       if(nx > W - 10){ nx = W - 10; a = Math.PI - a; }
       if(ny < 8){ ny = 8; a = -a; }
-      if(ny > fullH - 12){ ny = fullH - 12; a = -a; }
+      if(ny > limY){ break; }                    /* 到达本阶段边界即停止 */
       segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, w: width, a: a, bid: bid });
       cx = nx; cy = ny;
       if(depth > 0 && rnd() > 0.895){
@@ -16304,20 +16315,23 @@ function drawVine(){
              a + (rnd() > 0.5 ? 1 : -1) * (0.45 + rnd() * 0.7),
              len * (0.3 + rnd() * 0.3),
              depth - 1,
-             Math.max(0.8, width * 0.5));
+             Math.max(0.8, width * 0.5),
+             limY);
       }
     }
   }
 
-  /* 主蔓全部从左上角出发，整体朝下铺开 */
   for(var m = 0; m < mainCount; m++){
-    var sx = 10 + rnd() * 26;
-    var sy = 8 + rnd() * 30;
-    var sa = 0.35 + rnd() * 1.25;                 /* 初始方向：右下为主 */
-    grow(sx, sy, sa, mainLen * (0.72 + rnd() * 0.45), 2 + (m === 0 ? 1 : 0), 2.9 - m * 0.22);
+    var sx = 10 + rnd() * 70;
+    var sy = 8 + rnd() * Math.min(60, Math.max(16, lenLimit * 0.5));
+    var sa = 0.22 + rnd() * 1.15;      /* 偏右下的初始方向，便于横向铺满 */
+    /* 每条主蔓的终点略有高低差，避免末端齐平 */
+    var myLim = lenLimit + (rnd() - 0.5) * Math.min(46, gapY * 0.4);
+    if(myLim < 40) myLim = 40;
+    grow(sx, sy, sa, myLim * 2.4, 2 + (m === 0 ? 1 : 0), 2.9 - m * 0.2, myLim);
   }
 
-  /* ---------- 绘制：柔光层 + 主色层 ---------- */
+  /* ---------- 绘制 ---------- */
   var byB = {};
   for(var i1 = 0; i1 < segs.length; i1++){
     var b1 = segs[i1].bid;
@@ -16328,7 +16342,6 @@ function drawVine(){
   for(var k1 in byB) groups.push(byB[k1]);
   groups.sort(function(p, q){ return q[0].w - p[0].w; });
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
   function strokeGroup(arr, lw, color){
     ctx.beginPath();
     ctx.moveTo(arr[0].x1, arr[0].y1);
@@ -16343,28 +16356,26 @@ function drawVine(){
     }
     ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
   }
-  /* 柔光（让枝条有体积感，不显脏） */
   for(var g0 = 0; g0 < groups.length; g0++){
     strokeGroup(groups[g0], groups[g0][0].w + 2.6, stemCol + '0.09)');
   }
-  /* 主色 */
   for(var g1 = 0; g1 < groups.length; g1++){
     strokeGroup(groups[g1], groups[g1][0].w, stemCol + Math.min(0.58, 0.26 + groups[g1][0].w * 0.12).toFixed(2) + ')');
   }
 
-  /* ---------- 叶片与卷须：已解锁区域更茂盛 ---------- */
+  /* ---------- 叶片：越靠近已解锁前沿越密（向宽生长） ---------- */
   for(var j = 0; j < segs.length; j++){
     var s2 = segs[j];
-    var near = s2.y2 < unlockBottom + 50;          /* 在已解锁区域附近 */
-    var skip = near ? 0.50 : 0.84;                 /* 已解锁区：50% 长叶；未解锁：16% */
+    var t = Math.min(1, Math.max(0, s2.y2 / Math.max(1, lenLimit)));
+    var skip = 1 - (0.20 + dens * 0.62) * (0.45 + 0.55 * t);
     if(rnd() > skip) leaf(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 1.6);
     if(j % 24 === 0 && rnd() > 0.42) tendril(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 0.7, 8 + rnd() * 8);
   }
 
-  /* ---------- 已解锁卡片缠绕（攀附感） ---------- */
-  var maxWrap = Math.min(cards.length, 10);
+  /* ---------- 已解锁卡片缠绕 ---------- */
+  var maxWrap = Math.min(idxLast + 1, 12);
   for(var c = 0; c < maxWrap; c++){
-    var rc = cards[c].getBoundingClientRect();
+    var rc = cardEls[c].getBoundingClientRect();
     var cx2 = rc.left - secRect.left, cy2 = rc.top - secRect.top;
     var wx = cx2 - 2 + rnd() * 5, wy = cy2 + 2 + rnd() * 5;
     ctx.beginPath();
