@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=130;
+<script>window.__splashHold=true;window.__BUILD_VER=131;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16226,7 +16226,7 @@ function drawVine(){
   var secRect = sec.getBoundingClientRect();
   var sd = 20261210 + openIdx * 977;
   function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
-  var stemCol = 'rgba(152,124,98,', leafD = 'rgba(104,148,98,', leafL = 'rgba(148,188,138,', frameCol = 'rgba(186,162,144,';
+  var stemCol = 'rgba(88,62,42,', leafD = 'rgba(60,92,54,', leafL = 'rgba(100,138,86,', frameCol = 'rgba(162,136,118,';
 
   /* ---------- 做旧边框 ---------- */
   var pad = 8, R = 14;
@@ -16252,7 +16252,7 @@ function drawVine(){
 
   /* ---------- 叶片 / 卷须 ---------- */
   function leaf(x, y, ang, sz){
-    sz = sz || (4.2 + rnd() * 3.0);
+    sz = sz || (5.4 + rnd() * 3.8);
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     var dark = rnd() > 0.45;
     ctx.beginPath();
@@ -16293,9 +16293,11 @@ function drawVine(){
     curRow.items.push({
       i: i2,
       x: rc.left - secRect.left + rc.width / 2,
-      y: cTop + rc.height * 0.42,
+      y: cTop + 7,
       left: rc.left - secRect.left,
-      right: rc.right - secRect.left
+      right: rc.right - secRect.left,
+      top: cTop,
+      h: rc.height
     });
   }
   if(!rows.length){ cv.style.display = 'none'; return; }
@@ -16358,7 +16360,15 @@ function drawVine(){
       anchors.push({ x: pf.x, y: pf.y, ci: -1 });
     }
     for(var q = 0; q < row.items.length; q++){
-      anchors.push({ x: row.items[q].x, y: row.items[q].y, ci: row.items[q].i, ext: row.items[q].ext });
+      var itq = row.items[q];
+      if(itq.ext){
+        anchors.push({ x: itq.x, y: itq.y, ci: itq.i, ext: true });
+      } else {
+        /* 沿成就框上沿攀爬：左边缘 -> 顶部中间 -> 右边缘，不压中间内容 */
+        anchors.push({ x: itq.left + 4, y: itq.top + 9, ci: itq.i });
+        anchors.push({ x: itq.left + (itq.right - itq.left) * 0.5, y: itq.top + 3, ci: itq.i });
+        anchors.push({ x: itq.right - 4, y: itq.top + 9, ci: itq.i });
+      }
     }
     trunks.push({ pts: smoothPath(anchors), anchors: anchors });
   }
@@ -16376,6 +16386,7 @@ function drawVine(){
     var steps = Math.max(3, Math.round(len / 11));
     for(var i = 0; i < steps; i++){
       a += (rnd() - 0.5) * 0.72;
+      if(Math.sin(a) < 0.06) a = Math.PI - a;          /* 只向下垂，不往上飞 */
       var nx = cx + Math.cos(a) * 11;
       var ny = cy + Math.sin(a) * 11;
       if(nx < 10){ nx = 10; a = Math.PI - a; }
@@ -16398,11 +16409,11 @@ function drawVine(){
       var endA = tr.anchors[(pp.seg || 0) + 1];
       /* 这一段通往的成就之后还有成就解锁 → 这段已长满；否则按当前段内进度长 */
       var done = !!(endA && endA.ci >= 0 && (endA.ci + 1) <= openIdx);
-      var prob = done ? 0.68 : (0.14 + 0.68 * frac);
+      var prob = done ? 0.50 : (0.12 + 0.52 * frac);
       if(rnd() > prob) continue;
       var dir = rnd() > 0.5 ? 1 : -1;
-      var ang0 = Math.atan2(pp.y - pn.y, pp.x - pn.x) + dir * (0.7 + rnd() * 0.9);
-      growBranch(pp.x, pp.y, ang0, 22 + rnd() * 40, 1);
+      var ang0 = Math.PI / 2 + dir * (0.22 + rnd() * 1.05);   /* 向下偏左/右 */
+      growBranch(pp.x, pp.y, ang0, 16 + rnd() * 30, 1);
     }
   }
 
@@ -16439,13 +16450,24 @@ function drawVine(){
   branchGroups.sort(function(p, q){ return q.depth - p.depth; });
   for(var g = 0; g < branchGroups.length; g++){
     var gr = branchGroups[g];
-    var lw2 = gr.depth === 1 ? 1.7 : 1.05;
-    strokeSegs(gr.pts, lw2 + 2.2, stemCol + '0.08)');
-    strokeSegs(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.50)' : '0.42)'));
+    var lw2 = gr.depth === 1 ? 1.9 : 1.15;
+    strokeSegs(gr.pts, lw2 + 2.4, 'rgba(44,28,16,0.26)');
+    strokeSegs(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.88)' : '0.74)'));
   }
   for(var t3 = 0; t3 < trunks.length; t3++){
-    strokePts(trunks[t3].pts, 3.2 + 2.8, stemCol + '0.10)');
-    strokePts(trunks[t3].pts, 3.2, stemCol + '0.62)');
+    var tp = trunks[t3].pts;
+    /* 立体：投影 -> 深色底 -> 主色 -> 左上高光 */
+    ctx.save();
+    ctx.shadowColor = 'rgba(44,28,16,0.42)';
+    ctx.shadowBlur = 4.2; ctx.shadowOffsetY = 1.8;
+    strokePts(tp, 6.6, 'rgba(44,28,16,0.30)');
+    ctx.restore();
+    strokePts(tp, 6.0, 'rgba(44,28,16,0.42)');
+    strokePts(tp, 3.4, stemCol + '0.94)');
+    ctx.save();
+    ctx.translate(-0.8, -0.9);
+    strokePts(tp, 1.1, 'rgba(198,166,132,0.34)');
+    ctx.restore();
   }
 
   /* ---------- 叶片 ---------- */
@@ -16455,7 +16477,7 @@ function drawVine(){
       var q4 = tr4.pts[k4], q5 = tr4.pts[k4 + 1] || q4;
       var endA4 = tr4.anchors[(q4.seg || 0) + 1];
       var done4 = !!(endA4 && endA4.ci >= 0 && (endA4.ci + 1) <= openIdx);
-      var dens = done4 ? 0.62 : (0.20 + 0.55 * frac);
+      var dens = done4 ? 0.86 : (0.34 + 0.62 * frac);
       if(rnd() > dens) continue;
       leaf(q4.x, q4.y, Math.atan2(q5.y - q4.y, q5.x - q4.x) + (rnd() - 0.5) * 1.5);
     }
@@ -16465,8 +16487,8 @@ function drawVine(){
   }
   for(var g3 = 0; g3 < branchGroups.length; g3++){
     var bg = branchGroups[g3].pts;
-    for(var k6 = 0; k6 < bg.length; k6 += 2){
-      if(rnd() > 0.42) leaf(bg[k6].x2, bg[k6].y2, bg[k6].a + (rnd() - 0.5) * 1.6);
+    for(var k6 = 0; k6 < bg.length; k6 += 1){
+      if(rnd() > 0.62) leaf(bg[k6].x2, bg[k6].y2, bg[k6].a + (rnd() - 0.5) * 1.8);
     }
   }
 }
