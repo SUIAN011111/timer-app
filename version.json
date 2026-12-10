@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 129,
+  "pageVersion": 130,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓分段茂盛：已走过的段长满、当前段按进度长；第二排主干从第一排第一个成就处分叉。"
+  "notes": "藤蔓换行延伸改为从本行第一个成就向下生长，不再从行末斜连到下一行。"
 }

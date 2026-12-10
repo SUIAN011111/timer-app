@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=129;
+<script>window.__splashHold=true;window.__BUILD_VER=130;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16303,15 +16303,22 @@ function drawVine(){
   /* 最后一行按段内进度向下一张卡片探出一小段 */
   var lastRow = rows[rows.length - 1];
   var lastItem = lastRow.items[lastRow.items.length - 1];
+  var nextRowGrow = null;
   if(frac > 0 && lastItem.i + 1 < cardEls.length){
     var rn = cardEls[lastItem.i + 1].getBoundingClientRect();
     var nxT = rn.left - secRect.left + rn.width / 2;
     var nyT = rn.top - secRect.top + rn.height * 0.42;
-    lastRow.items.push({
-      x: lastItem.x + (nxT - lastItem.x) * frac * 0.82,
-      y: lastItem.y + (nyT - lastItem.y) * frac * 0.82,
-      ext: true
-    });
+    if(Math.abs((rn.top - secRect.top) - lastRow.top) > 30){
+      /* 下一张已换行：本行已走完，主干改为从本行第一个成就处向下探 */
+      var f0 = lastRow.items[0];
+      nextRowGrow = { x: f0.x, y: f0.y, ty: f0.y + (nyT - f0.y) * frac * 0.85 };
+    } else {
+      lastRow.items.push({
+        x: lastItem.x + (nxT - lastItem.x) * frac * 0.82,
+        y: lastItem.y + (nyT - lastItem.y) * frac * 0.82,
+        ext: true
+      });
+    }
   }
 
   /* ---------- 平滑路径构建 ---------- */
@@ -16354,6 +16361,11 @@ function drawVine(){
       anchors.push({ x: row.items[q].x, y: row.items[q].y, ci: row.items[q].i, ext: row.items[q].ext });
     }
     trunks.push({ pts: smoothPath(anchors), anchors: anchors });
+  }
+  if(nextRowGrow && nextRowGrow.ty > nextRowGrow.y + 8){
+    var aDown = [{ x: nextRowGrow.x, y: nextRowGrow.y, ci: -1 },
+                 { x: nextRowGrow.x + (rnd() - 0.5) * 8, y: nextRowGrow.ty, ci: -2 }];
+    trunks.push({ pts: smoothPath(aDown), anchors: aDown });
   }
 
   /* ---------- 分支：从主干长出 ---------- */
