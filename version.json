@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 128,
+  "pageVersion": 129,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "主干改为沿成就顺序横向生长，换行时从上一行起点垂下另起一段；段内进度控制分支茂盛度。"
+  "notes": "藤蔓分段茂盛：已走过的段长满、当前段按进度长；第二排主干从第一排第一个成就处分叉。"
 }

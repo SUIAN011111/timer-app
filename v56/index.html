@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=128;
+<script>window.__splashHold=true;window.__BUILD_VER=129;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16330,27 +16330,30 @@ function drawVine(){
         var t = s2 / steps;
         var ix = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * mx + t * t * p1.x;
         var iy = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * my + t * t * p1.y;
-        out.push({ x: ix + (rnd() - 0.5) * 2.0, y: iy + (rnd() - 0.5) * 2.0 });
+        out.push({ x: ix + (rnd() - 0.5) * 2.0, y: iy + (rnd() - 0.5) * 2.0, seg: a });
       }
     }
-    out.push({ x: anchors[anchors.length - 1].x, y: anchors[anchors.length - 1].y });
+    var la = anchors[anchors.length - 1];
+    out.push({ x: la.x, y: la.y, seg: anchors.length - 2 });
     return out;
   }
 
   /* ---------- 每一行生成一段主干 ---------- */
-  var trunks = [];   /* {pts:[], full:bool} */
+  var trunks = [];
   for(var r2 = 0; r2 < rows.length; r2++){
     var row = rows[r2];
     var anchors = [];
     if(r2 === 0){
-      anchors.push({ x: 16, y: 12 });                       /* 左上角起步 */
+      anchors.push({ x: 16, y: 12, ci: -1 });                    /* 左上角起步 */
     } else {
-      var prevFirst = rows[r2 - 1].items[0];
-      anchors.push({ x: prevFirst.x - 26, y: prevFirst.y - 6 });  /* 从上一行起点附近垂下来 */
-      anchors.push({ x: prevFirst.x - 18, y: row.items[0].y - 26 });
+      /* 从上一排第一个成就的主干处分叉出一条新主干，往下走 */
+      var pf = rows[r2 - 1].items[0];
+      anchors.push({ x: pf.x, y: pf.y, ci: -1 });
     }
-    for(var q = 0; q < row.items.length; q++) anchors.push({ x: row.items[q].x, y: row.items[q].y });
-    trunks.push({ pts: smoothPath(anchors), full: (r2 < rows.length - 1) });
+    for(var q = 0; q < row.items.length; q++){
+      anchors.push({ x: row.items[q].x, y: row.items[q].y, ci: row.items[q].i, ext: row.items[q].ext });
+    }
+    trunks.push({ pts: smoothPath(anchors), anchors: anchors });
   }
 
   /* ---------- 分支：从主干长出 ---------- */
@@ -16378,10 +16381,13 @@ function drawVine(){
   }
   for(var t2 = 0; t2 < trunks.length; t2++){
     var tr = trunks[t2];
-    var prob = tr.full ? 0.72 : (0.16 + 0.66 * frac);      /* 已长满的行更茂盛 */
     for(var k2 = 3; k2 < tr.pts.length; k2 += 2){
-      if(rnd() > prob) continue;
       var pp = tr.pts[k2], pn = tr.pts[k2 - 1] || pp;
+      var endA = tr.anchors[(pp.seg || 0) + 1];
+      /* 这一段通往的成就之后还有成就解锁 → 这段已长满；否则按当前段内进度长 */
+      var done = !!(endA && endA.ci >= 0 && (endA.ci + 1) <= openIdx);
+      var prob = done ? 0.68 : (0.14 + 0.68 * frac);
+      if(rnd() > prob) continue;
       var dir = rnd() > 0.5 ? 1 : -1;
       var ang0 = Math.atan2(pp.y - pn.y, pp.x - pn.x) + dir * (0.7 + rnd() * 0.9);
       growBranch(pp.x, pp.y, ang0, 22 + rnd() * 40, 1);
@@ -16433,10 +16439,12 @@ function drawVine(){
   /* ---------- 叶片 ---------- */
   for(var t4 = 0; t4 < trunks.length; t4++){
     var tr4 = trunks[t4];
-    var dens = tr4.full ? 0.62 : (0.22 + 0.52 * frac);
     for(var k4 = 0; k4 < tr4.pts.length; k4 += 2){
-      if(rnd() > dens) continue;
       var q4 = tr4.pts[k4], q5 = tr4.pts[k4 + 1] || q4;
+      var endA4 = tr4.anchors[(q4.seg || 0) + 1];
+      var done4 = !!(endA4 && endA4.ci >= 0 && (endA4.ci + 1) <= openIdx);
+      var dens = done4 ? 0.62 : (0.20 + 0.55 * frac);
+      if(rnd() > dens) continue;
       leaf(q4.x, q4.y, Math.atan2(q5.y - q4.y, q5.x - q4.x) + (rnd() - 0.5) * 1.5);
     }
     for(var k5 = 0; k5 < tr4.pts.length; k5 += 9){
