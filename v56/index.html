@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=147;
+<script>window.__splashHold=true;window.__BUILD_VER=148;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -15999,7 +15999,7 @@ function syncNewTagBtn(){
   if(b){ b.textContent = _newTag || '标签'; b.classList.toggle('on', !!_newTag); }
 }
 
-function openTagPop(anchorEl, cur, onPick){
+function openTagPop(anchorEl, cur, onPick, onDismiss){
   /* 收起键盘：否则标签面板会被键盘压住，点击落到键盘上 */
   try{
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -16071,18 +16071,23 @@ function openTagPop(anchorEl, cur, onPick){
     /* 用可视视口高度（键盘弹起时比 innerHeight 小） */
     var vpH = (window.visualViewport && window.visualViewport.height) || H;
     /* 最后一行紧贴锚点上方 26px，往上依次排；超出视口就整体下移 */
-    /* 固定贴输入框上方，不依赖 rect 计算 */
-    var baseY = vpH - 96;
-    var minY = baseY - (rows.length - 1) * ROW_GAP;
-    if(minY < 60){ baseY = 60 + (rows.length - 1) * ROW_GAP; }
-    var ys = rows.map(function(_, idx){ return baseY - (rows.length - 1 - idx) * ROW_GAP; });
+    var ys = [];
+    function placePanel(){
+      var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      var baseY = vh - 96;
+      var minY2 = baseY - (rows.length - 1) * ROW_GAP;
+      if(minY2 < 60){ baseY = 60 + (rows.length - 1) * ROW_GAP; }
+      ys = rows.map(function(_, idx){ return baseY - (rows.length - 1 - idx) * ROW_GAP; });
+    }
+    placePanel();
     var _min = Math.min.apply(null, ys), _max = Math.max.apply(null, ys);
 
     // 提示条跟着气泡组上方走，不遮住输入框
     hint.style.top = Math.max(10, _min - 38) + 'px';
     hint.style.bottom = 'auto';
 
-    rows.forEach(function(row, idx){
+    function layoutRows(){
+      rows.forEach(function(row, idx){
       var total = 0;
       row.forEach(function(it){ total += it.w; });
       total += GAP * (row.length - 1);
@@ -16095,7 +16100,25 @@ function openTagPop(anchorEl, cur, onPick){
         if(!editing) it.el.style.animationDelay = (it.i * 14) + 'ms';
         x += it.w + GAP;
       });
-    });
+      });
+    }
+    layoutRows();
+    /* 键盘收起/弹出导致可视区变化 → 重排，避免面板压到下面的卡片 */
+    if(!mask.__vp){
+      mask.__vp = true;
+      var relayout = function(){
+        if(!document.getElementById('tagPopMask')) return;
+        placePanel();
+        layoutRows();
+        var _m = Math.min.apply(null, ys);
+        hint.style.top = Math.max(10, _m - 38) + 'px';
+      };
+      if(window.visualViewport){
+        window.visualViewport.addEventListener('resize', relayout);
+        window.visualViewport.addEventListener('scroll', relayout);
+      }
+      window.addEventListener('resize', relayout);
+    }
   }
   render();
 
@@ -16128,7 +16151,7 @@ function openTagPop(anchorEl, cur, onPick){
     if(t.closest('.tb-x') || t.closest('.tag-add') || t.closest('.tag-new-box')) return;
     try{ e.preventDefault(); }catch(err){}
     if(lpFired){ lpFired = false; return; }
-    if(Date.now() - _openAt < 120) return;
+    if(Date.now() - _openAt < 200) return;
     var it = t.closest('.tag-bub');
     if(it){
       if(editing) return;
@@ -16144,6 +16167,7 @@ function openTagPop(anchorEl, cur, onPick){
     }
     picked = true;
     mask.remove();
+    if(typeof onDismiss === 'function'){ try{ onDismiss(); }catch(err){} }
   }, { passive: false });
 
   function askNewTag(){
@@ -16588,6 +16612,7 @@ function addTask(){
     var btn = document.getElementById('newTaskTagBtn');
     if(btn && typeof openTagPop === 'function'){
       _pendingTaskName = name;              /* 存到外层，防止闭包变量丢失 */
+      var _pendName = name;
       openTagPop(btn, '', function(v){
         logOp('新增流程选标签="' + v + '"｜待添加名="' + _pendingTaskName + '"');
         _newTag = v || '';
@@ -16600,6 +16625,13 @@ function addTask(){
         }
         if(!nm){ if(typeof toast==='function') toast('任务名是空的，请重新输入'); return; }
         doAddTask(nm);
+      }, function(){
+        /* 面板被点空白关掉：不选标签也照样把任务加上 */
+        logOp('新增流程点空白关闭 → 无标签直接添加');
+        if(_pendingTaskName){
+          var nm2 = _pendingTaskName; _pendingTaskName = '';
+          doAddTask(nm2);
+        }
       });
       return;
     }
