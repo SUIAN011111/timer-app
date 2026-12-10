@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 134,
+  "pageVersion": 135,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓改为全程在成就框前层沿边框绕行，不再钻到框后被切断。"
+  "notes": "主干藏到成就框之后，分支从框后冲出、沿框沿横向走、末端钩下，形成环抱。"
 }
