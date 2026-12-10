@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=137;
+<script>window.__splashHold=true;window.__BUILD_VER=138;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -365,7 +365,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:1;pointer-events:none;opacity:1;display:none}
+#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:3;pointer-events:none;opacity:1;display:none}
 #page-ach{position:relative}
 #page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
@@ -16450,50 +16450,54 @@ function drawVine(){
     ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
   }
 
-  branchGroups.sort(function(p, q){ return q.depth - p.depth; });
-  for(var g = 0; g < branchGroups.length; g++){
-    var gr = branchGroups[g];
-    var lw2 = gr.depth === 1 ? 2.0 : 1.25;
-    strokeSegs(gr.pts, lw2 + 1.9, 'rgba(44,28,16,0.24)');
-    strokeSegs(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.88)' : '0.74)'));
-  }
-  for(var t3 = 0; t3 < trunks.length; t3++){
-    var tp = trunks[t3].pts;
-    /* 立体：投影 -> 深色底 -> 主色 -> 左上高光 */
-    ctx.save();
-    ctx.shadowColor = 'rgba(44,28,16,0.42)';
-    ctx.shadowBlur = 4.2; ctx.shadowOffsetY = 1.8;
-    strokePts(tp, 4.6, 'rgba(44,28,16,0.28)');
-    ctx.restore();
-    strokePts(tp, 4.2, 'rgba(44,28,16,0.40)');
-    strokePts(tp, 2.5, stemCol + '0.94)');
-    ctx.save();
-    ctx.translate(-0.6, -0.7);
-    strokePts(tp, 0.8, 'rgba(198,166,132,0.34)');
-    ctx.restore();
+  /* ---------- 树枝：根部在框后，末端搭在框面 ---------- */
+  var twigs = [];
+  for(var r3 = 0; r3 < rows.length; r3++){
+    var row3 = rows[r3];
+    for(var q3 = 0; q3 < row3.items.length; q3++){
+      var it3 = row3.items[q3];
+      if(it3.ext) continue;
+      var cw3 = it3.right - it3.left;
+      var done3 = (it3.i + 1) <= openIdx;
+      var nb = done3 ? (2 + Math.floor(rnd() * 3)) : (rnd() < 0.45 ? 1 : 0);
+      for(var b3 = 0; b3 < nb; b3++){
+        var fromL = rnd() > 0.5;
+        var sx = fromL ? it3.left + 1 : it3.right - 1;
+        var sy = it3.top + it3.h * (0.32 + rnd() * 0.44);
+        var ex = it3.left + cw3 * (0.24 + rnd() * 0.52);
+        var ey = it3.top + 7 + rnd() * 15;
+        var mx = (sx + ex) * 0.5 + (rnd() - 0.5) * 13;
+        var my = Math.min(sy, ey) - (5 + rnd() * 11);
+        twigs.push([{ x: sx, y: sy }, { x: mx, y: my }, { x: ex, y: ey }]);
+      }
+    }
   }
 
-  /* ---------- 叶片 ---------- */
-  for(var t4 = 0; t4 < trunks.length; t4++){
-    var tr4 = trunks[t4];
-    for(var k4 = 0; k4 < tr4.pts.length; k4 += 2){
-      var q4 = tr4.pts[k4], q5 = tr4.pts[k4 + 1] || q4;
-      var endA4 = tr4.anchors[(q4.seg || 0) + 1];
-      var done4 = !!(endA4 && endA4.ci >= 0 && (endA4.ci + 1) <= openIdx);
-      var dens = done4 ? 0.30 : (0.12 + 0.22 * frac);
-      if(rnd() > dens) continue;
-      /* 叶子朝上/侧向扇开，避免垂进卡片被遮住 */
-      leaf(q4.x, q4.y, -Math.PI / 2 + (rnd() - 0.5) * 2.4);
+  /* 主干不画：它藏在框后面，看不见 */
+  for(var t5 = 0; t5 < twigs.length; t5++){
+    var tw = twigs[t5];
+    /* 轻微弧形连接，保留折点但不生硬 */
+    function twigPath(){
+      ctx.beginPath();
+      ctx.moveTo(tw[0].x, tw[0].y);
+      var m1x = (tw[0].x + tw[1].x) / 2 + (tw[1].y - tw[0].y) * 0.12;
+      var m1y = (tw[0].y + tw[1].y) / 2 - (tw[1].x - tw[0].x) * 0.12;
+      ctx.quadraticCurveTo(m1x, m1y, tw[1].x, tw[1].y);
+      var m2x = (tw[1].x + tw[2].x) / 2 + (tw[2].y - tw[1].y) * 0.14;
+      var m2y = (tw[1].y + tw[2].y) / 2 - (tw[2].x - tw[1].x) * 0.14;
+      ctx.quadraticCurveTo(m2x, m2y, tw[2].x, tw[2].y);
     }
-    for(var k5 = 0; k5 < tr4.pts.length; k5 += 9){
-      if(rnd() > 0.42) tendril(tr4.pts[k5].x, tr4.pts[k5].y, (rnd() - 0.5) * 3, 9 + rnd() * 8);
-    }
-  }
-  for(var g3 = 0; g3 < branchGroups.length; g3++){
-    var bg = branchGroups[g3].pts;
-    for(var k6 = 0; k6 < bg.length; k6 += 1){
-      if(rnd() > 0.72) leaf(bg[k6].x2, bg[k6].y2, bg[k6].a + (rnd() - 0.5) * 1.8);
-    }
+    ctx.save();
+    ctx.shadowColor = 'rgba(44,28,16,0.34)';
+    ctx.shadowBlur = 3.0; ctx.shadowOffsetY = 1.3;
+    twigPath();
+    ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(44,28,16,0.26)'; ctx.stroke();
+    ctx.restore();
+    twigPath();
+    ctx.lineWidth = 1.9; ctx.strokeStyle = stemCol + '0.92)'; ctx.stroke();
+    /* 叶子：末端一片，折点偶尔一片 */
+    leaf(tw[2].x, tw[2].y, (rnd() - 0.5) * 2.2);
+    if(rnd() > 0.35) leaf(tw[1].x, tw[1].y, (rnd() - 0.5) * 2.6);
   }
 }
 

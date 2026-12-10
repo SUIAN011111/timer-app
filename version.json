@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 137,
+  "pageVersion": 138,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "折枝形态：从成就框后斜出、折向上、末端钩住框沿；枝干加粗、数量收敛，去掉细碎分叉。"
+  "notes": "树枝改为：根部在成就框背后（边缘处消失），末端折向框正面表面搭上去，带轻微弧度。"
 }
