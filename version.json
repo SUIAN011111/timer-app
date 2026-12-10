@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 131,
+  "pageVersion": 132,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓改为沿成就框上沿攀爬、分支只向下垂，颜色加深并加投影/高光做立体。"
+  "notes": "藤蔓变细，canvas 沉到卡片之下：主干沿框顶走、偶尔穿到框后，形成前后缠绕的立体感。"
 }

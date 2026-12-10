@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=131;
+<script>window.__splashHold=true;window.__BUILD_VER=132;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -365,7 +365,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:3;pointer-events:none;opacity:1;display:none}
+#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:1;pointer-events:none;opacity:1;display:none}
 #page-ach{position:relative}
 #page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
@@ -16364,10 +16364,14 @@ function drawVine(){
       if(itq.ext){
         anchors.push({ x: itq.x, y: itq.y, ci: itq.i, ext: true });
       } else {
-        /* 沿成就框上沿攀爬：左边缘 -> 顶部中间 -> 右边缘，不压中间内容 */
-        anchors.push({ x: itq.left + 4, y: itq.top + 9, ci: itq.i });
-        anchors.push({ x: itq.left + (itq.right - itq.left) * 0.5, y: itq.top + 3, ci: itq.i });
-        anchors.push({ x: itq.right - 4, y: itq.top + 9, ci: itq.i });
+        /* 交替绕框：偶数张走框顶上方（可见），奇数张穿到框后（被卡片遮住） */
+        var cw = itq.right - itq.left;
+        var cx = itq.left + cw * 0.5;
+        if(q % 3 === 2){
+          anchors.push({ x: cx, y: itq.top + itq.h * 0.46, ci: itq.i });   /* 偶尔钻到框后 */
+        } else {
+          anchors.push({ x: cx, y: itq.top - 6, ci: itq.i });               /* 大部分在框顶上方 */
+        }
       }
     }
     trunks.push({ pts: smoothPath(anchors), anchors: anchors });
@@ -16450,8 +16454,8 @@ function drawVine(){
   branchGroups.sort(function(p, q){ return q.depth - p.depth; });
   for(var g = 0; g < branchGroups.length; g++){
     var gr = branchGroups[g];
-    var lw2 = gr.depth === 1 ? 1.9 : 1.15;
-    strokeSegs(gr.pts, lw2 + 2.4, 'rgba(44,28,16,0.26)');
+    var lw2 = gr.depth === 1 ? 1.35 : 0.85;
+    strokeSegs(gr.pts, lw2 + 1.9, 'rgba(44,28,16,0.24)');
     strokeSegs(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.88)' : '0.74)'));
   }
   for(var t3 = 0; t3 < trunks.length; t3++){
@@ -16460,13 +16464,13 @@ function drawVine(){
     ctx.save();
     ctx.shadowColor = 'rgba(44,28,16,0.42)';
     ctx.shadowBlur = 4.2; ctx.shadowOffsetY = 1.8;
-    strokePts(tp, 6.6, 'rgba(44,28,16,0.30)');
+    strokePts(tp, 4.6, 'rgba(44,28,16,0.28)');
     ctx.restore();
-    strokePts(tp, 6.0, 'rgba(44,28,16,0.42)');
-    strokePts(tp, 3.4, stemCol + '0.94)');
+    strokePts(tp, 4.2, 'rgba(44,28,16,0.40)');
+    strokePts(tp, 2.5, stemCol + '0.94)');
     ctx.save();
-    ctx.translate(-0.8, -0.9);
-    strokePts(tp, 1.1, 'rgba(198,166,132,0.34)');
+    ctx.translate(-0.6, -0.7);
+    strokePts(tp, 0.8, 'rgba(198,166,132,0.34)');
     ctx.restore();
   }
 
