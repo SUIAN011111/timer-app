@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 127,
+  "pageVersion": 128,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓改为单根主干向远生长（跟随解锁框），分支负责向宽茂盛（随框内进度增加）。"
+  "notes": "主干改为沿成就顺序横向生长，换行时从上一行起点垂下另起一段；段内进度控制分支茂盛度。"
 }
