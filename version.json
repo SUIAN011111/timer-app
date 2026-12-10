@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 144,
+  "pageVersion": 145,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "回退标签按钮的自动添加；设置页显示当前版本号，便于确认是否加载到新版。"
+  "notes": "标签面板贴输入框上方定位；添加任务后自动滚动到新任务，避免看不见。"
 }

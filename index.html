@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=144;
+<script>window.__splashHold=true;window.__BUILD_VER=145;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16067,17 +16067,22 @@ function openTagPop(anchorEl, cur, onPick){
 
     var per = 3, rows = [];
     for(var q = 0; q < items.length; q += per) rows.push(items.slice(q, q + per));
-    var ROW_GAP = 56, BASE_LIFT = 54;
-    var spanY = (rows.length - 1) * ROW_GAP;
-    var upOK = (cy - spanY - BASE_LIFT - 22) > 6;
-    var ys = rows.map(function(_, idx){
-      return upOK ? (cy - BASE_LIFT - (rows.length - 1 - idx) * ROW_GAP)
-                  : (cy + BASE_LIFT + idx * ROW_GAP);
-    });
-    var _lo = 46, _hi = H - 74;
+    var ROW_GAP = 56;
+    /* 用可视视口高度（键盘弹起时比 innerHeight 小） */
+    var vpH = (window.visualViewport && window.visualViewport.height) || H;
+    /* 最后一行紧贴锚点上方 26px，往上依次排；超出视口就整体下移 */
+    /* 锚点在屏幕下半部（输入框）→ 直接贴底部，避免 rect 受滚动/键盘影响算偏 */
+    var baseY;
+    if(r.top > vpH * 0.5){
+      baseY = vpH - 92;
+    } else {
+      baseY = Math.min(r.top - 26, vpH - 84);
+    }
+    var minY = baseY - (rows.length - 1) * ROW_GAP;
+    if(minY < 52){ baseY = 52 + (rows.length - 1) * ROW_GAP; }
+    if(baseY > vpH - 60){ baseY = vpH - 60; }
+    var ys = rows.map(function(_, idx){ return baseY - (rows.length - 1 - idx) * ROW_GAP; });
     var _min = Math.min.apply(null, ys), _max = Math.max.apply(null, ys);
-    if(_min < _lo){ var d1 = _lo - _min; ys = ys.map(function(y){ return y + d1; }); _min += d1; _max += d1; }
-    if(_max > _hi){ var d2 = _max - _hi; ys = ys.map(function(y){ return y - d2; }); _min -= d2; _max -= d2; }
 
     // 提示条跟着气泡组上方走，不遮住输入框
     hint.style.top = Math.max(10, _min - 38) + 'px';
@@ -16594,6 +16599,14 @@ function doAddTask(name){
     save();
     renderAll(false);
     if(typeof toast==='function') toast('已添加「' + name.slice(0,16) + '」');
+    /* 滚到新任务，避免加在列表末尾看不见 */
+    try{
+      var lastId = db.tasks[db.tasks.length - 1].id;
+      setTimeout(function(){
+        var node = document.querySelector('.swipe-wrap[data-id="' + lastId + '"]');
+        if(node && node.scrollIntoView) node.scrollIntoView({ block:'center', behavior:'smooth' });
+      }, 140);
+    }catch(e){}
   }catch(e){
     if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
   }
