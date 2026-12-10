@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=145;
+<script>window.__splashHold=true;window.__BUILD_VER=146;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16197,6 +16197,7 @@ function openTagPop(anchorEl, cur, onPick){
 }
 function openTaskTagPop(id, el){
   var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
+  logOp('⚠ 点了任务卡片的标签（不是新增流程）｜任务="' + t.name + '"');
   openTagPop(el, t.tag || '', function(v){
     t.tag = v; save(); renderAll(false);
     if(typeof toast === 'function') toast(v ? '标签：' + v : '已清除标签');
@@ -16563,16 +16564,27 @@ function clearDemo600(){
   if(typeof toast==='function') toast(n ? '已清除 ' + n + ' 条演示记录' : '没有演示记录');
 }
 var _pendingTaskName = '';
+window.__opLog = [];
+function logOp(msg){
+  try{
+    var t = new Date();
+    var hh = ('0'+t.getHours()).slice(-2), mm = ('0'+t.getMinutes()).slice(-2), ss = ('0'+t.getSeconds()).slice(-2);
+    window.__opLog.unshift(hh+':'+mm+':'+ss+'  '+msg);
+    if(window.__opLog.length > 14) window.__opLog.length = 14;
+  }catch(e){}
+}
 function addTask(){
   const el = document.getElementById('newTask');
   const name = (el.value || '').trim();
-  if(!name){ el.focus(); return; }
+  logOp('点添加｜输入框="' + name + '"｜已有标签="' + _newTag + '"');
+  if(!name){ el.focus(); logOp('→ 名字为空，只聚焦，不弹面板'); return; }
   if(!_newTag){
     /* 还没选标签：先弹标签面板，选完直接完成添加，不用再点一次 */
     var btn = document.getElementById('newTaskTagBtn');
     if(btn && typeof openTagPop === 'function'){
       _pendingTaskName = name;              /* 存到外层，防止闭包变量丢失 */
       openTagPop(btn, '', function(v){
+        logOp('新增流程选标签="' + v + '"｜待添加名="' + _pendingTaskName + '"');
         _newTag = v || '';
         syncNewTagBtn();
         var nm = _pendingTaskName;
@@ -16591,13 +16603,15 @@ function addTask(){
 }
 function doAddTask(name){
   try{
-    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); return; }
+    logOp('doAddTask 入参="' + name + '"｜当前任务数=' + db.tasks.length);
+    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); logOp('→ 名字空，放弃添加'); return; }
     db.tasks.push({ id:uid(), name: name.slice(0,16), tag: _newTag || '' });
     var el = document.getElementById('newTask');
     if(el) el.value = '';
     resetNewTag();
     save();
     renderAll(false);
+    logOp('✅ 添加成功，任务数=' + db.tasks.length);
     if(typeof toast==='function') toast('已添加「' + name.slice(0,16) + '」');
     /* 滚到新任务，避免加在列表末尾看不见 */
     try{
@@ -17864,6 +17878,17 @@ function delDayTask(taskId, dayStr){
 }
 
 function renderSet(){
+  try{
+    var lg = document.getElementById('__opLogBox');
+    if(!lg){
+      lg = document.createElement('div');
+      lg.id = '__opLogBox';
+      lg.style.cssText = 'margin:10px 0 0;padding:10px 12px;background:rgba(255,255,255,.72);border-radius:12px;font-size:11.5px;line-height:1.75;color:#6B6159;white-space:pre-wrap;word-break:break-all';
+      var cnt = document.getElementById('dbCount');
+      if(cnt && cnt.parentNode) cnt.parentNode.insertBefore(lg, cnt.nextSibling);
+    }
+    lg.textContent = '最近操作：\n' + ((window.__opLog && window.__opLog.length) ? window.__opLog.join('\n') : '（暂无）');
+  }catch(e){}
   document.getElementById('dbCount').textContent =
     db.sessions.length + ' 条记录 / ' + db.tasks.length + ' 个任务' +
     ' · v' + (window.__BUILD_VER || '?');
