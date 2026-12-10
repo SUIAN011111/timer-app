@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=139;
+<script>window.__splashHold=true;window.__BUILD_VER=140;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16000,6 +16000,10 @@ function syncNewTagBtn(){
 }
 
 function openTagPop(anchorEl, cur, onPick){
+  /* 收起键盘：否则标签面板会被键盘压住，点击落到键盘上 */
+  try{
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }catch(e){}
   var old = document.getElementById('tagPopMask'); if(old) old.remove();
   var mask = document.createElement('div');
   mask.id = 'tagPopMask'; mask.className = 'tag-pop-mask';
@@ -16085,16 +16089,33 @@ function openTagPop(anchorEl, cur, onPick){
   }
 
   // 长按气泡 → 进入编辑态
-  var lpT = 0;
+  var lpT = 0, lpFired = false, touchPicked = false;
   mask.addEventListener('touchstart', function(e){
     var b = e.target.closest && e.target.closest('.tag-bub');
     if(!b) return;
+    lpFired = false; touchPicked = false;
     clearTimeout(lpT);
-    lpT = setTimeout(function(){ enterEdit(); }, 720);
+    lpT = setTimeout(function(){ lpFired = true; enterEdit(); }, 720);
   }, { passive: true });
-  ['touchmove', 'touchend', 'touchcancel'].forEach(function(ev){
+  ['touchmove', 'touchcancel'].forEach(function(ev){
     mask.addEventListener(ev, function(){ clearTimeout(lpT); }, { passive: true });
   });
+  /* 抬起就判定：不等 click（WebView 里 click 可能延迟或被吞） */
+  mask.addEventListener('touchend', function(e){
+    clearTimeout(lpT);
+    if(lpFired){ lpFired = false; return; }
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.closest('.tb-x') || t.closest('.tag-add') || t.closest('.tag-new-box')) return; /* 交给 click 处理 */
+    var it = t.closest('.tag-bub');
+    if(!it) return;
+    if(editing) return;
+    if(Date.now() - _openAt < 120) return;
+    e.preventDefault();
+    touchPicked = true;
+    var v2 = it.getAttribute('data-v');
+    mask.remove(); onPick(v2);
+  }, { passive: false });
 
   function askNewTag(){
     if(mask.querySelector('.tag-new-box')) return;
@@ -16137,11 +16158,12 @@ function openTagPop(anchorEl, cur, onPick){
     var it = e.target.closest && e.target.closest('.tag-bub');
     if(it){
       if(editing) return;
+      if(touchPicked) return;                /* 触摸抬起时已处理 */
       var v2 = it.getAttribute('data-v');
       mask.remove(); onPick(v2); return;
     }
     if(e.target.closest && e.target.closest('.tag-new-box')) return;
-    if(Date.now() - _openAt < 300) return;   /* 刚弹出时的误触保护 */
+    if(Date.now() - _openAt < 120) return;   /* 刚弹出时的误触保护 */
     if(editing){
       editing = false;
       hint.textContent = '长按气泡可编辑标签';
