@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=142;
+<script>window.__splashHold=true;window.__BUILD_VER=143;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16203,7 +16203,15 @@ function bindNewTagBtn(){
   var lpTimer = 0, lpFired = false;
   b.addEventListener('touchstart', function(e){
     lpFired = false;
-    lpTimer = setTimeout(function(){ lpFired = true; openTagPop(b, _newTag, function(v){ _newTag = v; syncNewTagBtn(); }); }, 420);
+    lpTimer = setTimeout(function(){
+      lpFired = true;
+      openTagPop(b, _newTag, function(v){
+        _newTag = v; syncNewTagBtn();
+        var el = document.getElementById('newTask');
+        var nm = el ? (el.value || '').trim() : '';
+        if(nm) doAddTask(nm);        /* 输入框有内容：选完标签直接添加，不用再点一次 */
+      });
+    }, 420);
   }, { passive: true });
   b.addEventListener('touchend', function(e){ clearTimeout(lpTimer); if(lpFired){ e.preventDefault(); } }, { passive: false });
   b.addEventListener('touchmove', function(){ clearTimeout(lpTimer); }, { passive: true });
@@ -16217,7 +16225,6 @@ function cycleNewTag(){
   var i = T.indexOf(_newTag);
   _newTag = T[(i + 1) % T.length];
   syncNewTagBtn();
-  if(b){ b.textContent = _newTag || '标签'; b.classList.toggle('on', !!_newTag); }
 }
 function resetNewTag(){
   _newTag = '';

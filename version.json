@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 142,
+  "pageVersion": 143,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "添加任务加成功/失败提示，任务名改外层变量兜底，便于定位标签选中后未添加的问题。"
+  "notes": "修复点标签按钮选完标签不添加任务：输入框有内容时选完自动添加；修短按标签按钮的变量未定义报错。"
 }
