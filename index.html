@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=123;
+<script>window.__splashHold=true;window.__BUILD_VER=124;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -638,6 +638,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 
 .sp-txt{opacity:0;transform:none;transition:opacity .28s ease, transform .28s cubic-bezier(.2,.8,.3,1)}
 .sp-txt.on{opacity:1}
+.sp-sub i{font-style:normal;display:inline-block;transition:transform .38s cubic-bezier(.3,0,.22,1), opacity .38s ease;will-change:transform,opacity}
 .sp-title{font-size:19px;font-weight:700;color:#5A4E4B;letter-spacing:4px;text-align:center}
 .sp-sub{font-size:10.5px;color:#A99E99;margin-top:6px;letter-spacing:.8px;word-spacing:1px;text-align:center}
 .sp-fallback{display:none;width:88px;height:88px;border-radius:20px;background:linear-gradient(145deg,#F5C8C2,#EFA9A1);
@@ -655,7 +656,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
   <div class="sp-fallback" id="spCss"></div>
   <div class="sp-txt">
     <div class="sp-title">时间累积</div>
-    <div class="sp-sub">每 10 分钟，长高一块</div>
+    <div class="sp-sub"><i class="spl">每 10 分钟</i><i class="spr">，长高一块</i></div>
   </div>
 </div>
 
@@ -1168,16 +1169,21 @@ body.on-ach #page-ach .page-hd{display:none}
       bootDone();
     }, 0);
 
-    // 1) 微微下沉
-    sp.style.transition = 'transform .26s cubic-bezier(.4,0,.6,1)';
-    sp.style.transform = 'translateY(16px) scale(.974)';
+    // 1) 下沉（幅度加大），同时底部文字被山体挤向左右
+    sp.style.transition = 'transform .30s cubic-bezier(.4,0,.6,1)';
+    sp.style.transform = 'translateY(52px) scale(.972)';
+    try{
+      var _sl = sp.querySelector('.spl'), _sr = sp.querySelector('.spr');
+      if(_sl){ _sl.style.transform = 'translateX(-46px)'; _sl.style.opacity = '0'; }
+      if(_sr){ _sr.style.transform = 'translateX(46px)';  _sr.style.opacity = '0'; }
+    }catch(e){}
     setTimeout(function(){
       // 2) 向上飞走 + 同步淡出（边飞边透明，与主界面淡入交叉）
       sp.style.transition = 'transform .62s cubic-bezier(.45,0,.18,1), opacity .60s ease';
       sp.style.transform = 'translateY(-106%) scale(.974)';
       sp.style.opacity = '0';
       setTimeout(function(){ sp.style.display = 'none'; }, 660);
-    }, 260);
+    }, 300);
   }
 
   var t0 = performance.now();
@@ -16189,49 +16195,37 @@ function drawVine(){
   var W = sec.clientWidth || window.innerWidth;
   if(!W || W < 60) return;
 
-  var secRect = sec.getBoundingClientRect();
   var cards = sec.querySelectorAll('.ach.open');
   if(!cards.length){ cv.style.display = 'none'; return; }
 
-  /* 藤蔓范围 = 已解锁卡片的最低点，跟着成就一起变长 */
-  var endY = 0;
-  for(var i = 0; i < cards.length; i++){
-    var r0 = cards[i].getBoundingClientRect();
-    var b0 = r0.bottom - secRect.top;
-    if(b0 > endY) endY = b0;
-  }
-  var vineEnd = Math.max(150, endY + 34, (window.innerHeight || 700) * 1.1);  /* 藤蔓画到这里，至少一屏多 */
-  var fullH = Math.max(vineEnd + 40, sec.offsetHeight || endY);  /* 边框铺满整页 */
-  endY = fullH;
-
+  var fullH = Math.max(600, sec.offsetHeight || 0);
   var dpr = Math.min(1.75, window.devicePixelRatio || 1);
   cv.width = Math.round(W * dpr);
-  cv.height = Math.round(endY * dpr);
+  cv.height = Math.round(fullH * dpr);
   cv.style.width = W + 'px';
-  cv.style.height = endY + 'px';
+  cv.style.height = fullH + 'px';
   var ctx = cv.getContext('2d'); if(!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, endY);
+  ctx.clearRect(0, 0, W, fullH);
 
   var sd = 20261210;
   function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
   var stemCol = 'rgba(176,150,124,', leafCol = 'rgba(150,186,146,', frameCol = 'rgba(186,162,144,';
 
-  var pad = 10, R = 16;
-  var x0 = pad, y0 = pad, x1 = W - pad, y1 = endY - pad;
-
-  /* ---------- 做旧边框 ---------- */
+  /* ---------- 做旧边框（整页） ---------- */
+  var pad = 8, R = 14;
+  var x0 = pad, y0 = pad, x1 = W - pad, y1 = fullH - pad;
   function frameSeg(ax, ay, bx, by){
     var len = Math.hypot(bx - ax, by - ay);
-    var steps = Math.max(1, Math.round(len / 10));
+    var steps = Math.max(1, Math.round(len / 12));
     for(var i = 0; i < steps; i++){
-      if(rnd() > 0.9) continue;
+      if(rnd() > 0.86) continue;
       var t0 = i / steps, t1 = (i + 1) / steps;
       ctx.beginPath();
       ctx.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0);
       ctx.lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1);
-      ctx.lineWidth = 0.9 + rnd() * 1.0;
-      ctx.strokeStyle = frameCol + (0.14 + rnd() * 0.2).toFixed(2) + ')';
+      ctx.lineWidth = 0.8 + rnd() * 0.8;
+      ctx.strokeStyle = frameCol + (0.1 + rnd() * 0.14).toFixed(2) + ')';
       ctx.stroke();
     }
   }
@@ -16239,133 +16233,112 @@ function drawVine(){
   frameSeg(x1, y0 + R, x1, y1 - R);
   frameSeg(x0 + R, y0, x1 - R, y0);
   frameSeg(x0 + R, y1, x1 - R, y1);
-  function cornerArc(cx, cy, a0){
-    ctx.beginPath(); ctx.arc(cx, cy, R, a0, a0 + Math.PI / 2);
-    ctx.lineWidth = 1.0; ctx.strokeStyle = frameCol + '0.2)'; ctx.stroke();
-  }
-  cornerArc(x0 + R, y0 + R, Math.PI);
-  cornerArc(x1 - R, y0 + R, -Math.PI / 2);
-  cornerArc(x1 - R, y1 - R, 0);
-  cornerArc(x0 + R, y1 - R, Math.PI / 2);
 
-  /* ---------- 绘制工具 ---------- */
+  /* ---------- 叶片 / 卷须 ---------- */
   function leaf(x, y, ang, sz){
-    sz = sz || (4.6 + rnd() * 3.0);
+    sz = sz || (3.4 + rnd() * 3.0);
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-    ctx.beginPath(); ctx.ellipse(sz * 0.92, 0, sz, sz * 0.42, 0, 0, Math.PI * 2);
-    ctx.fillStyle = leafCol + (0.42 + rnd() * 0.26).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(sz * 0.9, 0, sz, sz * 0.4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = leafCol + (0.34 + rnd() * 0.26).toFixed(2) + ')';
     ctx.fill(); ctx.restore();
   }
-  function tendril(x, y, ang, len, curlR){
-    var steps = 8, px = x, py = y, a = ang;
+  function tendril(x, y, ang, len){
+    var px = x, py = y, a = ang, r = 3 + rnd() * 2.4;
     ctx.beginPath(); ctx.moveTo(px, py);
+    for(var i = 0; i < 7; i++){
+      a += (rnd() - 0.5) * 0.3;
+      px += Math.cos(a) * (len / 7); py += Math.sin(a) * (len / 7);
+      ctx.lineTo(px, py);
+    }
+    for(var k = 0; k < 18; k++){
+      a += 0.42; r *= 0.955;
+      px += Math.cos(a) * r * 0.55; py += Math.sin(a) * r * 0.55;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineWidth = 0.9; ctx.strokeStyle = stemCol + '0.38)'; ctx.lineCap = 'round'; ctx.stroke();
+  }
+
+  /* ---------- 野蛮生长：从角落随机游走 + 不断分叉 ---------- */
+  var segs = [];
+  var _bid = 0;
+  function grow(x, y, ang, len, depth, width){
+    var bid = ++_bid;
+    var cx = x, cy = y, a = ang;
+    var steps = Math.max(4, Math.round(len / 17));
     for(var i = 0; i < steps; i++){
-      a += (rnd() - 0.5) * 0.32;
-      px += Math.cos(a) * (len / steps);
-      py += Math.sin(a) * (len / steps);
-      ctx.lineTo(px, py);
-    }
-    var r = curlR, aa = a;
-    for(var k = 0; k < 22; k++){
-      aa += 0.44; r *= 0.955;
-      px += Math.cos(aa) * r * 0.5;
-      py += Math.sin(aa) * r * 0.5;
-      ctx.lineTo(px, py);
-    }
-    ctx.lineWidth = 1.0; ctx.strokeStyle = stemCol + '0.4)'; ctx.lineCap = 'round'; ctx.stroke();
-  }
-
-  function buildPath(ax, ay, bx, by, nx, ny, arr){
-    var len = Math.hypot(bx - ax, by - ay);
-    var steps = Math.max(1, Math.round(len / 5));
-    for(var i = 0; i <= steps; i++){
-      var t = i / steps;
-      arr.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, nx: nx, ny: ny });
+      a += (rnd() - 0.5) * 0.72;                 /* 大角度乱转 */
+      a += (Math.PI / 2 - a) * 0.025;            /* 极轻的下垂倾向 */
+      var nx = cx + Math.cos(a) * 17;
+      var ny = cy + Math.sin(a) * 17;
+      if(nx < 10){ nx = 10; a = Math.PI - a; }
+      if(nx > W - 10){ nx = W - 10; a = Math.PI - a; }
+      if(ny < 10){ ny = 10; a = -a; }
+      if(ny > fullH - 12){ ny = fullH - 12; a = -a; }
+      segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, w: width, a: a, bid: bid });
+      cx = nx; cy = ny;
+      if(depth > 0 && rnd() > 0.955){
+        grow(cx, cy,
+             a + (rnd() > 0.5 ? 1 : -1) * (0.5 + rnd() * 0.75),
+             len * (0.3 + rnd() * 0.32),
+             depth - 1,
+             Math.max(0.85, width * 0.52));
+      }
     }
   }
 
-  function drawStem(path){
-    var pts = [], i;
-    for(i = 0; i < path.length; i++){
-      var p = path[i];
-      var jit = (rnd() - 0.5) * 1.6;
-      if(i > 14 && rnd() > 0.972) jit = 7 + rnd() * 9;
-      pts.push({ x: p.x + p.nx * jit, y: p.y + p.ny * jit, nx: p.nx, ny: p.ny });
-    }
-    if(pts.length < 2) return pts;
+  /* 三到四条主蔓，都从左上角一带出发 */
+  grow(13, 11, 1.05, fullH * 0.72, 2, 2.9);
+  grow(15, 13, 0.40, fullH * 0.55, 2, 2.1);
+  grow(16, 9, 1.55, fullH * 0.40, 1, 1.6);
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(96,128,100,.18)';
-    ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-    ctx.beginPath(); ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-    ctx.strokeStyle = stemCol + '0.85)';
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(i = 1; i < pts.length; i++){
-      var p0 = pts[i - 1], p1 = pts[i];
-      ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+  /* 按枝分组，画平滑曲线；粗枝先画，细枝压在上面 */
+  var byB = {};
+  for(var i0 = 0; i0 < segs.length; i0++){
+    var b0 = segs[i0].bid;
+    if(!byB[b0]) byB[b0] = [];
+    byB[b0].push(segs[i0]);
+  }
+  var groups = [];
+  for(var k0 in byB) groups.push(byB[k0]);
+  groups.sort(function(p, q){ return q[0].w - p[0].w; });
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for(var g = 0; g < groups.length; g++){
+    var arr = groups[g];
+    ctx.beginPath();
+    ctx.moveTo(arr[0].x1, arr[0].y1);
+    for(var i1 = 0; i1 < arr.length; i1++){
+      var p0 = arr[i1];
+      if(i1 < arr.length - 1){
+        var p1 = arr[i1 + 1];
+        ctx.quadraticCurveTo(p0.x2, p0.y2, (p0.x2 + p1.x2) / 2, (p0.y2 + p1.y2) / 2);
+      } else {
+        ctx.lineTo(p0.x2, p0.y2);
+      }
     }
+    ctx.lineWidth = arr[0].w;
+    ctx.strokeStyle = stemCol + Math.min(0.62, 0.28 + arr[0].w * 0.14).toFixed(2) + ')';
     ctx.stroke();
-    ctx.restore();
-
-    for(i = 3; i < pts.length; i++){
-      var q = pts[i];
-      if(i % 7 === 0 && rnd() > 0.42){
-        leaf(q.x, q.y, Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 1.2);
-      }
-      if(i % 40 === 0 && rnd() > 0.35){
-        tendril(q.x, q.y, Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 0.8, 12 + rnd() * 12, 3 + rnd() * 2);
-      }
-      if(i % 46 === 0 && rnd() > 0.5){
-        /* 向内分支 */
-        var ba = Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 1.4;
-        var blen = 20 + rnd() * 26;
-        var bx = q.x, by = q.y;
-        ctx.save();
-        ctx.beginPath(); ctx.moveTo(bx, by);
-        for(var s2 = 0; s2 < 6; s2++){
-          ba += (rnd() - 0.5) * 0.9;
-          bx += Math.cos(ba) * (blen / 6);
-          by += Math.sin(ba) * (blen / 6);
-          ctx.lineTo(bx, by);
-        }
-        ctx.lineWidth = 1.4; ctx.strokeStyle = stemCol + '0.55)'; ctx.lineCap = 'round'; ctx.stroke();
-        ctx.restore();
-        leaf(bx, by, ba, 4 + rnd() * 2.4);
-      }
-    }
-    return pts;
   }
 
-  var pathL = [], pathR = [];
-  buildPath(x0, y0 + R, x0, Math.min(y1 - R, vineEnd), 1, 0, pathL);
-  buildPath(x1, y0 + R, x1, Math.min(y1 - R, vineEnd), -1, 0, pathR);
-  drawStem(pathL);
-  drawStem(pathR);
+  /* 叶片与卷须 */
+  for(var j = 0; j < segs.length; j++){
+    var s2 = segs[j];
+    if(rnd() > 0.62) leaf(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 1.7, 3.0 + rnd() * 2.6);
+    if(j % 26 === 0 && rnd() > 0.4) tendril(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 0.7, 9 + rnd() * 8);
+  }
 
-  /* ---------- 已解锁卡片左上角小缠绕 ---------- */
+  /* ---------- 已解锁卡片左上角缠绕（攀附感） ---------- */
+  var secRect = sec.getBoundingClientRect();
   var maxWrap = Math.min(cards.length, 8);
   for(var c = 0; c < maxWrap; c++){
     var rc = cards[c].getBoundingClientRect();
-    var cx = rc.left - secRect.left;
-    var cy = rc.top - secRect.top;
-    var wx = cx - 3 + rnd() * 6;
-    var wy = cy + 2 + rnd() * 6;
-    ctx.save();
+    var cx2 = rc.left - secRect.left, cy2 = rc.top - secRect.top;
+    var wx = cx2 - 2 + rnd() * 5, wy = cy2 + 2 + rnd() * 5;
     ctx.beginPath();
-    ctx.moveTo(wx - 5, wy + 9);
-    ctx.quadraticCurveTo(wx + 2, wy - 3, wx + 12, wy + 2);
-    ctx.lineWidth = 1.9; ctx.strokeStyle = stemCol + '0.68)'; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.restore();
-    leaf(wx + 12, wy + 2, 0.5 + rnd() * 0.5, 4.2);
-    var sa = 0.9, r2 = 6, sx = wx + 12, sy = wy + 2;
-    ctx.beginPath(); ctx.moveTo(sx, sy);
-    for(var k2 = 0; k2 < 16; k2++){
-      sa += 0.58; r2 *= 0.93;
-      sx += Math.cos(sa) * r2 * 0.6;
-      sy += Math.sin(sa) * r2 * 0.6;
-      ctx.lineTo(sx, sy);
-    }
-    ctx.lineWidth = 1.1; ctx.strokeStyle = stemCol + '0.5)'; ctx.stroke();
+    ctx.moveTo(wx - 4, wy + 8);
+    ctx.quadraticCurveTo(wx + 2, wy - 3, wx + 11, wy + 2);
+    ctx.lineWidth = 1.7; ctx.strokeStyle = stemCol + '0.6)'; ctx.stroke();
+    leaf(wx + 11, wy + 2, 0.5 + rnd() * 0.5, 3.8);
   }
 }
 

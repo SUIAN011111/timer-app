@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 123,
+  "pageVersion": 124,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "toast 容器彻底不拦截点击（仅撤销按钮可点）；修复隐藏 textarea 遮挡。"
+  "notes": "藤蔓改为从左上角野蛮生长的攀爬枝蔓；开屏退场下沉加深，底部文字被挤向左右。"
 }
