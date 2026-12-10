@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 146,
+  "pageVersion": 147,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "设置页新增「最近操作」日志，用于定位添加任务流程在哪一步中断。"
+  "notes": "标签面板固定贴输入框上方居中；点空白不再穿透到下方任务标签。"
 }

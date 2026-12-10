@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=146;
+<script>window.__splashHold=true;window.__BUILD_VER=147;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16071,16 +16071,10 @@ function openTagPop(anchorEl, cur, onPick){
     /* 用可视视口高度（键盘弹起时比 innerHeight 小） */
     var vpH = (window.visualViewport && window.visualViewport.height) || H;
     /* 最后一行紧贴锚点上方 26px，往上依次排；超出视口就整体下移 */
-    /* 锚点在屏幕下半部（输入框）→ 直接贴底部，避免 rect 受滚动/键盘影响算偏 */
-    var baseY;
-    if(r.top > vpH * 0.5){
-      baseY = vpH - 92;
-    } else {
-      baseY = Math.min(r.top - 26, vpH - 84);
-    }
+    /* 固定贴输入框上方，不依赖 rect 计算 */
+    var baseY = vpH - 96;
     var minY = baseY - (rows.length - 1) * ROW_GAP;
-    if(minY < 52){ baseY = 52 + (rows.length - 1) * ROW_GAP; }
-    if(baseY > vpH - 60){ baseY = vpH - 60; }
+    if(minY < 60){ baseY = 60 + (rows.length - 1) * ROW_GAP; }
     var ys = rows.map(function(_, idx){ return baseY - (rows.length - 1 - idx) * ROW_GAP; });
     var _min = Math.min.apply(null, ys), _max = Math.max.apply(null, ys);
 
@@ -16092,8 +16086,7 @@ function openTagPop(anchorEl, cur, onPick){
       var total = 0;
       row.forEach(function(it){ total += it.w; });
       total += GAP * (row.length - 1);
-      var startX = Math.min(W - 14 - total, Math.max(14, cx - total * 0.70));
-      if(idx % 2 === 1) startX = Math.max(14, startX - 10);
+      var startX = Math.min(W - 14 - total, Math.max(14, (W - total) / 2));
       var x = startX;
       row.forEach(function(it){
         it.el.style.left = (x + it.w / 2) + 'px';
@@ -16129,16 +16122,28 @@ function openTagPop(anchorEl, cur, onPick){
   /* 抬起就判定：不等 click（WebView 里 click 可能延迟或被吞） */
   mask.addEventListener('touchend', function(e){
     clearTimeout(lpT);
-    if(lpFired){ lpFired = false; return; }
     var t = e.target;
     if(!t || !t.closest) return;
-    if(t.closest('.tb-x') || t.closest('.tag-add') || t.closest('.tag-new-box')) return; /* 交给 click 处理 */
-    var it = t.closest('.tag-bub');
-    if(!it) return;
-    if(editing) return;
-    if(Date.now() - _openAt < 120) return;
+    /* 删除/新建按钮交给 click，其余一律阻止穿透 */
+    if(t.closest('.tb-x') || t.closest('.tag-add') || t.closest('.tag-new-box')) return;
     try{ e.preventDefault(); }catch(err){}
-    pickVal(it.getAttribute('data-v'));
+    if(lpFired){ lpFired = false; return; }
+    if(Date.now() - _openAt < 120) return;
+    var it = t.closest('.tag-bub');
+    if(it){
+      if(editing) return;
+      pickVal(it.getAttribute('data-v'));
+      return;
+    }
+    /* 点空白：关面板（阻止穿透，避免点到下面的任务标签） */
+    if(editing){
+      editing = false;
+      hint.textContent = '长按气泡可编辑标签';
+      render();
+      return;
+    }
+    picked = true;
+    mask.remove();
   }, { passive: false });
 
   function askNewTag(){
