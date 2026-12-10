@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 132,
+  "pageVersion": 133,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "藤蔓变细，canvas 沉到卡片之下：主干沿框顶走、偶尔穿到框后，形成前后缠绕的立体感。"
+  "notes": "卡片改为不透明；藤蔓沿成就框边框盘绕成装饰，钻框后位置随机；叶片朝上扇开。"
 }

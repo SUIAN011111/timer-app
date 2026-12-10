@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=132;
+<script>window.__splashHold=true;window.__BUILD_VER=133;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -603,7 +603,7 @@ nav{box-shadow:0 -2px 16px rgba(180,140,120,.06)}
 .ach:active .ach-badge{transform:scale(.93)}
 .ach.lock .ach-badge{background:#F7F1EE;box-shadow:inset 0 0 0 1.5px #EEE5E1}
 .ach.lock .ach-q{font-size:20px;font-weight:800;color:#D8CCC6}
-.ach.open .ach-badge{background:linear-gradient(160deg,rgba(255,253,252,.97),rgba(255,248,245,.97));box-shadow:0 3px 12px rgba(200,150,145,.20), inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(224,175,168,.18)}
+.ach.open .ach-badge{background:linear-gradient(160deg,#FFFDFC,#FFF8F5);box-shadow:0 3px 12px rgba(200,150,145,.20), inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(224,175,168,.18)}
 .ach-name{font-size:9.5px;line-height:1.18;text-align:center;color:#9A928B;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ach.open .ach-name{color:#6B5A56;font-weight:600}
 .achm-box{padding:22px 20px 20px;text-align:center}
@@ -16364,13 +16364,30 @@ function drawVine(){
       if(itq.ext){
         anchors.push({ x: itq.x, y: itq.y, ci: itq.i, ext: true });
       } else {
-        /* 交替绕框：偶数张走框顶上方（可见），奇数张穿到框后（被卡片遮住） */
-        var cw = itq.right - itq.left;
+        /* 多数沿边框上半圈盘绕成装饰；随机钻到框后 */
+        var cw = itq.right - itq.left, chh = itq.h;
         var cx = itq.left + cw * 0.5;
-        if(q % 3 === 2){
-          anchors.push({ x: cx, y: itq.top + itq.h * 0.46, ci: itq.i });   /* 偶尔钻到框后 */
+        var jx = function(){ return (rnd() - 0.5) * 3.2; };
+        var jy = function(){ return (rnd() - 0.5) * 3.0; };
+        if(rnd() < 0.26){
+          anchors.push({ x: cx + jx(), y: itq.top + chh * (0.42 + rnd() * 0.16), ci: itq.i });   /* 钻框后 */
+        } else if(rnd() < 0.30){
+          /* 只绕右半圈：顶中 -> 右上角 -> 右侧边 */
+          anchors.push({ x: cx + jx(), y: itq.top - 6 + jy(), ci: itq.i });
+          anchors.push({ x: itq.right - cw * 0.18 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
+          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.2), ci: itq.i });
+        } else if(rnd() < 0.42){
+          /* 只绕左半圈：左侧边 -> 左上角 -> 顶中 */
+          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.2), ci: itq.i });
+          anchors.push({ x: itq.left + cw * 0.18 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
+          anchors.push({ x: cx + jx(), y: itq.top - 6 + jy(), ci: itq.i });
         } else {
-          anchors.push({ x: cx, y: itq.top - 6, ci: itq.i });               /* 大部分在框顶上方 */
+          /* 整圈上半：左侧边 -> 左上 -> 顶边 -> 右上 -> 右侧边 */
+          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.16), ci: itq.i });
+          anchors.push({ x: itq.left + cw * 0.20 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
+          anchors.push({ x: cx + jx(), y: itq.top - 7 + jy(), ci: itq.i });
+          anchors.push({ x: itq.right - cw * 0.20 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
+          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.16), ci: itq.i });
         }
       }
     }
@@ -16481,9 +16498,10 @@ function drawVine(){
       var q4 = tr4.pts[k4], q5 = tr4.pts[k4 + 1] || q4;
       var endA4 = tr4.anchors[(q4.seg || 0) + 1];
       var done4 = !!(endA4 && endA4.ci >= 0 && (endA4.ci + 1) <= openIdx);
-      var dens = done4 ? 0.86 : (0.34 + 0.62 * frac);
+      var dens = done4 ? 0.92 : (0.40 + 0.62 * frac);
       if(rnd() > dens) continue;
-      leaf(q4.x, q4.y, Math.atan2(q5.y - q4.y, q5.x - q4.x) + (rnd() - 0.5) * 1.5);
+      /* 叶子朝上/侧向扇开，避免垂进卡片被遮住 */
+      leaf(q4.x, q4.y, -Math.PI / 2 + (rnd() - 0.5) * 2.4);
     }
     for(var k5 = 0; k5 < tr4.pts.length; k5 += 9){
       if(rnd() > 0.42) tendril(tr4.pts[k5].x, tr4.pts[k5].y, (rnd() - 0.5) * 3, 9 + rnd() * 8);
