@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 133,
+  "pageVersion": 134,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "卡片改为不透明；藤蔓沿成就框边框盘绕成装饰，钻框后位置随机；叶片朝上扇开。"
+  "notes": "藤蔓改为全程在成就框前层沿边框绕行，不再钻到框后被切断。"
 }

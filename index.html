@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=133;
+<script>window.__splashHold=true;window.__BUILD_VER=134;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -365,7 +365,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:1;pointer-events:none;opacity:1;display:none}
+#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:3;pointer-events:none;opacity:1;display:none}
 #page-ach{position:relative}
 #page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
@@ -16369,25 +16369,23 @@ function drawVine(){
         var cx = itq.left + cw * 0.5;
         var jx = function(){ return (rnd() - 0.5) * 3.2; };
         var jy = function(){ return (rnd() - 0.5) * 3.0; };
-        if(rnd() < 0.26){
-          anchors.push({ x: cx + jx(), y: itq.top + chh * (0.42 + rnd() * 0.16), ci: itq.i });   /* 钻框后 */
-        } else if(rnd() < 0.30){
+        if(rnd() < 0.22){
           /* 只绕右半圈：顶中 -> 右上角 -> 右侧边 */
           anchors.push({ x: cx + jx(), y: itq.top - 6 + jy(), ci: itq.i });
           anchors.push({ x: itq.right - cw * 0.18 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
-          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.2), ci: itq.i });
+          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.16 + rnd() * 0.14), ci: itq.i });
         } else if(rnd() < 0.42){
           /* 只绕左半圈：左侧边 -> 左上角 -> 顶中 */
-          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.2), ci: itq.i });
+          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.16 + rnd() * 0.14), ci: itq.i });
           anchors.push({ x: itq.left + cw * 0.18 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
           anchors.push({ x: cx + jx(), y: itq.top - 6 + jy(), ci: itq.i });
         } else {
           /* 整圈上半：左侧边 -> 左上 -> 顶边 -> 右上 -> 右侧边 */
-          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.16), ci: itq.i });
+          anchors.push({ x: itq.left - 4 + jx(), y: itq.top + chh * (0.16 + rnd() * 0.12), ci: itq.i });
           anchors.push({ x: itq.left + cw * 0.20 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
           anchors.push({ x: cx + jx(), y: itq.top - 7 + jy(), ci: itq.i });
           anchors.push({ x: itq.right - cw * 0.20 + jx(), y: itq.top - 4 + jy(), ci: itq.i });
-          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.34 + rnd() * 0.16), ci: itq.i });
+          anchors.push({ x: itq.right + 4 + jx(), y: itq.top + chh * (0.16 + rnd() * 0.12), ci: itq.i });
         }
       }
     }
