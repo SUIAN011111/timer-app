@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=120;
+<script>window.__splashHold=true;window.__BUILD_VER=121;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -333,7 +333,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
   border:.5px solid rgba(255,255,255,.92);
   box-shadow:0 10px 28px rgba(150,110,100,.15), 0 2px 6px rgba(150,110,100,.07), inset 0 1px 0 rgba(255,255,255,.9);
   font-size:13.5px;font-weight:500;color:#5A4E4B;letter-spacing:.3px;
-  animation:bubIn .34s cubic-bezier(.22,1.5,.4,1) backwards}
+  animation:bubIn .18s cubic-bezier(.22,1.5,.4,1) backwards}
 .tag-bub .tb-ico{font-size:15px;line-height:1;display:block}
 .tag-bub.on{background:linear-gradient(148deg, rgba(249,228,224,.98), rgba(243,214,209,.95));color:#A8695F;font-weight:600;
   border-color:rgba(224,175,168,.55);
@@ -365,7 +365,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .tag-pick:active{transform:scale(.96)}
 *:focus{outline:none}
 *:focus-visible{outline:none}
-#vineCanvas{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3;pointer-events:none;opacity:1;display:none}
+#vineCanvas{position:absolute;left:0;top:0;width:100%;height:100px;z-index:3;pointer-events:none;opacity:1;display:none}
 #page-ach{position:relative}
 #page-ach .page-hd,#page-ach .ach-bar,#page-ach #achGrid{position:relative;z-index:2}
 .streak-in{display:flex;align-items:center;gap:12px;background:linear-gradient(150deg,#FFF6F3,#FDF9F7);border-radius:22px;padding:16px 18px;margin:14px 0 6px;box-shadow:var(--shadow);border:.5px solid rgba(150,130,120,.07);position:relative;overflow:hidden;cursor:pointer}
@@ -892,7 +892,8 @@ body.on-ach #page-ach .page-hd{display:none}
 
 
 
-  <section id="page-ach" class="hide">
+  <section id="page-ach" class="hide" style="position:relative">
+    <canvas id="vineCanvas"></canvas>
     <div class="ach-meta"><span class="page-hd-sub" id="achSub">0 / 0</span></div>
     <div class="ach-bar"><div class="ach-bar-in" id="achBarIn"></div></div>
     <div id="achGrid" class="ach-grid"></div>
@@ -1069,7 +1070,6 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="hm-next" id="hmNext"></div>
     </div>
   </div>
-<canvas id="vineCanvas"></canvas>
 
 <nav>
   <div class="on" id="nav-today" onclick="go('today')">
@@ -15075,7 +15075,7 @@ function initB3D(canvas){
   const st = {
     renderer: renderer, scene: scene, camera: camera, group: group,
     mesh: null, count: -1,
-    yaw: -0.68, pitch: 0.60, dist: 25,
+    yaw: -0.68, pitch: 0.74, dist: 25,
     center: new THREE.Vector3(0, 7, 0),
     dirty: true, canvas: canvas,
     blocks: null, dummy: new THREE.Object3D(), animFrom: -1, animT0: 0,
@@ -15664,7 +15664,7 @@ function updateMesh3D(st, n){
 
   const radius = Math.max(sx, sz, sy) * 0.56;
   const fov = st.camera.fov * Math.PI / 180;
-  st.dist = radius / Math.tan(fov / 2) * 1.38;
+  st.dist = radius / Math.tan(fov / 2) * 1.62;
 
   st.dirty = true;
 }
@@ -16006,6 +16006,7 @@ function openTagPop(anchorEl, cur, onPick){
   var W = window.innerWidth, H = window.innerHeight;
   var GAP = 12, editing = false;
 
+  var _openAt = Date.now();
   var hint = document.createElement('div');
   hint.className = 'tag-hint';
   hint.textContent = '长按气泡可编辑标签';
@@ -16064,7 +16065,7 @@ function openTagPop(anchorEl, cur, onPick){
         it.el.style.left = (x + it.w / 2) + 'px';
         it.el.style.top = ys[idx] + 'px';
         it.el.style.visibility = 'visible';
-        if(!editing) it.el.style.animationDelay = (it.i * 32) + 'ms';
+        if(!editing) it.el.style.animationDelay = (it.i * 14) + 'ms';
         x += it.w + GAP;
       });
     });
@@ -16085,7 +16086,7 @@ function openTagPop(anchorEl, cur, onPick){
     var b = e.target.closest && e.target.closest('.tag-bub');
     if(!b) return;
     clearTimeout(lpT);
-    lpT = setTimeout(function(){ enterEdit(); }, 480);
+    lpT = setTimeout(function(){ enterEdit(); }, 720);
   }, { passive: true });
   ['touchmove', 'touchend', 'touchcancel'].forEach(function(ev){
     mask.addEventListener(ev, function(){ clearTimeout(lpT); }, { passive: true });
@@ -16136,6 +16137,7 @@ function openTagPop(anchorEl, cur, onPick){
       mask.remove(); onPick(v2); return;
     }
     if(e.target.closest && e.target.closest('.tag-new-box')) return;
+    if(Date.now() - _openAt < 300) return;   /* 刚弹出时的误触保护 */
     if(editing){
       editing = false;
       hint.textContent = '长按气泡可编辑标签';
@@ -16182,35 +16184,54 @@ function resetNewTag(){
 const TAGS = ['', '学习', '运动', '阅读', '工作', '其他'];
 function drawVine(){
   var cv = document.getElementById('vineCanvas');
-  if(!cv) return;
-  var W = window.innerWidth, H = window.innerHeight;
-  if(!W || H < 120) return;
-  var dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  var sec = document.getElementById('page-ach');
+  if(!cv || !sec) return;
+  var W = sec.clientWidth || window.innerWidth;
+  if(!W || W < 60) return;
+
+  var secRect = sec.getBoundingClientRect();
+  var cards = sec.querySelectorAll('.ach.open');
+  if(!cards.length){ cv.style.display = 'none'; return; }
+
+  /* 藤蔓范围 = 已解锁卡片的最低点，跟着成就一起变长 */
+  var endY = 0;
+  for(var i = 0; i < cards.length; i++){
+    var r0 = cards[i].getBoundingClientRect();
+    var b0 = r0.bottom - secRect.top;
+    if(b0 > endY) endY = b0;
+  }
+  var vineEnd = Math.max(150, endY + 34, (window.innerHeight || 700) * 1.1);  /* 藤蔓画到这里，至少一屏多 */
+  var fullH = Math.max(vineEnd + 40, sec.offsetHeight || endY);  /* 边框铺满整页 */
+  endY = fullH;
+
+  var dpr = Math.min(1.75, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(endY * dpr);
+  cv.style.width = W + 'px';
+  cv.style.height = endY + 'px';
   var ctx = cv.getContext('2d'); if(!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, endY);
 
-  var sd = 20261209;
+  var sd = 20261210;
   function rnd(){ sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
-  var stemCol = 'rgba(136,176,144,', leafCol = 'rgba(148,188,156,', frameCol = 'rgba(176,148,128,';
+  var stemCol = 'rgba(176,150,124,', leafCol = 'rgba(150,186,146,', frameCol = 'rgba(186,162,144,';
 
-  /* ================= 1. 做旧边框 ================= */
-  var pad = 11, R = 20;
-  var x0 = pad, y0 = pad, x1 = W - pad, y1 = H - pad;
+  var pad = 10, R = 16;
+  var x0 = pad, y0 = pad, x1 = W - pad, y1 = endY - pad;
 
+  /* ---------- 做旧边框 ---------- */
   function frameSeg(ax, ay, bx, by){
     var len = Math.hypot(bx - ax, by - ay);
-    var steps = Math.max(1, Math.round(len / 9));
+    var steps = Math.max(1, Math.round(len / 10));
     for(var i = 0; i < steps; i++){
-      if(rnd() > 0.91) continue;                 /* 偶尔断掉，做出斑驳感 */
+      if(rnd() > 0.9) continue;
       var t0 = i / steps, t1 = (i + 1) / steps;
       ctx.beginPath();
       ctx.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0);
       ctx.lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1);
-      ctx.lineWidth = 1.0 + rnd() * 1.3;
-      ctx.strokeStyle = frameCol + (0.16 + rnd() * 0.26).toFixed(2) + ')';
+      ctx.lineWidth = 0.9 + rnd() * 1.0;
+      ctx.strokeStyle = frameCol + (0.14 + rnd() * 0.2).toFixed(2) + ')';
       ctx.stroke();
     }
   }
@@ -16220,24 +16241,40 @@ function drawVine(){
   frameSeg(x0 + R, y1, x1 - R, y1);
   function cornerArc(cx, cy, a0){
     ctx.beginPath(); ctx.arc(cx, cy, R, a0, a0 + Math.PI / 2);
-    ctx.lineWidth = 1.2; ctx.strokeStyle = frameCol + '0.24)'; ctx.stroke();
+    ctx.lineWidth = 1.0; ctx.strokeStyle = frameCol + '0.2)'; ctx.stroke();
   }
   cornerArc(x0 + R, y0 + R, Math.PI);
   cornerArc(x1 - R, y0 + R, -Math.PI / 2);
   cornerArc(x1 - R, y1 - R, 0);
   cornerArc(x0 + R, y1 - R, Math.PI / 2);
 
-  /* ================= 2. 进度 = 成就解锁比例 ================= */
-  var lms = allLandmarks();
-  var meters = Math.floor(totalMinutesAll() / 10) * 10;
-  var opened = [];
-  for(var i0 = 0; i0 < lms.length; i0++){ if(meters >= lms[i0].h) opened.push(lms[i0]); }
-  if(!opened.length) return;                       /* 还没有成就：只留空框 */
-  var ratio = lms.length ? opened.length / lms.length : 0;
-  var prog = Math.min(1, 0.38 + 0.62 * Math.pow(ratio, 0.36));  /* 起步就有基础藤蔓，随成就长满 */
-  if(prog <= 0.01) prog = 0.01;
+  /* ---------- 绘制工具 ---------- */
+  function leaf(x, y, ang, sz){
+    sz = sz || (4.6 + rnd() * 3.0);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.ellipse(sz * 0.92, 0, sz, sz * 0.42, 0, 0, Math.PI * 2);
+    ctx.fillStyle = leafCol + (0.42 + rnd() * 0.26).toFixed(2) + ')';
+    ctx.fill(); ctx.restore();
+  }
+  function tendril(x, y, ang, len, curlR){
+    var steps = 8, px = x, py = y, a = ang;
+    ctx.beginPath(); ctx.moveTo(px, py);
+    for(var i = 0; i < steps; i++){
+      a += (rnd() - 0.5) * 0.32;
+      px += Math.cos(a) * (len / steps);
+      py += Math.sin(a) * (len / steps);
+      ctx.lineTo(px, py);
+    }
+    var r = curlR, aa = a;
+    for(var k = 0; k < 22; k++){
+      aa += 0.44; r *= 0.955;
+      px += Math.cos(aa) * r * 0.5;
+      py += Math.sin(aa) * r * 0.5;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineWidth = 1.0; ctx.strokeStyle = stemCol + '0.4)'; ctx.lineCap = 'round'; ctx.stroke();
+  }
 
-  /* ================= 3. 边框路径采样（左右两条，向上爬到顶边中间会合） ================= */
   function buildPath(ax, ay, bx, by, nx, ny, arr){
     var len = Math.hypot(bx - ax, by - ay);
     var steps = Math.max(1, Math.round(len / 5));
@@ -16246,61 +16283,22 @@ function drawVine(){
       arr.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, nx: nx, ny: ny });
     }
   }
-  var pathL = [], pathR = [];
-  buildPath(x0, y1 - R, x0, y0 + R, 1, 0, pathL);   /* 左边缘向上，法线朝内(右) */
-  buildPath(x0 + R, y0, W * 0.40, y0, 0, 1, pathL); /* 顶边左段，避开中间信息区 */
-  buildPath(x1, y1 - R, x1, y0 + R, -1, 0, pathR);  /* 右边缘向上，法线朝内(左) */
-  buildPath(x1 - R, y0, W * 0.60, y0, 0, 1, pathR); /* 顶边右段，留出进度条 */
 
-  /* ================= 4. 绘制工具 ================= */
-  function leaf(x, y, ang, sz){
-    sz = sz || (5.2 + rnd() * 3.4);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-    ctx.beginPath(); ctx.ellipse(sz * 0.95, 0, sz, sz * 0.44, 0, 0, Math.PI * 2);
-    ctx.fillStyle = leafCol + (0.52 + rnd() * 0.3).toFixed(2) + ')';
-    ctx.fill(); ctx.restore();
-  }
-  /* 卷须：向内弯曲的细线，末端小螺旋 */
-  function tendril(x, y, ang, len, curlR){
-    var steps = 9, px = x, py = y, a = ang;
-    ctx.beginPath(); ctx.moveTo(px, py);
-    for(var i = 0; i < steps; i++){
-      a += (rnd() - 0.5) * 0.34;
-      px += Math.cos(a) * (len / steps);
-      py += Math.sin(a) * (len / steps);
-      ctx.lineTo(px, py);
-    }
-    /* 末端螺旋 */
-    var r = curlR, aa = a;
-    for(var k = 0; k < 26; k++){
-      aa += 0.42;
-      r *= 0.955;
-      px += Math.cos(aa) * r * 0.55;
-      py += Math.sin(aa) * r * 0.55;
-      ctx.lineTo(px, py);
-    }
-    ctx.lineWidth = 1.1; ctx.strokeStyle = stemCol + '0.42)'; ctx.lineCap = 'round'; ctx.stroke();
-  }
-
-  /* ================= 5. 沿边框画一条藤 ================= */
   function drawStem(path){
-    var endIdx = Math.max(3, Math.floor(path.length * prog));
     var pts = [], i;
-    for(i = 0; i < endIdx; i++){
+    for(i = 0; i < path.length; i++){
       var p = path[i];
-      var jit = (rnd() - 0.5) * 1.5;                  /* 正常抖动（手机窄屏下要小） */
-      /* 偶尔轻微向内穿入，像越过边框 */
-      if(i > 12 && rnd() > 0.975) jit = 8 + rnd() * 10;
+      var jit = (rnd() - 0.5) * 1.6;
+      if(i > 14 && rnd() > 0.972) jit = 7 + rnd() * 9;
       pts.push({ x: p.x + p.nx * jit, y: p.y + p.ny * jit, nx: p.nx, ny: p.ny });
     }
     if(pts.length < 2) return pts;
 
-    /* 主干：柔和投影 + 曲线 */
     ctx.save();
-    ctx.shadowColor = 'rgba(88,120,102,.26)';
-    ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
-    ctx.beginPath(); ctx.lineWidth = 4.0; ctx.lineCap = 'round';
-    ctx.strokeStyle = stemCol + '0.9)';
+    ctx.shadowColor = 'rgba(96,128,100,.18)';
+    ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = stemCol + '0.85)';
     ctx.moveTo(pts[0].x, pts[0].y);
     for(i = 1; i < pts.length; i++){
       var p0 = pts[i - 1], p1 = pts[i];
@@ -16309,93 +16307,68 @@ function drawVine(){
     ctx.stroke();
     ctx.restore();
 
-    /* 叶片 + 卷须 */
     for(i = 3; i < pts.length; i++){
       var q = pts[i];
-      if(i % 6 === 0 && rnd() > 0.35){
-        /* 叶子朝内偏随机角 */
-        var inward = Math.atan2(q.ny, q.nx);
-        leaf(q.x, q.y, inward + (rnd() - 0.5) * 1.1);
+      if(i % 7 === 0 && rnd() > 0.42){
+        leaf(q.x, q.y, Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 1.2);
       }
-      if(i % 34 === 0 && rnd() > 0.3){
-        var ia = Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 0.7;
-        tendril(q.x, q.y, ia, 16 + rnd() * 18, 4 + rnd() * 3);
+      if(i % 40 === 0 && rnd() > 0.35){
+        tendril(q.x, q.y, Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 0.8, 12 + rnd() * 12, 3 + rnd() * 2);
       }
-    }
-
-    /* 向内分支：从主藤伸出去往页面里蔓延，不只贴着边框 */
-    for(i = 14; i < pts.length; i++){
-      if(i % 38 !== 0 || rnd() > 0.55) continue;
-      var bq = pts[i];
-      var ba = Math.atan2(bq.ny, bq.nx) + (rnd() - 0.5) * 1.5;
-      var blen = 22 + rnd() * 30;
-      var bx = bq.x, by = bq.y;
-      ctx.save();
-      ctx.shadowColor = 'rgba(88,120,102,.18)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      ctx.beginPath(); ctx.moveTo(bx, by);
-      var segs = 7;
-      for(var s2 = 0; s2 < segs; s2++){
-        ba += (rnd() - 0.5) * 0.95;
-        bx += Math.cos(ba) * (blen / segs);
-        by += Math.sin(ba) * (blen / segs);
-        ctx.lineTo(bx, by);
+      if(i % 46 === 0 && rnd() > 0.5){
+        /* 向内分支 */
+        var ba = Math.atan2(q.ny, q.nx) + (rnd() - 0.5) * 1.4;
+        var blen = 20 + rnd() * 26;
+        var bx = q.x, by = q.y;
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(bx, by);
+        for(var s2 = 0; s2 < 6; s2++){
+          ba += (rnd() - 0.5) * 0.9;
+          bx += Math.cos(ba) * (blen / 6);
+          by += Math.sin(ba) * (blen / 6);
+          ctx.lineTo(bx, by);
+        }
+        ctx.lineWidth = 1.4; ctx.strokeStyle = stemCol + '0.55)'; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.restore();
+        leaf(bx, by, ba, 4 + rnd() * 2.4);
       }
-      ctx.lineWidth = 1.6; ctx.strokeStyle = stemCol + '0.62)'; ctx.lineCap = 'round'; ctx.stroke();
-      ctx.restore();
-      leaf(bx, by, ba, 4.2 + rnd() * 3.2);
-      if(rnd() > 0.55) tendril(bx, by, ba, 9 + rnd() * 11, 3 + rnd() * 2);
     }
     return pts;
   }
-  var ptsL = drawStem(pathL);
-  var ptsR = drawStem(pathR);
 
-  /* ================= 6. 卡片边缘的小缠绕（不再从边框拉长线） ================= */
-  var cards = document.querySelectorAll('#achGrid .ach.open');
-  if(cards.length){
-    var maxWrap = Math.min(cards.length, 6);
-    for(var c = 0; c < maxWrap; c++){
-      var rc = cards[c].getBoundingClientRect();
-      if(!rc || rc.width < 4) continue;
-      /* 缠绕点：卡片左上角外侧 */
-      var wx = rc.left - 4 + rnd() * 10;
-      var wy = rc.top - 3 + rnd() * 8;
-      /* 小段弧线贴着卡片左上角 */
-      ctx.save();
-      ctx.shadowColor = 'rgba(88,120,102,.2)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      ctx.beginPath();
-      ctx.moveTo(wx - 6, wy + 10);
-      ctx.quadraticCurveTo(wx + 2, wy - 4, wx + 14, wy + 2);
-      ctx.lineWidth = 2.2; ctx.strokeStyle = stemCol + '0.7)'; ctx.lineCap = 'round'; ctx.stroke();
-      ctx.restore();
-      leaf(wx + 14, wy + 2, 0.5 + rnd() * 0.5, 5);
-      /* 末端小螺旋 */
-      var sa = 0.9, r2 = 7, sx = wx + 14, sy = wy + 2;
-      ctx.beginPath(); ctx.moveTo(sx, sy);
-      for(var k2 = 0; k2 < 18; k2++){
-        sa += 0.55; r2 *= 0.93;
-        sx += Math.cos(sa) * r2 * 0.62;
-        sy += Math.sin(sa) * r2 * 0.62;
-        ctx.lineTo(sx, sy);
-      }
-      ctx.lineWidth = 1.6; ctx.strokeStyle = stemCol + '0.62)'; ctx.stroke();
+  var pathL = [], pathR = [];
+  buildPath(x0, y0 + R, x0, Math.min(y1 - R, vineEnd), 1, 0, pathL);
+  buildPath(x1, y0 + R, x1, Math.min(y1 - R, vineEnd), -1, 0, pathR);
+  drawStem(pathL);
+  drawStem(pathR);
+
+  /* ---------- 已解锁卡片左上角小缠绕 ---------- */
+  var maxWrap = Math.min(cards.length, 8);
+  for(var c = 0; c < maxWrap; c++){
+    var rc = cards[c].getBoundingClientRect();
+    var cx = rc.left - secRect.left;
+    var cy = rc.top - secRect.top;
+    var wx = cx - 3 + rnd() * 6;
+    var wy = cy + 2 + rnd() * 6;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(wx - 5, wy + 9);
+    ctx.quadraticCurveTo(wx + 2, wy - 3, wx + 12, wy + 2);
+    ctx.lineWidth = 1.9; ctx.strokeStyle = stemCol + '0.68)'; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.restore();
+    leaf(wx + 12, wy + 2, 0.5 + rnd() * 0.5, 4.2);
+    var sa = 0.9, r2 = 6, sx = wx + 12, sy = wy + 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy);
+    for(var k2 = 0; k2 < 16; k2++){
+      sa += 0.58; r2 *= 0.93;
+      sx += Math.cos(sa) * r2 * 0.6;
+      sy += Math.sin(sa) * r2 * 0.6;
+      ctx.lineTo(sx, sy);
     }
-  }
-
-  /* ================= 7. 果实：每个已解锁成就一颗，沿藤蔓均匀分布 ================= */
-  var fruitN = Math.min(opened.length, 12);
-  for(var f = 0; f < fruitN; f++){
-    var arr2 = (f % 2 === 0) ? ptsL : ptsR;
-    if(!arr2 || arr2.length < 3) continue;
-    var idx = Math.round(((f + 0.5) / fruitN) * (arr2.length - 1));
-    var fp = arr2[Math.max(0, Math.min(arr2.length - 1, idx))];
-    var fx = fp.x + fp.nx * 7, fy = fp.y + fp.ny * 7;
-    ctx.beginPath(); ctx.arc(fx, fy, 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(224,150,145,.88)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(fx, fy, 5.2, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(224,150,145,.22)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.lineWidth = 1.1; ctx.strokeStyle = stemCol + '0.5)'; ctx.stroke();
   }
 }
+
 function loadDemo600(){
   if(!db.tasks.length){ if(typeof toast==='function') toast('请先添加一个任务'); return; }
   var now = Date.now();
