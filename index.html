@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=122;
+<script>window.__splashHold=true;window.__BUILD_VER=123;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -17692,14 +17692,14 @@ function toast(msg, opts){
   if(opts.undo){
     var b = document.createElement('b');
     b.textContent = opts.undoText || '撤销';
-    b.style.cssText = 'color:#FFC9BD;font-weight:700;white-space:nowrap;padding:2px 4px';
-    b.onclick = function(){ el.style.opacity = '0'; el.style.pointerEvents = 'none'; clearTimeout(el.__t); try{ opts.undo(); }catch(e){ console.warn(e); } };
+    b.style.cssText = 'color:#FFC9BD;font-weight:700;white-space:nowrap;padding:2px 4px;pointer-events:auto;cursor:pointer';
+    b.onclick = function(){ el.style.opacity = '0'; clearTimeout(el.__t); try{ opts.undo(); }catch(e){ console.warn(e); } };
     el.appendChild(b);
   }
   el.style.opacity = '1';
-  el.style.pointerEvents = opts.undo ? 'auto' : 'none';
+  el.style.pointerEvents = 'none';
   clearTimeout(el.__t);
-  el.__t = setTimeout(function(){ el.style.opacity = '0'; el.style.pointerEvents = 'none'; }, opts.ms || 2600);
+  el.__t = setTimeout(function(){ el.style.opacity = '0'; }, opts.ms || 2600);
 }
 /* ================= 任务明细页 ================= */
 let _detailTask = null;
@@ -18091,7 +18091,7 @@ function copyData(){
 }
 function fallbackCopy(text, cb){
   const ta = document.createElement('textarea');
-  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; ta.style.pointerEvents='none';
   document.body.appendChild(ta); ta.select();
   try{ document.execCommand('copy'); cb(); }catch(e){ uiAlert('复制失败，请用导出'); }
   ta.remove();

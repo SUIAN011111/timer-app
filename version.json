@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 122,
+  "pageVersion": 123,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复透明 toast 遮挡导致的点击失效：toast 隐藏时不再拦截触摸，标签选择恢复正常。"
+  "notes": "toast 容器彻底不拦截点击（仅撤销按钮可点）；修复隐藏 textarea 遮挡。"
 }
