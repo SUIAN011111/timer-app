@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=126;
+<script>window.__splashHold=true;window.__BUILD_VER=127;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16195,7 +16195,7 @@ function drawVine(){
   var W = sec.clientWidth || window.innerWidth;
   if(!W || W < 60) return;
 
-  /* ---- 解锁进度：到第几个框、以及框内的连续进度 ---- */
+  /* ---- 解锁进度 ---- */
   var all = (typeof allLandmarks === 'function') ? allLandmarks() : [];
   var meters = (typeof totalMinutesAll === 'function') ? Math.floor(totalMinutesAll() / 10) * 10 : 0;
   var openIdx = -1, nextH = null;
@@ -16215,15 +16215,14 @@ function drawVine(){
   var secRect = sec.getBoundingClientRect();
   var idxLast = Math.min(openIdx, cardEls.length - 1);
   var rLast = cardEls[idxLast].getBoundingClientRect();
-  var limitY = rLast.bottom - secRect.top;                      /* 当前已解锁到的位置 */
+  var limitY = rLast.bottom - secRect.top;
   var rNext = (idxLast + 1 < cardEls.length) ? cardEls[idxLast + 1].getBoundingClientRect() : null;
   var gapY = rNext ? Math.max(40, rNext.bottom - secRect.top - limitY) : 60;
-  /* 长度：严格不越过下一个框，只允许随段内进度轻微探出一点 */
-  var lenLimit = limitY + gapY * frac * 0.22;
+  /* 主干长度上限：到当前已解锁框，只允许轻微探出 */
+  var lenLimit = limitY + gapY * frac * 0.20;
 
-  /* ---- 两层生长：向远（lenLimit）+ 向宽（密度随 frac） ---- */
-  var dens = 0.30 + 0.58 * frac;              /* 段内越来越茂盛 */
-  var mainCount = 2 + Math.round(frac * 3);   /* 2 → 5 条 */
+  /* 茂盛度：段内进度决定分支密度 */
+  var branchProb = 0.18 + 0.62 * frac;
 
   var fullH = Math.max(600, sec.offsetHeight || 0);
   var dpr = Math.min(1.75, window.devicePixelRatio || 1);
@@ -16263,7 +16262,7 @@ function drawVine(){
 
   /* ---------- 叶片 / 卷须 ---------- */
   function leaf(x, y, ang, sz){
-    sz = sz || (4.4 + rnd() * 3.2);
+    sz = sz || (4.2 + rnd() * 3.0);
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     var dark = rnd() > 0.45;
     ctx.beginPath();
@@ -16292,63 +16291,65 @@ function drawVine(){
     ctx.lineWidth = 0.85; ctx.strokeStyle = stemCol + '0.34)'; ctx.lineCap = 'round'; ctx.stroke();
   }
 
-  /* ---------- 生长：向下为主 + 局部乱爬，到 lenLimit 停止 ---------- */
-  var segs = [];
-  var _bid = 0;
-  function grow(x, y, ang, len, depth, width, limY){
-    var bid = ++_bid;
-    var cx = x, cy = y, a = ang;
-    var steps = Math.max(4, Math.round(len / 13));
+  /* ---------- 唯一主干：从左上角沿解锁方向向下延伸 ---------- */
+  var trunk = [];
+  var tx = 16, ty = 10, ta = Math.PI / 2 - 0.28;
+  var step = 13;
+  var maxSteps = Math.ceil(lenLimit / step) + 2;
+  for(var i2 = 0; i2 < maxSteps; i2++){
+    ta += (rnd() - 0.5) * 0.34;          /* 轻微摆动 */
+    ta += (Math.PI / 2 - ta) * 0.10;     /* 主体保持向下 */
+    var nx2 = tx + Math.cos(ta) * step;
+    var ny2 = ty + Math.sin(ta) * step;
+    if(nx2 < 14){ nx2 = 14; ta = Math.PI - ta; }
+    if(nx2 > W - 14){ nx2 = W - 14; ta = Math.PI - ta; }
+    if(ny2 < 8){ ny2 = 8; ta = -ta; }
+    if(ny2 > lenLimit) break;
+    trunk.push({ x1: tx, y1: ty, x2: nx2, y2: ny2, a: ta });
+    tx = nx2; ty = ny2;
+  }
+
+  /* ---------- 分支：从主干长出，数量随段内进度增加 ---------- */
+  var branchGroups = [];
+  function growBranch(bx, by, ang, len, depth){
+    var pts = [];
+    var cx = bx, cy = by, a = ang;
+    var steps = Math.max(3, Math.round(len / 11));
     for(var i = 0; i < steps; i++){
-      a += (rnd() - 0.5) * 0.88;
-      a += (Math.PI / 2 - a) * 0.042;
-      var nx = cx + Math.cos(a) * 13;
-      var ny = cy + Math.sin(a) * 13;
+      a += (rnd() - 0.5) * 0.72;
+      var nx = cx + Math.cos(a) * 11;
+      var ny = cy + Math.sin(a) * 11;
       if(nx < 10){ nx = 10; a = Math.PI - a; }
       if(nx > W - 10){ nx = W - 10; a = Math.PI - a; }
       if(ny < 8){ ny = 8; a = -a; }
-      if(ny > limY){ break; }                    /* 到达本阶段边界即停止 */
-      segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, w: width, a: a, bid: bid });
+      if(ny > fullH - 14){ ny = fullH - 14; a = -a; }
+      pts.push({ x1: cx, y1: cy, x2: nx, y2: ny, a: a });
       cx = nx; cy = ny;
-      if(depth > 0 && rnd() > 0.895){
-        grow(cx, cy,
-             a + (rnd() > 0.5 ? 1 : -1) * (0.45 + rnd() * 0.7),
-             len * (0.3 + rnd() * 0.3),
-             depth - 1,
-             Math.max(0.8, width * 0.5),
-             limY);
-      }
+    }
+    branchGroups.push({ pts: pts, depth: depth });
+    if(depth < 2 && rnd() > 0.52){
+      var mid = pts[Math.floor(pts.length * 0.5)];
+      if(mid) growBranch(mid.x2, mid.y2, mid.a + (rnd() > 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), len * 0.55, depth + 1);
     }
   }
-
-  for(var m = 0; m < mainCount; m++){
-    var sx = 10 + rnd() * 70;
-    var sy = 8 + rnd() * Math.min(60, Math.max(16, lenLimit * 0.5));
-    var sa = 0.22 + rnd() * 1.15;      /* 偏右下的初始方向，便于横向铺满 */
-    /* 每条主蔓的终点略有高低差，避免末端齐平 */
-    var myLim = lenLimit + (rnd() - 0.5) * Math.min(46, gapY * 0.4);
-    if(myLim < 40) myLim = 40;
-    grow(sx, sy, sa, myLim * 2.4, 2 + (m === 0 ? 1 : 0), 2.9 - m * 0.2, myLim);
+  for(var b2 = 2; b2 < trunk.length; b2++){
+    if(rnd() > branchProb) continue;
+    var tb = trunk[b2];
+    var dir = rnd() > 0.5 ? 1 : -1;
+    var ba = tb.a + dir * (0.65 + rnd() * 0.85);
+    growBranch(tb.x2, tb.y2, ba, 24 + rnd() * 44, 1);
   }
 
   /* ---------- 绘制 ---------- */
-  var byB = {};
-  for(var i1 = 0; i1 < segs.length; i1++){
-    var b1 = segs[i1].bid;
-    if(!byB[b1]) byB[b1] = [];
-    byB[b1].push(segs[i1]);
-  }
-  var groups = [];
-  for(var k1 in byB) groups.push(byB[k1]);
-  groups.sort(function(p, q){ return q[0].w - p[0].w; });
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  function strokeGroup(arr, lw, color){
+  function strokePts(pts, lw, color){
+    if(!pts || pts.length < 2) return;
     ctx.beginPath();
-    ctx.moveTo(arr[0].x1, arr[0].y1);
-    for(var i = 0; i < arr.length; i++){
-      var p0 = arr[i];
-      if(i < arr.length - 1){
-        var p1 = arr[i + 1];
+    ctx.moveTo(pts[0].x1, pts[0].y1);
+    for(var i = 0; i < pts.length; i++){
+      var p0 = pts[i];
+      if(i < pts.length - 1){
+        var p1 = pts[i + 1];
         ctx.quadraticCurveTo(p0.x2, p0.y2, (p0.x2 + p1.x2) / 2, (p0.y2 + p1.y2) / 2);
       } else {
         ctx.lineTo(p0.x2, p0.y2);
@@ -16356,28 +16357,40 @@ function drawVine(){
     }
     ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
   }
-  for(var g0 = 0; g0 < groups.length; g0++){
-    strokeGroup(groups[g0], groups[g0][0].w + 2.6, stemCol + '0.09)');
+  /* 先分支（细），后主干（粗） */
+  branchGroups.sort(function(p, q){ return q.depth - p.depth; });
+  for(var g = 0; g < branchGroups.length; g++){
+    var gr = branchGroups[g];
+    var lw2 = gr.depth === 1 ? 1.7 : 1.05;
+    strokePts(gr.pts, lw2 + 2.2, stemCol + '0.08)');
+    strokePts(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.50)' : '0.42)'));
   }
-  for(var g1 = 0; g1 < groups.length; g1++){
-    strokeGroup(groups[g1], groups[g1][0].w, stemCol + Math.min(0.58, 0.26 + groups[g1][0].w * 0.12).toFixed(2) + ')');
-  }
+  strokePts(trunk, 3.2 + 2.8, stemCol + '0.10)');
+  strokePts(trunk, 3.2, stemCol + '0.62)');
 
-  /* ---------- 叶片：越靠近已解锁前沿越密（向宽生长） ---------- */
-  for(var j = 0; j < segs.length; j++){
-    var s2 = segs[j];
-    var t = Math.min(1, Math.max(0, s2.y2 / Math.max(1, lenLimit)));
-    var skip = 1 - (0.20 + dens * 0.62) * (0.45 + 0.55 * t);
-    if(rnd() > skip) leaf(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 1.6);
-    if(j % 24 === 0 && rnd() > 0.42) tendril(s2.x2, s2.y2, s2.a + (rnd() - 0.5) * 0.7, 8 + rnd() * 8);
+  /* ---------- 叶片：主干与分支都长，越靠近前沿越密 ---------- */
+  var dens = 0.26 + 0.52 * frac;
+  function leafAlong(pts, prob){
+    for(var i = 0; i < pts.length; i++){
+      var p = pts[i];
+      var t = Math.min(1, Math.max(0, p.y2 / Math.max(1, lenLimit)));
+      var skip = 1 - prob * (0.5 + 0.5 * t);
+      if(rnd() > skip) leaf(p.x2, p.y2, p.a + (rnd() - 0.5) * 1.6);
+    }
+  }
+  leafAlong(trunk, dens);
+  for(var g2 = 0; g2 < branchGroups.length; g2++) leafAlong(branchGroups[g2].pts, dens * 0.8);
+
+  for(var j = 0; j < trunk.length; j += 7){
+    if(rnd() > 0.45) tendril(trunk[j].x2, trunk[j].y2, trunk[j].a + (rnd() - 0.5) * 0.8, 9 + rnd() * 8);
   }
 
   /* ---------- 已解锁卡片缠绕 ---------- */
   var maxWrap = Math.min(idxLast + 1, 12);
   for(var c = 0; c < maxWrap; c++){
     var rc = cardEls[c].getBoundingClientRect();
-    var cx2 = rc.left - secRect.left, cy2 = rc.top - secRect.top;
-    var wx = cx2 - 2 + rnd() * 5, wy = cy2 + 2 + rnd() * 5;
+    var cx3 = rc.left - secRect.left, cy3 = rc.top - secRect.top;
+    var wx = cx3 - 2 + rnd() * 5, wy = cy3 + 2 + rnd() * 5;
     ctx.beginPath();
     ctx.moveTo(wx - 4, wy + 8);
     ctx.quadraticCurveTo(wx + 2, wy - 3, wx + 11, wy + 2);
