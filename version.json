@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 136,
+  "pageVersion": 137,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "分支形态改为：陡着冲出框顶、平缓斜跨框沿、末端钩下，像手指从背后扣住边框。"
+  "notes": "折枝形态：从成就框后斜出、折向上、末端钩住框沿；枝干加粗、数量收敛，去掉细碎分叉。"
 }

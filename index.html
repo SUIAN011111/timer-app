@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=136;
+<script>window.__splashHold=true;window.__BUILD_VER=137;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16388,12 +16388,12 @@ function drawVine(){
     var hookDir = (bx < W / 2) ? 1 : -1;               /* 朝页面内侧环抱 */
     for(var i = 0; i < steps; i++){
       var tt = i / steps;
-      if(tt < 0.45){                                    /* ① 陡着冲出卡片顶部 */
-        a = -Math.PI / 2 + dir * 0.22;
-      } else if(tt < 0.82){                             /* ② 平缓斜着横跨框顶，像手指搭上去 */
-        a = (dir > 0 ? 0 : Math.PI) + dir * (0.14 + rnd() * 0.12);
-      } else {                                          /* ③ 末端钩下，扣住框沿 */
-        a = (dir > 0 ? 1.5 : Math.PI - 1.5);
+      if(tt < 0.34){                                    /* ① 从卡片侧后方斜着穿出来 */
+        a = (dir > 0 ? 0 : Math.PI) - dir * (0.30 + rnd() * 0.16);
+      } else if(tt < 0.76){                             /* ② 折向上，跨过框顶 */
+        a = -Math.PI / 2 + dir * (0.34 + rnd() * 0.22);
+      } else {                                          /* ③ 末端再折一下，钩住框沿 */
+        a = (dir > 0 ? 1.45 : Math.PI - 1.45);
       }
       var nx = cx + Math.cos(a) * 9;
       var ny = cy + Math.sin(a) * 9;
@@ -16405,7 +16405,7 @@ function drawVine(){
       cx = nx; cy = ny;
     }
     branchGroups.push({ pts: pts, depth: depth });
-    if(depth < 2 && rnd() > 0.55){
+    if(depth < 1 && rnd() > 0.55){
       var mid = pts[Math.floor(pts.length * 0.5)];
       if(mid) growBranch(mid.x2, mid.y2, mid.a + (rnd() > 0.5 ? 1 : -1) * (0.5 + rnd() * 0.6), len * 0.55, depth + 1);
     }
@@ -16417,11 +16417,11 @@ function drawVine(){
       var endA = tr.anchors[(pp.seg || 0) + 1];
       /* 这一段通往的成就之后还有成就解锁 → 这段已长满；否则按当前段内进度长 */
       var done = !!(endA && endA.ci >= 0 && (endA.ci + 1) <= openIdx);
-      var prob = done ? 0.42 : (0.12 + 0.34 * frac);
+      var prob = done ? 0.22 : (0.08 + 0.20 * frac);
       if(rnd() > prob) continue;
       var dir = rnd() > 0.5 ? 1 : -1;
       var ang0 = -Math.PI / 2 + dir * (0.62 + rnd() * 0.42);  /* 斜着跨过框顶，从两侧扣上来 */
-      growBranch(pp.x, pp.y, ang0, 100 + rnd() * 40, 1);
+      growBranch(pp.x, pp.y, ang0, 112 + rnd() * 46, 1);
     }
   }
 
@@ -16444,13 +16444,8 @@ function drawVine(){
     ctx.beginPath();
     ctx.moveTo(pts[0].x1, pts[0].y1);
     for(var i = 0; i < pts.length; i++){
-      var p0 = pts[i];
-      if(i < pts.length - 1){
-        var p1 = pts[i + 1];
-        ctx.quadraticCurveTo(p0.x2, p0.y2, (p0.x2 + p1.x2) / 2, (p0.y2 + p1.y2) / 2);
-      } else {
-        ctx.lineTo(p0.x2, p0.y2);
-      }
+      /* 折枝：直接连线，保留折角 */
+      ctx.lineTo(pts[i].x2, pts[i].y2);
     }
     ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
   }
@@ -16458,7 +16453,7 @@ function drawVine(){
   branchGroups.sort(function(p, q){ return q.depth - p.depth; });
   for(var g = 0; g < branchGroups.length; g++){
     var gr = branchGroups[g];
-    var lw2 = gr.depth === 1 ? 1.35 : 0.85;
+    var lw2 = gr.depth === 1 ? 2.0 : 1.25;
     strokeSegs(gr.pts, lw2 + 1.9, 'rgba(44,28,16,0.24)');
     strokeSegs(gr.pts, lw2, stemCol + (gr.depth === 1 ? '0.88)' : '0.74)'));
   }
