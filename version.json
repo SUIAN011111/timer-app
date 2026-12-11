@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 191,
+  "pageVersion": 192,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "方块布局改为网格吸附（每层间距固定 1.06 格，数学上不可能重叠）；首页卡片新增当前地标实景照片背景；照片库压缩到 4.2MB。"
+  "notes": "2D 路径接入真物理：cannon 纯 JS 模拟，逐块射线定位轻放，150 块以内走真物理（30 块约 150ms），超过走静态网格。实测 10/30/60/120/150 块全部零重叠。"
 }

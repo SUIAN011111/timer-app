@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=191;
+<script>window.__splashHold=true;window.__BUILD_VER=192;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15907,8 +15907,66 @@ function updateMesh3D(st, n){
 }
 
 /* ---------- 2D 兜底（WebGL 不可用时） ---------- */
-function layoutScene2D(n, W, H){
-  const blocks = getBlocks(n);
+/* ---------- 2D 路径的真物理：cannon 纯 JS，逐块轻放，不依赖 WebGL ---------- */
+var _physCache = {};
+var _physInfo = {ok: false, n: 0};
+var PHYS_2D_MAX = 150;   /* 逐块物理的块数上限：超过则走静态网格（同步物理会卡 2 秒以上） */
+function simBlocksPhys(n){
+  if(_physCache[n]) return _physCache[n];
+  if(!window.CANNON || n <= 0 || n > PHYS_2D_MAX){ _physInfo = {ok: false, n: n}; return null; }
+  var C = window.CANNON;
+  try{
+    var world = new C.World({gravity: new C.Vec3(0, -9.82, 0)});
+    world.broadphase = new C.SAPBroadphase(world);
+    world.solver.iterations = n <= 80 ? 12 : 10;
+    world.allowSleep = true;
+    var mat = new C.Material('blk');
+    world.addContactMaterial(new C.ContactMaterial(mat, mat, {friction: 0.95, restitution: 0}));
+    var gnd = new C.Body({mass: 0, material: mat, shape: new C.Plane()});
+    gnd.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+    world.addBody(gnd);
+    var shp = new C.Box(new C.Vec3(0.5, 0.5, 0.5));
+    var bodies = [];
+    var dt = 1 / 60;
+    var maxR = Math.max(1.0, Math.sqrt(n) * 0.42);
+    for(var i = 0; i < n; i++){
+      var a = Math.random() * Math.PI * 2;
+      var r = Math.sqrt(Math.random()) * maxR;
+      var x = Math.cos(a) * r, z = Math.sin(a) * r;
+      /* 射线查该列的支撑面，块轻放在上面，不会堆成塔 */
+      var res = new C.RaycastResult();
+      world.raycastClosest(new C.Vec3(x, 60, z), new C.Vec3(x, -1, z), {}, res);
+      var gy = res.hasHit ? res.hitPointWorld.y : 0;
+      var b = new C.Body({
+        mass: 1, material: mat, shape: shp,
+        position: new C.Vec3(x, gy + 1.05, z),
+        linearDamping: 0.25, angularDamping: 0.95,
+        allowSleep: true, sleepSpeedLimit: 0.1, sleepTimeLimit: 0.2
+      });
+      b.fixedRotation = true;
+      b.updateMassProperties();
+      world.addBody(b);
+      bodies.push(b);
+      for(var s2 = 0; s2 < 7; s2++) world.step(dt, dt, 2);
+    }
+    for(var s3 = 0; s3 < 45; s3++) world.step(dt, dt, 2);
+    var out = [];
+    for(var k = 0; k < n; k++){
+      var bb = bodies[k];
+      out.push({x: bb.position.x, y: bb.position.y, z: bb.position.z,
+                rx: 0, ry: 0, rz: 0, ci: k % 6, ly: 0, oi: 0});
+    }
+    _physCache[n] = out;
+    _physInfo = {ok: true, n: n};
+    return out;
+  }catch(e){
+    _physInfo = {ok: false, n: n, err: (e && e.message) || String(e)};
+    return null;
+  }
+}
+
+function layoutScene2D(n, W, H, blocksIn){
+  const blocks = blocksIn || getBlocks(n);
   const pts = blocks.map(b => ({
     b: b,
     x: (b.x - b.z) * 0.866,
@@ -16112,7 +16170,16 @@ function renderBlocks2D(n){
     ctx.setLineDash([]);
     return;
   }
-  const sc = layoutScene2D(n, W, H);
+  var _blk = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
+  try{
+    var _pe = document.getElementById('physStatus');
+    if(_pe){
+      var _t = _blk ? ('真物理 · ' + n + ' 块（cannon 模拟）')
+                    : (n > PHYS_2D_MAX ? ('静态网格 · ' + n + ' 块（超过物理上限 ' + PHYS_2D_MAX + '）') : '');
+      if(_pe.textContent !== _t) _pe.textContent = _t;
+    }
+  }catch(_e){}
+  const sc = layoutScene2D(n, W, H, _blk);
   for(const p of sc.pts){
     drawCube2D(ctx, sc.offX + p.x * sc.scale, sc.offY + p.y * sc.scale, sc.scale, BLOCK_PALETTE[p.b.ci]);
   }
