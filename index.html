@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=154;
+<script>window.__splashHold=true;window.__BUILD_VER=155;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16602,6 +16602,7 @@ function clearDemo600(){
 var _pendingTaskName = '';
 window.__opLog = [];
 var _lastPickAt = 0;
+var _panelPending = false;
 /* 面板关闭后短暂拦截所有点击，防止穿透到下层（任务卡片标签/添加按钮） */
 function blockClicks(ms){
   try{
@@ -16683,6 +16684,16 @@ document.addEventListener('click', function(e){
     tr('●点击', 'x=' + Math.round(e.clientX) + ' y=' + Math.round(e.clientY) + ' 目标=' + elDesc(e.target));
   }catch(err){}
 }, true);
+/* 滚动时留痕：排查点击漂移 */
+var _lastScrollLog = 0;
+window.addEventListener('scroll', function(){
+  try{
+    var now = Date.now();
+    if(now - _lastScrollLog < 120) return;
+    _lastScrollLog = now;
+    tr('↕滚动', 'scrollY=' + Math.round(window.scrollY || 0));
+  }catch(e){}
+}, { passive: true });
 function addTask(){
   /* 刚选完标签时，这一下的 click 可能又落到「添加」按钮上，忽略掉 */
   if(Date.now() - _lastPickAt < 450){
@@ -16715,6 +16726,11 @@ function addTask(){
   var btn = document.getElementById('newTaskTagBtn');
   if(btn && typeof openTagPop === 'function'){
     var done = false;
+    if(_panelPending){ logOp('面板正在准备中，忽略重复点击'); return; }
+    _panelPending = true;
+    /* 等键盘收起、页面布局稳定后再弹，避免面板位置和手指错位 */
+    setTimeout(function(){
+    _panelPending = false;
     openTagPop(btn, '', function(v){
       if(done) return; done = true;
       logOp('选标签="' + v + '"，开始收尾');
@@ -16730,6 +16746,7 @@ function addTask(){
       resetNewTag();
       finishAdd(newId);
     });
+    }, 280);
   } else {
     resetNewTag();
     finishAdd(newId);
@@ -16750,10 +16767,7 @@ function finishAdd(id){
     if(typeof toast === 'function'){
       toast(t ? ('已添加「' + t.name + '」' + (t.tag ? ' · ' + t.tag : '')) : '已添加');
     }
-    setTimeout(function(){
-      var node = document.querySelector('.swipe-wrap[data-id="' + id + '"]');
-      if(node && node.scrollIntoView) node.scrollIntoView({ block:'center', behavior:'smooth' });
-    }, 160);
+    /* 不做滚动：平滑滚动会在用户下一次点击时仍在移动，导致点到滑过来的任务标签 */
   }catch(e){
     if(typeof toast==='function') toast('刷新失败：' + (e && e.message ? e.message : e));
   }

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 154,
+  "pageVersion": 155,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "操作轨迹日志移到设置页顶部，方便查看和复制。"
+  "notes": "去掉添加后的平滑滚动（它会在下次点击时仍在移动，导致点到滑过来的任务标签）；键盘收起后等布局稳定再弹面板。"
 }
