@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 166,
+  "pageVersion": 167,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "云同步已同步后收起输入框为小标签（点标签可展开）；删除首页残留的「专注垒块」入口及其弹窗。"
+  "notes": "明细改为三级折叠：年 → 月 → 日，各层显示合计。"
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=166;
+<script>window.__splashHold=true;window.__BUILD_VER=167;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -394,6 +394,9 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .cloud-tag.on{background:rgba(143,199,168,.16);color:#4E8F6E}
 .cloud-tag.err{background:rgba(200,120,110,.12);color:#C05A4A}
 .cloud-tag.saving{background:rgba(220,180,120,.16);color:#A9834A}
+.year-acc>summary{font-weight:700}
+.year-acc>.acc-body>.month-acc{margin-left:0}
+.year-acc>.acc-body>.month-acc>summary .acc-t{font-weight:600;color:#6B625C}
 .set-link{cursor:pointer}
 .set-arrow{color:#C0B8B0;font-size:17px;font-weight:500;line-height:1}
 .wk-back{padding:2px 0 10px}
@@ -18048,9 +18051,18 @@ function renderStatsList(){
     return;
   }
   let html = headCard;
-  /* 按月分组折叠：外层月份合计，内层逐日明细 */
+  /* 三级折叠：年 → 月 → 日 */
+  const byYear = {};
+  for(const k of days.slice(0, 1600)){
+    const yk = k.slice(0, 4);
+    (byYear[yk] || (byYear[yk] = [])).push(k);
+  }
+  const yearKeys = Object.keys(byYear).sort().reverse();
+  for(let yi = 0; yi < yearKeys.length; yi++){
+  const yk = yearKeys[yi];
+  let ySum = 0, yHtml = '';
   const byMonth = {};
-  for(const k of days.slice(0, 400)){
+  for(const k of byYear[yk]){
     const mk = k.slice(0, 7);
     (byMonth[mk] || (byMonth[mk] = [])).push(k);
   }
@@ -18105,9 +18117,14 @@ function renderStatsList(){
       </div>`;
     }
     if(!mHtml) continue;
-    const my = mk.slice(0, 4), mm = parseInt(mk.slice(5, 7), 10);
-    const openAttr = (mi === 0) ? ' open' : '';
-    html += `<details class="acc month-acc"${openAttr}><summary><span class="acc-t">${my}年${mm}月</span><span class="acc-v">${fmt(mSum)}</span></summary><div class="acc-body">${mHtml}</div></details>`;
+    const mm = parseInt(mk.slice(5, 7), 10);
+    const openAttr = (yi === 0 && mi === 0) ? ' open' : '';
+    ySum += mSum;
+    yHtml += `<details class="acc month-acc"${openAttr}><summary><span class="acc-t">${mm}月</span><span class="acc-v">${fmt(mSum)}</span></summary><div class="acc-body">${mHtml}</div></details>`;
+  }
+  if(!yHtml) continue;
+  const yOpen = (yi === 0) ? ' open' : '';
+  html += `<details class="acc year-acc"${yOpen}><summary><span class="acc-t">${yk}年</span><span class="acc-v">${fmt(ySum)}</span></summary><div class="acc-body">${yHtml}</div></details>`;
   }
   box.innerHTML = html || '<div class="empty">还没有记录</div>';
   bindSwipeDelete(box);
