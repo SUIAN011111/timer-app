@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=156;
+<script>window.__splashHold=true;window.__BUILD_VER=157;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -884,7 +884,7 @@ body.on-ach #page-ach .page-hd{display:none}
                onkeydown="if(event.key==='Enter')addTask()">
         <button type="button" id="newTaskTagBtn" class="tag-pick">标签</button>
       </div>
-      <button class="add-btn" onclick="addTask()">添加</button>
+      <button class="add-btn" onmousedown="event.preventDefault()" onclick="addTask()">添加</button>
     </div>
     </section>
 
@@ -16000,10 +16000,7 @@ function syncNewTagBtn(){
 }
 
 function openTagPop(anchorEl, cur, onPick, onDismiss){
-  /* 收起键盘：否则标签面板会被键盘压住，点击落到键盘上 */
-  try{
-    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  }catch(e){}
+  /* 不主动收起键盘：键盘一收，页面整体滚动，点击位置会漂移 */
   var old = document.getElementById('tagPopMask'); if(old) old.remove();
   var mask = document.createElement('div');
   mask.id = 'tagPopMask'; mask.className = 'tag-pop-mask';
@@ -16611,6 +16608,7 @@ var _panelPending = false;
 var _downHit = null;
 var _downAt = 0;
 var _addAt = 0;
+var _scrollInTouch = 0;
 /* 面板关闭后短暂拦截所有点击，防止穿透到下层（任务卡片标签/添加按钮） */
 function blockClicks(ms){
   try{
@@ -16646,6 +16644,7 @@ function tr(type, detail){
   try{
     var t = new Date();
     var hh = ('0'+t.getHours()).slice(-2), mm = ('0'+t.getMinutes()).slice(-2), ss = ('0'+t.getSeconds()).slice(-2);
+    var ms3 = ('00' + t.getMilliseconds()).slice(-3);
     var _n = document.querySelectorAll('#taskList .swipe-wrap').length;
     var _pgEl = document.querySelector('.page.on') || document.querySelector('[id^="page-"].on');
     var _pg = _pgEl ? (_pgEl.id || 'on') : '?';
@@ -16659,7 +16658,7 @@ function tr(type, detail){
            + ' 页=' + _pg
            + ' 滚动=' + Math.round(window.scrollY || 0)
            + ' 提示="' + (((document.getElementById('__toast') || {}).textContent) || '').slice(0,18) + '"';
-    window.__trace.unshift(hh + ':' + mm + ':' + ss + '  ' + type + (detail ? '｜' + detail : '') + '  〔' + st + '〕');
+    window.__trace.unshift(hh + ':' + mm + ':' + ss + '.' + ms3 + '  ' + type + (detail ? '｜' + detail : '') + '  〔' + st + '〕');
     if(window.__trace.length > 150) window.__trace.length = 150;
     try{ localStorage.setItem('__trace_v1', JSON.stringify(window.__trace)); }catch(e){}
   }catch(e){}
@@ -16676,7 +16675,7 @@ document.addEventListener('touchstart', function(e){
     var t = e.touches && e.touches[0];
     if(!t) return;
     var hit = document.elementFromPoint(t.clientX, t.clientY);
-    _downHit = hit; _downAt = Date.now();
+    _downHit = hit; _downAt = Date.now(); _scrollInTouch = 0;
     tr('▼触摸', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit));
   }catch(err){}
 }, true);
@@ -16702,7 +16701,8 @@ document.addEventListener('touchend', function(e){
     var t = (e.changedTouches && e.changedTouches[0]) || null;
     if(!t) return;
     var hit = document.elementFromPoint(t.clientX, t.clientY);
-    tr('▲抬起', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit));
+    tr('▲抬起', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit)
+      + ' 按压=' + (Date.now() - _downAt) + 'ms 期间滚动=' + (_scrollInTouch || 0) + '次');
   }catch(err){}
 }, true);
 document.addEventListener('click', function(e){
@@ -16715,6 +16715,7 @@ var _lastScrollLog = 0;
 window.addEventListener('scroll', function(){
   try{
     var now = Date.now();
+    _scrollInTouch = (_scrollInTouch || 0) + 1;
     if(now - _lastScrollLog < 120) return;
     _lastScrollLog = now;
     tr('↕滚动', 'scrollY=' + Math.round(window.scrollY || 0));

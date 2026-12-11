@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 156,
+  "pageVersion": 157,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "用按下瞬间命中的元素判断意图：按在添加按钮上即使页面被键盘带偏也照常添加；按下不在标签上则不触发改标签。"
+  "notes": "点添加时阻止输入框失焦，键盘不再收起，页面不会因视口变化滚动 298px；日志加毫秒时间戳和按压时长。"
 }
