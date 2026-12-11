@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 165,
+  "pageVersion": 166,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "设置页收拢：导入/恢复数据卡片（粘贴框与导入按钮）整体移入「导入恢复数据」子页。"
+  "notes": "云同步已同步后收起输入框为小标签（点标签可展开）；删除首页残留的「专注垒块」入口及其弹窗。"
 }

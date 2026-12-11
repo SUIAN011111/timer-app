@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=165;
+<script>window.__splashHold=true;window.__BUILD_VER=166;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -389,6 +389,11 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .run-warn{margin:0 0 10px;font-size:12px;color:#C98B85;background:rgba(224,175,168,.14);border-radius:12px;padding:9px 12px;text-align:center;border:.5px solid rgba(224,175,168,.2)}
 .stats-tabs{display:flex;gap:6px;margin:12px 0 6px;padding:4px;background:rgba(150,130,120,.055);border-radius:14px}
 .stats-tab{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--ink2);transition:background .2s,color .2s,box-shadow .2s;cursor:pointer}
+.cloud-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cloud-tag{font-size:11.5px;font-weight:650;padding:3px 10px;border-radius:99px;background:rgba(150,130,120,.09);color:#9C9189;cursor:pointer;flex:none;transition:.2s}
+.cloud-tag.on{background:rgba(143,199,168,.16);color:#4E8F6E}
+.cloud-tag.err{background:rgba(200,120,110,.12);color:#C05A4A}
+.cloud-tag.saving{background:rgba(220,180,120,.16);color:#A9834A}
 .set-link{cursor:pointer}
 .set-arrow{color:#C0B8B0;font-size:17px;font-weight:500;line-height:1}
 .wk-back{padding:2px 0 10px}
@@ -889,7 +894,6 @@ body.on-ach #page-ach .page-hd{display:none}
     <div id="taskList"></div>
 
     <button class="rec-add-btn" onclick="openRecEditor('add')">＋ 补录一段时间</button>
-    <button class="rec-add-btn" style="border-style:solid;border-color:#F0DCD6;background:#FDF6F3;color:#C08A7E" onclick="openPomoPick()">⏱ 专注垒块</button>
 
     <div class="add">
       <div class="add-in">
@@ -956,7 +960,11 @@ body.on-ach #page-ach .page-hd{display:none}
     </div>
 
     <div class="set-card" style="padding:14px 16px">
-      <div style="font-size:14px;font-weight:650;margin-bottom:8px">云同步（跨设备）</div>
+      <div class="cloud-head">
+        <div style="font-size:14px;font-weight:650">云同步（跨设备）</div>
+        <div id="cloudTag" class="cloud-tag" onclick="toggleCloudBox()">未开启</div>
+      </div>
+      <div id="cloudBox" class="hide">
       <div style="font-size:12px;color:#A9A39B;line-height:1.62;margin-bottom:10px">
         填入 Gitee 私人令牌（需勾选 gists 权限），用于在多台设备之间同步计时数据。令牌只保存在本机浏览器，不会上传。
       </div>
@@ -969,6 +977,7 @@ body.on-ach #page-ach .page-hd{display:none}
         <button onclick="clearCloudToken()" style="flex:1;padding:9px 0;border:1px solid #E6E1D8;border-radius:12px;background:#fff;color:#8A807A;font-size:13px;font-weight:650">清除</button>
       </div>
       <div id="cloudTokenState" style="font-size:12px;color:#A9A39B;margin-top:8px">未设置（本机不同步）</div>
+      </div>
     </div>
   </section>
 
@@ -1030,25 +1039,7 @@ body.on-ach #page-ach .page-hd{display:none}
     </div>
   </div>
 
-  <div id="pomoBadge" class="pomo-badge"></div>
-
-  <div id="pomoPick" class="pomo-pick hide" onclick="if(event.target===this)closePomoPick()">
-    <div class="pomo-pick-box">
-      <div class="pomo-pick-t">专注多久？</div>
-      <div class="pomo-pick-sub">到点自动停止计时并提醒你</div>
-      <div class="pomo-pick-opts">
-        <button data-min="10" onclick="pickPomo(10)"><b>10</b><span>分钟 · 1 块</span></button>
-        <button data-min="20" onclick="pickPomo(20)"><b>20</b><span>分钟 · 2 块</span></button>
-        <button data-min="30" onclick="pickPomo(30)"><b>30</b><span>分钟 · 3 块</span></button>
-        <button data-min="45" onclick="pickPomo(45)"><b>45</b><span>分钟 · 4.5 块</span></button>
-        <button data-min="60" onclick="pickPomo(60)"><b>60</b><span>分钟 · 6 块</span></button>
-        <button data-min="90" onclick="pickPomo(90)"><b>90</b><span>分钟 · 9 块</span></button>
-      </div>
-      <div class="pomo-pick-foot"><button onclick="closePomoPick()">取消</button></div>
-    </div>
-  </div>
-
-  <div id="shareMask" class="share-mask hide">
+    <div id="shareMask" class="share-mask hide">
     <img id="shareImg" alt="统计报表">
     <div class="share-actions">
       <button style="background:#F2EDE8;color:#6B625C" onclick="closeShare()">关闭</button>
@@ -14748,9 +14739,42 @@ let cloudTimer = null, cloudBusy = false, cloudDirty = false;
 
 function setCloudState(s){
   const el = document.getElementById('cloudDot');
-  if(!el) return;
-  el.className = (s==='ok'?'on':(s==='saving'?'saving':(s==='err'?'err':'')));
-  el.title = (s==='ok'?'已同步到云端':(s==='saving'?'同步中…':(s==='err'?'同步失败':'云同步')));
+  if(el){
+    el.className = (s==='ok'?'on':(s==='saving'?'saving':(s==='err'?'err':'')));
+    el.title = (s==='ok'?'已同步到云端':(s==='saving'?'同步中…':(s==='err'?'同步失败':'云同步')));
+  }
+  /* 已同步成功 → 输入框收起，只留一个小标签；点标签可展开修改 */
+  var tag = document.getElementById('cloudTag'), box = document.getElementById('cloudBox');
+  if(!tag || !box) return;
+  if(s === 'ok'){
+    tag.textContent = '已同步';
+    tag.className = 'cloud-tag on';
+    if(!window.__cloudBoxOpen) box.classList.add('hide');
+  } else if(s === 'saving'){
+    tag.textContent = '同步中…';
+    tag.className = 'cloud-tag saving';
+  } else if(s === 'err'){
+    tag.textContent = '同步失败 · 点此检查';
+    tag.className = 'cloud-tag err';
+    box.classList.remove('hide');
+  } else {
+    tag.textContent = cloudReady() ? '未同步' : '未开启';
+    tag.className = 'cloud-tag';
+    if(!cloudReady()) box.classList.remove('hide');
+  }
+}
+/* 点标签展开/收起设置区 */
+function toggleCloudBox(){
+  var box = document.getElementById('cloudBox');
+  if(!box) return;
+  window.__cloudBoxOpen = box.classList.contains('hide');
+  box.classList.toggle('hide');
+  if(window.__cloudBoxOpen){
+    try{
+      var gi = document.getElementById('cloudGistInput');
+      if(gi && !gi.value) gi.value = cloudGist();
+    }catch(e){}
+  }
 }
 function cloudPayload(){
   return JSON.stringify({ ts:Date.now(), tasks:db.tasks, sessions:db.sessions, running:db.running, archived:db.archived||{} });
@@ -18135,6 +18159,14 @@ function renderSet(){
     if(ti && cloudToken()) ti.placeholder = '已保存（重新粘贴可更换）';
     var pi = document.getElementById('pomoMinInput');
     if(pi && !pi.value) pi.value = pomoMin();
+  }catch(e){}
+  /* 云同步状态：配置齐全且有过成功同步 → 收起为小标签 */
+  try{
+    if(typeof cloudReady === 'function' && cloudReady()){
+      setCloudState(db._syncTs ? 'ok' : 'off');
+    } else {
+      setCloudState('off');
+    }
   }catch(e){}
 }
 
