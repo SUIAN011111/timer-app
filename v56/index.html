@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=181;
+<script>window.__splashHold=true;window.__BUILD_VER=182;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -14690,6 +14690,19 @@ function load(){
           // 停表状态且没有任何有效段 → 清掉
           if(!_r.cur && !_r.segs.length){ d.running = null; }
         } else if(_r){ d.running = null; }
+
+        /* 清理已删除任务的孤儿记录：删除任务 = 数据一起删掉，不再保留 */
+        var _alive = {};
+        for(var _ti = 0; _ti < d.tasks.length; _ti++) _alive[d.tasks[_ti].id] = 1;
+        var _sb = d.sessions.length;
+        d.sessions = d.sessions.filter(function(x){ return x && _alive[x.t]; });
+        if(d.running && !_alive[d.running.t]) d.running = null;
+        if(d.archived){
+          var _na = {};
+          for(var _k in d.archived){ if(_alive[_k]) _na[_k] = d.archived[_k]; }
+          d.archived = _na;
+        }
+        if(d.sessions.length !== _sb) d._purged = true;
         return d;
       }
     }
@@ -14697,6 +14710,7 @@ function load(){
   return { tasks:[{id:uid(), name:'写字帖'}], sessions:[], running:null };
 }
 let db = load();
+if(db._purged){ delete db._purged; try{ save(); }catch(e){} }
 
 /* ===== 冷启动结算：APP 被划掉/关闭后重新打开，自动结束计时 =====
    切后台不重载页面 → 不触发，继续计时；
@@ -15030,17 +15044,19 @@ function durAll(taskId){
   return total;
 }
 function totalAllMs(){
-  // 直接统计所有记录（含已删除任务的历史），删任务不会让累计时间变少
+  // 只统计仍在的任务；已删除任务的记录会被清理，不再计入
+  const alive = {}; for(let i = 0; i < db.tasks.length; i++) alive[db.tasks[i].id] = 1;
   let t = 0;
-  for(const s of db.sessions) t += recMs(s);
+  for(const s of db.sessions){ if(!alive[s.t]) continue; t += recMs(s); }
   if(db.running) t += runningMs();
   return t;
 }
 function todayAllMs(){
   const d0 = new Date(); d0.setHours(0,0,0,0);
   const a = d0.getTime(), b = a + 86400000;
+  const alive = {}; for(let i = 0; i < db.tasks.length; i++) alive[db.tasks[i].id] = 1;
   let t = 0;
-  for(const s of db.sessions) t += recMsInRange(s, a, b);
+  for(const s of db.sessions){ if(!alive[s.t]) continue; t += recMsInRange(s, a, b); }
   if(db.running){ t += recMsInRange({ segs: runningSegs() }, a, b); }
   return t;
 }
@@ -17072,17 +17088,18 @@ function delTask(id){
   const bakTasks = db.tasks.slice();
   const bakArch = Object.assign({}, db.archived || {});
   const bakRun = db.running;
-  const bakSessLen = db.sessions.length;
+  const bakSessions = db.sessions.slice();
   // 删除前先把正在计时的部分结算落库，避免这段工时凭空消失
   if(db.running && db.running.t === id) stopTimer();
-  db.archived = db.archived || {};
-  db.archived[id] = t.name;
   db.tasks = db.tasks.filter(x => x.id !== id);
+  /* 该任务的计时记录一并删除，统计里不再出现 */
+  db.sessions = db.sessions.filter(x => x.t !== id);
+  if(db.archived) delete db.archived[id];
   save(); renderAll(true);
   toast('已删除「' + t.name + '」', {
     undo: function(){
       db.tasks = bakTasks; db.archived = bakArch; db.running = bakRun;
-      if(db.sessions.length > bakSessLen) db.sessions.length = bakSessLen;   // 撤销结算写入的记录
+      db.sessions = bakSessions;
       save(); renderAll(true); toast('已恢复');
     },
     ms: 4500
@@ -17448,8 +17465,9 @@ const ACH_DESC = {
 };
 
 function totalMinutesAll(){
+  const alive = {}; for(let i = 0; i < db.tasks.length; i++) alive[db.tasks[i].id] = 1;
   let ms = 0;
-  for(const s of db.sessions) ms += recMs(s);
+  for(const s of db.sessions){ if(!alive[s.t]) continue; ms += recMs(s); }
   if(db.running) ms += runningMs();
   return ms / 60000;
 }
@@ -18299,7 +18317,8 @@ function renderStatsList(){
   const days = Object.keys(map).sort().reverse();
   // 全部累计：可折叠，展开后按任务分列用时（含已删除任务）
   const perTask = {};
-  for(const s of db.sessions){ perTask[s.t] = (perTask[s.t] || 0) + recMs(s); }
+  const aliveNow = {}; for(const t of db.tasks) aliveNow[t.id] = 1;
+  for(const s of db.sessions){ if(!aliveNow[s.t]) continue; perTask[s.t] = (perTask[s.t] || 0) + recMs(s); }
   if(db.running) perTask[db.running.t] = (perTask[db.running.t] || 0) + runningMs();
   const nameOf = id => {
     const t = db.tasks.find(x => x.id === id);

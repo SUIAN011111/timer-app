@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 181,
+  "pageVersion": 182,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "统一高度机制：2 分钟 = 1 米，20 分钟 = 1 块，每块 10 米。方块堆叠与成就高度完全一致。"
+  "notes": "删除任务时计时记录一并删除；历史遗留的已删除任务记录在下次打开时自动清理；今日/本周/全部累计不再显示已删除任务。"
 }
