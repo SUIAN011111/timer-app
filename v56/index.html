@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=185;
+<script>window.__splashHold=true;window.__BUILD_VER=186;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -911,6 +911,7 @@ body.on-ach #page-ach .page-hd{display:none}
         <div class="grow-title" id="stageName">空地</div>
         <div class="grow-sub" id="stageSub"></div>
         <div class="grow-bar"><i id="growBarIn"></i></div>
+        <div id="physStatus" style="font-size:10px;color:#C4B4AA;margin-top:3px;letter-spacing:.2px"></div>
         <div class="grow-tip">轻点方块堆 · 垒成立方体（再点复原）　长按看高度</div>
       </div>
     </div>
@@ -15313,6 +15314,25 @@ function initB3D(canvas){
     }
     try{
     const now = performance.now();
+    /* 诊断：每秒刷新一次物理状态（确认真物理是否在跑） */
+    if(!window.__physTick || now - window.__physTick > 1000){
+      window.__physTick = now;
+      try{
+        var _pe = document.getElementById('physStatus');
+        if(_pe){
+          var _txt;
+          if(window.__phys){
+            var _P = window.__phys;
+            _txt = '真物理 ' + _P.releaseIdx + '/' + _P.bodies.length + ' · 子步' + _P.sub + ' · 倍率' + (_P.ts||0).toFixed(1);
+          } else if(window.__blocksSimDone){
+            _txt = '轻量动画（物理未启动）';
+          } else {
+            _txt = '物理未初始化';
+          }
+          if(_pe.textContent !== _txt) _pe.textContent = _txt;
+        }
+      }catch(_){}
+    }
     // 开屏动画期间：冻结物理，方块保持在出生点，等开屏结束再开始掉落
     if(window.__splashHold){
       // 开屏期间：后台预跑方块掉落模拟（不渲染），优先保证入场动画流畅

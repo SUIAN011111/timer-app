@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 185,
+  "pageVersion": 186,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "方块穿插修复：静态布局增加松弛分离（消除螺旋布局自带的穿插）；物理初速降到 5、释放间隔 0.2s、迭代提到 18、子步下限 4；物理引擎初始化失败时自动退回下落动画并提示，不再停在静态布局。"
+  "notes": "诊断版：方块区下方显示物理引擎实时状态（真物理 x/y · 子步 · 倍率），用于确认手机端物理是否真正启动。"
 }
