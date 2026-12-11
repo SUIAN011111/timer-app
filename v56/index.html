@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=195;
+<script>window.__splashHold=true;window.__BUILD_VER=196;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -917,7 +917,7 @@ body.on-ach #page-ach .page-hd{display:none}
     <!-- 方块堆 -->
     <div class="grow-card" style="position:relative">
       <button class="replay-btn" onclick="window.__replayAnim && window.__replayAnim()" aria-label="重播">↻</button>
-      <button class="demo-btn" id="demoBtn" onclick="window.__demoBlocks && window.__demoBlocks()" aria-label="200块演示">200 块演示</button>
+      <button class="demo-btn" id="demoBtn" onclick="window.__demoBlocks && window.__demoBlocks()" aria-label="100块演示">100 块演示</button>
       <img class="grow-photo" id="growPhoto" alt="">
       <div class="grow-photo-mask"></div>
       <canvas id="blockCanvas"></canvas>
@@ -19630,7 +19630,7 @@ function closeHM(){
 /* 重播：按真实撒落位置，把每块从堆顶上方重新砸一次 */
 window.__demoN = 0;
 window.__demoBlocks = function(){
-  window.__demoN = window.__demoN ? 0 : 200;
+  window.__demoN = window.__demoN ? 0 : 100;
   var btn = document.getElementById('demoBtn');
   if(btn) btn.classList.toggle('on', !!window.__demoN);
   try{

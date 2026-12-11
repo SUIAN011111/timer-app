@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 195,
+  "pageVersion": 196,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "新增 200 块演示按钮（方块卡片左下角），点击切换；物理上限提升到 200 块（实测 200 块 972ms、零重叠、5 层、半径 9.8）。"
+  "notes": "演示块数改为 100 块（按钮文字同步更新）。"
 }
