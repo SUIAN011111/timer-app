@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=151;
+<script>window.__splashHold=true;window.__BUILD_VER=152;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16021,6 +16021,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
     picked = true;
     _lastPickAt = Date.now();          /* 记下这一刻，供防重复点击使用 */
     mask.remove();
+    blockClicks(600);
     try{ onPick(val); }catch(err){ if(typeof toast === 'function') toast('选择标签出错：' + err.message); }
   }
   var hint = document.createElement('div');
@@ -16169,6 +16170,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
     picked = true;
     _lastPickAt = Date.now();
     mask.remove();
+    blockClicks(600);
     if(typeof onDismiss === 'function'){ try{ onDismiss(); }catch(err){} }
   }, { passive: false });
 
@@ -16599,6 +16601,16 @@ function clearDemo600(){
 var _pendingTaskName = '';
 window.__opLog = [];
 var _lastPickAt = 0;
+/* 面板关闭后短暂拦截所有点击，防止穿透到下层（任务卡片标签/添加按钮） */
+function blockClicks(ms){
+  try{
+    var g = document.createElement('div');
+    g.id = '__clickBlock';
+    g.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:999998;background:transparent';
+    document.body.appendChild(g);
+    setTimeout(function(){ try{ if(g.parentNode) g.parentNode.removeChild(g); }catch(e){} }, ms || 600);
+  }catch(e){}
+}
 function logOp(msg){
   try{
     var t = new Date();
@@ -16665,6 +16677,10 @@ function finishAdd(id){
   try{
     renderAll(false);
     logOp('✅ 界面已刷新，任务数=' + db.tasks.length);
+    /* 兜底：80ms 后再刷一次，防止首次渲染被其它流程覆盖 */
+    setTimeout(function(){
+      try{ renderAll(false); }catch(e){}
+    }, 80);
     if(typeof toast === 'function'){
       toast(t ? ('已添加「' + t.name + '」' + (t.tag ? ' · ' + t.tag : '')) : '已添加');
     }

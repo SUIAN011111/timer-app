@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 151,
+  "pageVersion": 152,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "选完标签后 450ms 内忽略重复点击，避免面板关闭后 click 落到「添加」按钮导致重复建任务。"
+  "notes": "面板关闭后加 600ms 点击吞噬层彻底防穿透；添加完成后双次渲染兜底。"
 }
