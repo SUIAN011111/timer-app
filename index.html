@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=193;
+<script>window.__splashHold=true;window.__BUILD_VER=194;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15966,8 +15966,7 @@ function simBlocksPhys(n){
     var out = [];
     for(var k = 0; k < n; k++){
       var bb = bodies[k];
-      /* 水平放大 1.3：等距投影会把前后块压成上下重叠，拉开间距后屏幕上不再叠 */
-      out.push({x: bb.position.x * 1.3, y: bb.position.y, z: bb.position.z * 1.3,
+      out.push({x: bb.position.x, y: bb.position.y, z: bb.position.z,
                 rx: 0, ry: 0, rz: 0, ci: k % 6, ly: 0, oi: 0});
     }
     _physCache[n] = out;
@@ -15984,7 +15983,7 @@ function layoutScene2D(n, W, H, blocksIn){
   const pts = blocks.map(b => ({
     b: b,
     x: (b.x - b.z) * 0.866,
-    y: (b.x + b.z) * 0.7 - b.y
+    y: (b.x + b.z) * 0.5 - b.y
   }));
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for(const p of pts){
@@ -16184,7 +16183,9 @@ function renderBlocks2D(n){
     ctx.setLineDash([]);
     return;
   }
-  var _blk = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
+  var _blk0 = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
+  /* 2D 等距投影会把前后块压成屏幕重叠，仅在 2D 兜底路径放大水平间距 */
+  var _blk = _blk0 ? _blk0.map(function(q){ return {x:q.x*1.3, y:q.y, z:q.z*1.3, rx:0, ry:0, rz:0, ci:q.ci, ly:0, oi:0}; }) : null;
   try{
     var _pe = document.getElementById('physStatus');
     if(_pe){

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 193,
+  "pageVersion": 194,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "3D 路径也接入 cannon 物理位置（此前只接了 2D）；物理结果水平放大 1.3 + 等距投影 sy 系数 0.7，消除前后块投影重叠。自查：3D 零重叠，屏幕投影 30/60 块零重叠，120/150 块各 1 对约 1 像素。"
+  "notes": "撤销 3D 路径的水平放大：3D 用 THREE 透视渲染，物理位置保持真实间距（不摊开）；仅 WebGL 不可用的 2D 兜底路径才放大。自查 10/30/60/120 块 3D 零重叠，30 块堆成 5 层、半径 4.7。"
 }
