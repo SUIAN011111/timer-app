@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=190;
+<script>window.__splashHold=true;window.__BUILD_VER=191;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -114,7 +114,12 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-20px;height:20
 .grow-card{position:relative;margin:14px 0 6px;border-radius:26px;overflow:hidden;
   background:linear-gradient(180deg,#FFF1ED 0%,#FFF8F5 48%,#FDF0EA 100%);
   box-shadow:var(--shadow)}
-#blockCanvas{display:block;width:100%;height:270px}
+#blockCanvas{display:block;width:100%;height:270px;position:relative;z-index:1}
+.grow-photo{position:absolute;left:0;right:0;top:0;height:270px;width:100%;object-fit:cover;
+  opacity:0;z-index:0;pointer-events:none;transition:opacity .7s ease;filter:saturate(.9)}
+.grow-photo.on{opacity:.26}
+.grow-photo-mask{position:absolute;left:0;right:0;top:0;height:270px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,241,237,.30) 0%,rgba(255,248,245,.10) 45%,rgba(253,240,234,.92) 100%)}
 .replay-btn{position:absolute;right:12px;bottom:12px;z-index:5;width:34px;height:34px;border-radius:50%;
   border:none;background:rgba(255,255,255,.82);color:#7A9A88;font-size:16px;line-height:1;
   box-shadow:0 2px 8px rgba(90,70,50,.10);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
@@ -906,6 +911,8 @@ body.on-ach #page-ach .page-hd{display:none}
     <!-- 方块堆 -->
     <div class="grow-card" style="position:relative">
       <button class="replay-btn" onclick="window.__replayAnim && window.__replayAnim()" aria-label="重播">↻</button>
+      <img class="grow-photo" id="growPhoto" alt="">
+      <div class="grow-photo-mask"></div>
       <canvas id="blockCanvas"></canvas>
       <div class="grow-info">
         <div class="grow-title" id="stageName">空地</div>
@@ -15117,29 +15124,45 @@ function getBlocks(n){
   while(total < n && guard++ < 100000){ counts[idx]++; total++; idx = (idx + 1) % L; }
 
   const GOLD = 2.399963229728653;
-  const ph = [];
-  for(let k = 0; k < L; k++) ph.push([Math.random()*6.283, Math.random()*6.283, Math.random()*6.283]);
+  const STEP = 1.06;   /* 网格间距：块边长 1，留 0.06 缝，物理上不可能互相插入 */
   for(let layer = 0; layer < L; layer++){
     const cnt = counts[layer];
-    const rL = Math.sqrt(cnt * 1.30 / Math.PI);
     const y = 0.5 + layer * 1.03;
+    /* 该层需要的圆半径：面积匹配 + 5% 余量 */
+    const rad = STEP * Math.sqrt(Math.max(cnt, 1) / Math.PI) * 1.10;
+    const R = Math.ceil(rad / STEP);
+    const cells = [];
+    for(let gz = -R; gz <= R; gz++){
+      for(let gx = -R; gx <= R; gx++){
+        const cx = gx * STEP, cz = gz * STEP;
+        if(Math.hypot(cx, cz) > rad) continue;
+        cells.push([cx, cz]);
+      }
+    }
+    /* 打乱后取前 cnt 个，保证轮廓仍是圆形（不留半边空） */
+    for(let ci2 = cells.length - 1; ci2 > 0; ci2--){
+      const cj = Math.floor(Math.random() * (ci2 + 1));
+      const t = cells[ci2]; cells[ci2] = cells[cj]; cells[cj] = t;
+    }
+    /* 若网格格数不够（极少），按螺旋补位 */
+    while(cells.length < cnt){
+      const a2 = Math.random() * Math.PI * 2;
+      const r2 = rad * (1.05 + Math.random() * 0.15);
+      cells.push([Math.cos(a2) * r2, Math.sin(a2) * r2]);
+    }
     const off = Math.random() * Math.PI * 2;
-    const p1 = ph[layer][0], p2 = ph[layer][1], p3 = ph[layer][2];
     for(let i = 0; i < cnt; i++){
-      let rr = rL * Math.sqrt((i + 0.5) / cnt);
-      const a = off + i * GOLD + (Math.random() - 0.5) * 0.10;
-      // 低频轮廓噪声：形成山脊与缺口，堆不再正圆
-      const shape = 1 + 0.11*Math.sin(3*a + p1) + 0.07*Math.sin(5*a + p2) + 0.04*Math.sin(8*a + p3);
-      rr *= shape * (0.95 + Math.random() * 0.10);
-      // 高度起伏：小丘与浅坑
-      const hh = 0.035*Math.sin(2.7*a + p1*1.3) + 0.02*Math.sin(6.1*a + p2);
+      const cell = cells[i];
+      /* 极轻微抖动（±0.015），不影响间距 */
+      const jx = (Math.random() - 0.5) * 0.03;
+      const jz = (Math.random() - 0.5) * 0.03;
       out.push({
-        x: Math.cos(a) * rr + (Math.random() - 0.5) * 0.05,
-        y: y + hh + (Math.random() - 0.5) * 0.03,
-        z: Math.sin(a) * rr + (Math.random() - 0.5) * 0.05,
-        rx: (Math.random() - 0.5) * 0.10,
+        x: cell[0] + jx,
+        y: y + (Math.random() - 0.5) * 0.02,
+        z: cell[1] + jz,
+        rx: (Math.random() - 0.5) * 0.06,
         ry: Math.random() * Math.PI * 2,
-        rz: (Math.random() - 0.5) * 0.10,
+        rz: (Math.random() - 0.5) * 0.06,
         ci: Math.floor(Math.random() * 6),
         ly: layer,
         oi: Math.random()
@@ -16039,6 +16062,33 @@ function updateBlockText(n){
   var remainMin = 10 - (totalMin % 10);
   var _bar = document.getElementById('growBarIn');
   if(_bar) _bar.style.width = Math.round(((10 - remainMin) / 10) * 100) + '%';
+  try{ refreshGrowPhoto(); }catch(_e){}
+}
+
+function refreshGrowPhoto(){
+  var img = document.getElementById('growPhoto');
+  if(!img) return;
+  var n = blockCountNow ? blockCountNow() : 0;
+  var meters = heightOf(n);
+  var stg = stageOf(meters);
+  var name = stg && stg.name ? stg.name : '';
+  if(!name || name === '地面' || name === '海平面'){ img.classList.remove('on'); img.removeAttribute('src'); return; }
+  if(_PHOTOS === null){
+    img.classList.remove('on');
+    loadPhotos();
+    /* 加载完成后重试一次 */
+    if(!refreshGrowPhoto._pending){
+      refreshGrowPhoto._pending = true;
+      setTimeout(function(){ refreshGrowPhoto._pending = false; refreshGrowPhoto(); }, 1600);
+    }
+    return;
+  }
+  var b = _PHOTOS[name];
+  if(!b){ img.classList.remove('on'); return; }
+  if(img.getAttribute('data-name') === name) return;
+  img.setAttribute('data-name', name);
+  img.onload = function(){ img.classList.add('on'); };
+  img.src = 'data:image/jpeg;base64,' + b;
 }
 
 function renderBlocks2D(n){
