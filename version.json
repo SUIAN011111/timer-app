@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 188,
+  "pageVersion": 189,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "诊断增强：显示物理初始化错误信息与 CANNON/THREE 加载状态。"
+  "notes": "成就高度重排：170 个地表成就等距分布在 0~8848 米，相邻间隔中位 47 米，每块解锁耗时基本一致；8000 米以上为全球仅有的 14 座八千米级山峰。"
 }
