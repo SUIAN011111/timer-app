@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=160;
+<script>window.__splashHold=true;window.__BUILD_VER=161;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -810,6 +810,10 @@ header{position:relative !important;top:auto !important;background:transparent !
 .cal-ses-time{color:#8A807A;font-variant-numeric:tabular-nums;flex:none}
 .cal-ses-name{flex:1;color:#5A534D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-ses-v{color:#4E8F6E;font-variant-numeric:tabular-nums;flex:none}
+
+/* 设置页：隐藏顶部「今日累计」 */
+body.on-set header{display:none}
+body.on-set #page-set{padding-top:calc(10px + env(safe-area-inset-top))}
 
 /* 统计页：隐藏今日累计和"统计"标题（顶部固定栏已有标题，避免重复） */
 body.on-stats header{display:none}
@@ -17626,10 +17630,8 @@ function renderStatsOv(){
          + '<div class="bar-track"><div class="bar-fill" style="height:' + hh + '%"></div></div><div class="bar-lb">' + d.lb + '</div></div>';
   }
   html += '<div class="card" style="padding:18px 16px 12px"><div class="ov-t">近 7 天</div><div class="bar-chart">' + bars + '</div></div>';
-  html += timelineHTML();
   html += tagShareHTML();
-  html += '<div class="ov-act"><button class="ov-btn" onclick="shareReport()">生成分享图片</button>'
-       + '<button class="ov-btn" onclick="exportCSV()">导出 CSV 明细</button></div>';
+  html += '<div class="ov-act"><button class="ov-btn" onclick="shareReport()">生成分享图片</button></div>';
   box.innerHTML = html;
 }
 /* ================= 日历：按月查看，点日期看当日学习 ================= */
@@ -17938,8 +17940,7 @@ function renderTrend(){
   } else if(thisWeek > 0){
     diffCls = 'up'; diffTxt = '新增';
   }
-  box.innerHTML = '<div class="trend-card"><div class="trend-t">最近 14 天</div><div class="trend-bars">' + bars + '</div></div>'
-    + '<div class="trend-cmp">'
+  box.innerHTML = '<div class="trend-cmp">'
     + '<div><b>本周</b><span>' + fmt(thisWeek) + '</span></div>'
     + '<div class="trend-diff ' + diffCls + '">' + diffTxt + '<br><span style="font-size:10px;font-weight:500;color:#B3A9A1">较上周</span></div>'
     + '<div><b>上周</b><span>' + fmt(lastWeek) + '</span></div>'
@@ -18311,6 +18312,7 @@ function go(p){
   var _tg = document.getElementById('topGear'); if(_tg) _tg.style.visibility = (p === 'set' ? 'hidden' : 'visible');
   document.body.classList.toggle('on-ach', p === 'ach');
   document.body.classList.toggle('on-stats', p === 'stats');
+  document.body.classList.toggle('on-set', p === 'set');
   for(const x of ['today','ach','stats','set','detail']){
     const pg = document.getElementById('page-'+x);
     if(!pg) continue;

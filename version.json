@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 160,
+  "pageVersion": 161,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "恢复沙漏式释放；漏口高度改为跟随真实堆顶（原来固定13，块多时会在堆内部出生导致重叠）；加大放出间隔与求解迭代。"
+  "notes": "精简界面：设置页隐藏今日累计；总览移除今日时间轴与导出CSV；趋势移除与近7天重复的14天柱状图。"
 }
