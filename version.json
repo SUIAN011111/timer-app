@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 198,
+  "pageVersion": 199,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复下落期间点击：先把物理跑完并同步到稳定位置再垒起，复原后回到堆好的形态而不是半空瞬间。"
+  "notes": "修复物理模式下落中点击：animT0 在物理模式下恒为 0，改为检测物理是否仍在释放/下落，命中则先跑完物理再垒起。"
 }

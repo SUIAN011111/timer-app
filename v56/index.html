@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=198;
+<script>window.__splashHold=true;window.__BUILD_VER=199;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15596,7 +15596,21 @@ function toggleStack3D(){
   try{
     if(!st.stack){
       // 下落没播完就点击：先把物理跑完并同步到稳定位置，避免把中途状态当成"原样"
-      if(st.animT0){
+      // 注意：物理模式下 animT0 恒为 0，必须单独判断物理是否还在释放/下落
+      var _P0 = window.__phys;
+      var _physBusy = false;
+      if(_P0 && _P0.bodies && _P0.bodies.length){
+        if(_P0.releaseIdx < _P0.bodies.length) _physBusy = true;
+        else {
+          for(var _vi = 0; _vi < _P0.bodies.length; _vi++){
+            var _vb = _P0.bodies[_vi];
+            if(!_vb) continue;
+            var _v = _vb.velocity;
+            if(_v && (Math.abs(_v.x) + Math.abs(_v.y) + Math.abs(_v.z)) > 0.15){ _physBusy = true; break; }
+          }
+        }
+      }
+      if(st.animT0 || _physBusy){
         const dmF = st.dummy || new THREE.Object3D();
         var _P = window.__phys;
         if(_P && _P.bodies && _P.bodies.length){
