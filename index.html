@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=153;
+<script>window.__splashHold=true;window.__BUILD_VER=154;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -18033,11 +18033,15 @@ function renderSet(){
     if(!lg){
       lg = document.createElement('div');
       lg.id = '__opLogBox';
-      lg.style.cssText = 'margin:10px 0 0;padding:10px 12px;background:rgba(255,255,255,.72);border-radius:12px;font-size:11.5px;line-height:1.75;color:#6B6159;white-space:pre-wrap;word-break:break-all';
-      var cnt = document.getElementById('dbCount');
-      if(cnt && cnt.parentNode) cnt.parentNode.insertBefore(lg, cnt.nextSibling);
+      lg.style.cssText = 'margin:12px 12px 0;padding:12px;background:#fff;border:1px solid rgba(224,175,168,.5);border-radius:12px;font-size:11.5px;line-height:1.7;color:#6B6159;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto';
+      var ps = document.getElementById('page-set');
+      if(ps){ ps.insertBefore(lg, ps.firstChild); }
+      else {
+        var cnt = document.getElementById('dbCount');
+        if(cnt && cnt.parentNode) cnt.parentNode.insertBefore(lg, cnt.nextSibling);
+      }
     }
-    lg.textContent = '操作轨迹（最新在上）：\n' + ((window.__trace && window.__trace.length) ? window.__trace.slice(0,40).join('\n') : '（暂无）');
+    lg.textContent = '📋 操作轨迹（最新在上，共' + ((window.__trace||[]).length) + '条）\n' + ((window.__trace && window.__trace.length) ? window.__trace.slice(0,40).join('\n') : '（暂无）');
     if(!document.getElementById('__copyTrace')){
       var cb = document.createElement('button');
       cb.id = '__copyTrace';
