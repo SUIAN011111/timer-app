@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 172,
+  "pageVersion": 173,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "取消连续天数/最长单次/活跃天数三指标；补录入口移到添加任务下方；本周统计页用覆盖式布局与总览完全对齐。"
+  "notes": "云同步令牌输入框支持一键粘贴；恢复输入框长按系统菜单。"
 }

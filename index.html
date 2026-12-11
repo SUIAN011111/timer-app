@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=172;
+<script>window.__splashHold=true;window.__BUILD_VER=173;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -595,7 +595,7 @@ body.on-stats #page-stats .stats-tabs-wrap{margin-top:0}
 /* 滚动惯性更顺滑 */
 body{-webkit-overflow-scrolling:touch}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,select{-webkit-user-select:text;user-select:text}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html.scrolling nav{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(255,253,252,.98) !important}
 html.scrolling header{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(251,250,249,.99) !important}
 html.scrolling .grow-card button{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
@@ -818,6 +818,8 @@ header{position:relative !important;top:auto !important;background:transparent !
 .ym-col::-webkit-scrollbar{display:none}
 .ym-item{height:44px;line-height:44px;scroll-snap-align:center;font-size:16px;color:#BCB2AA;font-variant-numeric:tabular-nums;transition:color .16s,font-size .16s}
 .ym-item.on{color:#4A423C;font-weight:700}
+.paste-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:rgba(150,130,120,.10);color:#7A716A;font-size:12px;font-weight:650;padding:5px 11px;border-radius:9px;-webkit-tap-highlight-color:transparent}
+.paste-btn:active{background:rgba(150,130,120,.18)}
 .cal-box{margin-top:10px}
 .cal-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
 .cal-hd b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px}
@@ -991,8 +993,11 @@ body.on-ach #page-ach .page-hd{display:none}
       <div style="font-size:12px;color:#A9A39B;line-height:1.62;margin-bottom:10px">
         填入 Gitee 私人令牌（需勾选 gists 权限），用于在多台设备之间同步计时数据。令牌只保存在本机浏览器，不会上传。
       </div>
-      <input id="cloudTokenInput" type="password" autocomplete="off" placeholder="粘贴 Gitee 私人令牌"
-             style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;color:#4a463f;outline:none">
+      <div style="position:relative">
+        <input id="cloudTokenInput" type="password" autocomplete="off" placeholder="粘贴 Gitee 私人令牌"
+               style="width:100%;box-sizing:border-box;padding:10px 62px 10px 12px;border-radius:12px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;color:#4a463f;outline:none">
+        <button type="button" class="paste-btn" onclick="pasteToken()">粘贴</button>
+      </div>
       <input id="cloudGistInput" type="text" autocomplete="off" placeholder="填你自己的 Gitee 片段 ID（从片段地址里复制）"
              style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #E6E1D8;background:#FBF9F5;font-size:13px;color:#4a463f;outline:none;margin-top:8px">
       <div style="display:flex;gap:8px;margin-top:10px">
@@ -14731,6 +14736,24 @@ function setTokenState(txt, bad){
   if(!el) return;
   el.textContent = txt;
   el.style.color = bad ? '#d9534f' : '#B08A85';
+}
+function pasteToken(){
+  var el = document.getElementById('cloudTokenInput');
+  if(!el) return;
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      t = (t || '').trim();
+      if(!t){ setTokenState('剪贴板是空的', true); return; }
+      el.value = t;
+      setTokenState('已粘贴，点「保存并同步」');
+    }).catch(function(){
+      el.focus();
+      setTokenState('请长按输入框，选择「粘贴」', true);
+    });
+  } else {
+    el.focus();
+    setTokenState('请长按输入框，选择「粘贴」', true);
+  }
 }
 function saveCloudToken(){
   const el = document.getElementById('cloudTokenInput');
