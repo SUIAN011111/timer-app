@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=183;
+<script>window.__splashHold=true;window.__BUILD_VER=184;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15297,8 +15297,8 @@ function initB3D(canvas){
       // 开屏期间：后台预跑方块掉落模拟（不渲染），优先保证入场动画流畅
       if(window.__phys && st.mesh && st.blocks && !st.stack && !window.__blocksSimDone){
         var _P0 = window.__phys;
-        if(_P0.releaseGap > 8) _P0.releaseGap = 8;
-        if(_P0.per < 6) _P0.per = 6;
+        /* 开屏后台预演：只提高物理时间倍率，绝不一次放多块（同帧多块必然重叠） */
+        if(_P0.ts < 5) _P0.ts = 5;
       }
       if(st.animT0) st.animT0 = now;
     }
@@ -15308,30 +15308,30 @@ function initB3D(canvas){
       const rawDt = Math.min(0.12, (now - P.last) / 1000);
       P.last = now;
       // 2.2 倍速推进物理：物理结果不变，只是播得快
-      // 沙漏式释放：每隔 releaseGap 毫秒放下一块
-      if(P.releaseIdx < P.bodies.length && now - P.lastRelease > P.releaseGap){
-        P.lastRelease = now;
-        var _per = P.per || 1;
-        for(var _rj = 0; _rj < _per && P.releaseIdx < P.bodies.length; _rj++){
-          const ridx = P.releaseIdx++;
-          const nb = P.bodies[ridx];
-          var rang = Math.random() * Math.PI * 2;
-          /* 沙漏式：所有块从堆顶正上方同一点附近漏下（半径 0.35 内），这是既定要求 */
-          var rrad = Math.random() * 0.35;
-          /* 从真实堆顶上方漏下：块多时堆顶会超过固定高度，用固定值会导致块在堆内部出生 */
-          var _sy = (P.spoutY || 13) + Math.random() * 1.0;
-          nb.position.set(Math.cos(rang) * rrad, _sy, Math.sin(rang) * rrad);
-          nb.quaternion.set(0, 0, 0, 1);
-          /* 向下初速度：快速离开出生点，避免多块在空中挤成一团被穿透 */
-          nb.velocity.set(0, -4.2, 0);
-          nb.angularVelocity.set(0, 0, 0);
-          nb.__frozen = false;
-          nb.type = CANNON.Body.DYNAMIC;
-          nb.mass = 1;
-          nb.updateMassProperties();
-          if(nb.updateSolveMassProperties) nb.updateSolveMassProperties();
-          nb.wakeUp();
-        }
+      /* 沙漏式释放：按【物理时间】节流，保证相邻两块的物理间距 > 1 格，避免穿模重叠 */
+      var _thisDt = Math.min(0.06, rawDt * P.ts);
+      P.physClock = (P.physClock || 0) + _thisDt;
+      var _gapPhys = P.gapPhys || 0.105;
+      if(P.releaseIdx < P.bodies.length && P.physClock - (P.lastReleasePhys || 0) >= _gapPhys){
+        P.lastReleasePhys = P.physClock;
+        const ridx = P.releaseIdx++;
+        const nb = P.bodies[ridx];
+        var rang = Math.random() * Math.PI * 2;
+        /* 沙漏式：所有块从堆顶正上方同一点附近漏下（半径收窄到 0.2，减少侧向叠压） */
+        var rrad = Math.random() * 0.2;
+        /* 从真实堆顶上方漏下：块多时堆顶会超过固定高度，用固定值会导致块在堆内部出生 */
+        var _sy = (P.spoutY || 13) + Math.random() * 0.5;
+        nb.position.set(Math.cos(rang) * rrad, _sy, Math.sin(rang) * rrad);
+        nb.quaternion.set(0, 0, 0, 1);
+        /* 向下初速度加大到 11：一个释放间隔内至少下落 1.1 格，块与块不会在出生点附近叠住 */
+        nb.velocity.set(0, -11, 0);
+        nb.angularVelocity.set(0, 0, 0);
+        nb.__frozen = false;
+        nb.type = CANNON.Body.DYNAMIC;
+        nb.mass = 1;
+        nb.updateMassProperties();
+        if(nb.updateSolveMassProperties) nb.updateSolveMassProperties();
+        nb.wakeUp();
       }
       let awakeCnt = 0;
       for(let mi = 0; mi < P.bodies.length; mi++){
@@ -15804,11 +15804,13 @@ function updateMesh3D(st, n){
     }catch(e){}
     window.__phys = { world: world, bodies: bodies, spoutY: _spout, last: performance.now(), releaseIdx: 0,
       lastRelease: performance.now(),
+      /* physClock 累计已推进的物理秒数；gapPhys 是两块之间的物理时间间隔（0.105s ≈ 下落 1.1 格） */
+      physClock: 0, lastReleasePhys: 0, gapPhys: 0.105,
       releaseGap: (tier ? tier.gap : 34),
       ts: (tier ? tier.ts : 2.2),
       sub: (tier ? tier.sub : 6),
       subMax: (tier ? tier.sub : 6),
-      per: (tier ? tier.per : 1) };
+      per: 1 };
   }catch(e){ console.error('phys init fail', e); }
   if(!usePhys) window.__phys = null;
   window.__blocksSimDone = !usePhys;
@@ -15950,7 +15952,7 @@ var SPACE = [
 ];
 
 /* 每块 10 米 */
-function heightOf(n){ return n * 10; }
+function heightOf(n){ return n * 4; }
 
 /* 阶段文案：按累计高度对应真实山峰 / 大气分层 */
 function updateBlockText(n){
@@ -16463,7 +16465,7 @@ function drawVine(){ return; /* 藤蔓功能已取消 */
 
   /* ---- 解锁进度 ---- */
   var all = (typeof allLandmarks === 'function') ? allLandmarks() : [];
-  var meters = (typeof totalMinutesAll === 'function') ? Math.floor(totalMinutesAll() / 10) * 5 : 0;
+  var meters = (typeof totalMinutesAll === 'function') ? Math.floor(totalMinutesAll() / 5) : 0;
   var openIdx = -1, nextH = null;
   for(var i = 0; i < all.length; i++){
     if(meters >= all[i].h){ openIdx = i; }
@@ -17625,7 +17627,7 @@ function drawAchMtn(){
   var cv = document.getElementById('achMtnCanvas');
   if(!cv) return;
   var all = allLandmarks();
-  var meters = Math.floor(totalMinutesAll() / 10) * 5;
+  var meters = Math.floor(totalMinutesAll() / 5);
   var total = all.length;
   var unlockedCount = 0;
   for(var a = 0; a < all.length; a++) if(meters >= all[a].h) unlockedCount++;
@@ -17741,7 +17743,7 @@ window.addEventListener('resize', function(){
 function renderAch(){
   requestAnimationFrame(function(){ requestAnimationFrame(drawVine); });
   const all = allLandmarks();
-  const meters = Math.floor(totalMinutesAll() / 10) * 5;
+  const meters = Math.floor(totalMinutesAll() / 5);
   const grid = document.getElementById('achGrid');
   if(!grid) return;
   let opened = 0;
@@ -17861,7 +17863,7 @@ function achTap(i){
   const all = allLandmarks();
   const it = all[i];
   if(!it) return;
-  const meters = Math.floor(totalMinutesAll() / 10) * 5;
+  const meters = Math.floor(totalMinutesAll() / 5);
   if(meters < it.h){
     const need = Math.ceil((it.h - meters) / 5);
     const box = document.getElementById('achModal');
@@ -17871,7 +17873,7 @@ function achTap(i){
     document.getElementById('achmMedia').innerHTML = '<div style="width:96px;height:96px">' + achIconSVG(it, false) + '</div>';
     document.getElementById('achmName').textContent = '未解锁';
     document.getElementById('achmH').textContent = '???' ;
-    document.getElementById('achmDesc').textContent = '再累计约 ' + need + ' 块（' + (need * 5) + ' 米）即可解锁这个成就。';
+    document.getElementById('achmDesc').textContent = '再累计约 ' + need + ' 块（' + (need * 4) + ' 米）即可解锁这个成就。';
     document.getElementById('achmNow').textContent = '当前高度：' + meters + ' 米';
     box.classList.add('on');
     return;
