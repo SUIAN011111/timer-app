@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=159;
+<script>window.__splashHold=true;window.__BUILD_VER=160;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -14917,11 +14917,11 @@ const PHYS_MAX = 2400;   // 超过这个块数才降级为伪物理（兜底防�
 
 /* 物理档位：块越多 → 精度降低、落块加快、时间倍率提高（保证不卡死、不等太久） */
 function physTier(n){
-  if(n <= 300)  return { iter: 8, gap: 34, ts: 2.2, sub: 6, per: 1 };
-  if(n <= 600)  return { iter: 7, gap: 20, ts: 3.5, sub: 6, per: 1 };
-  if(n <= 900)  return { iter: 6, gap: 14, ts: 4.5, sub: 6, per: 1 };
-  if(n <= 1500) return { iter: 5, gap: 10, ts: 5.5, sub: 6, per: 1 };
-  if(n <= 2400) return { iter: 4, gap: 7,  ts: 6.0, sub: 6, per: 1 };
+  if(n <= 300)  return { iter: 12, gap: 52, ts: 2.2, sub: 6, per: 1 };
+  if(n <= 600)  return { iter: 11, gap: 34, ts: 3.5, sub: 6, per: 1 };
+  if(n <= 900)  return { iter: 10, gap: 26, ts: 4.5, sub: 6, per: 1 };
+  if(n <= 1500) return { iter: 9,  gap: 18, ts: 5.5, sub: 6, per: 1 };
+  if(n <= 2400) return { iter: 8,  gap: 12, ts: 6.0, sub: 6, per: 1 };
   return null;
 }
 const BLOCK_COLORS = [
@@ -15174,15 +15174,14 @@ function initB3D(canvas){
           const ridx = P.releaseIdx++;
           const nb = P.bodies[ridx];
           var rang = Math.random() * Math.PI * 2;
-          /* 水平散开半径要大于方块边长(1)，否则空中的块会互相重叠；
-             垂直按 14 层错开（层距 1.3 > 1），避免相邻块起始高度相同 */
-          var _lv = ridx % 14;
-          /* 垂直按 14 层错开（层距 1.35 > 方块边长 1），空中不会叠在一起；
-             水平只需小幅错开，散太开落地后就不成山了 */
-          var rrad = 0.10 + (_lv * 0.13) + Math.random() * 0.30;
-          nb.position.set(Math.cos(rang) * rrad, 13 + _lv * 1.35 + _rj * 1.7, Math.sin(rang) * rrad);
+          /* 沙漏式：所有块从堆顶正上方同一点附近漏下（半径 0.35 内），这是既定要求 */
+          var rrad = Math.random() * 0.35;
+          /* 从真实堆顶上方漏下：块多时堆顶会超过固定高度，用固定值会导致块在堆内部出生 */
+          var _sy = (P.spoutY || 13) + Math.random() * 1.0;
+          nb.position.set(Math.cos(rang) * rrad, _sy, Math.sin(rang) * rrad);
           nb.quaternion.set(0, 0, 0, 1);
-          nb.velocity.set(0, -2.6, 0);   /* 轻微向下初速，加快离场又不至于落地炸开 */
+          /* 向下初速度：快速离开出生点，避免多块在空中挤成一团被穿透 */
+          nb.velocity.set(0, -4.2, 0);
           nb.angularVelocity.set(0, 0, 0);
           nb.__frozen = false;
           nb.type = CANNON.Body.DYNAMIC;
@@ -15653,7 +15652,15 @@ function updateMesh3D(st, n){
       world.addBody(body);
       bodies.push(body);
     }
-    window.__phys = { world: world, bodies: bodies, last: performance.now(), releaseIdx: 0,
+    var _spout = 13;
+    try{
+      if(st.startY && st.startY.length){
+        var _my = 0;
+        for(var _si = 0; _si < st.startY.length; _si++){ if(st.startY[_si] > _my) _my = st.startY[_si]; }
+        if(_my > _spout) _spout = _my + 1.5;
+      }
+    }catch(e){}
+    window.__phys = { world: world, bodies: bodies, spoutY: _spout, last: performance.now(), releaseIdx: 0,
       lastRelease: performance.now(),
       releaseGap: (tier ? tier.gap : 34),
       ts: (tier ? tier.ts : 2.2),

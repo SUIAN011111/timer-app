@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 159,
+  "pageVersion": 160,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复方块落下时重叠：释放点垂直按14层错开(层距1.35>边长)，水平小幅散开，避免空中叠在一起。"
+  "notes": "恢复沙漏式释放；漏口高度改为跟随真实堆顶（原来固定13，块多时会在堆内部出生导致重叠）；加大放出间隔与求解迭代。"
 }
