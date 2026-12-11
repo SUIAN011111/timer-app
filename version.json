@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 169,
+  "pageVersion": 170,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "统计增强：新增连续天数、最长单次、活跃天数；本周统计页加入近12周热力图（参考主流时间管理应用）。"
+  "notes": "代码精简：移除15个未被调用的旧函数（专注垒块、CSV导出、时间轴、旧备份等）；修复云同步片段ID未保存的缺陷。"
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=169;
+<script>window.__splashHold=true;window.__BUILD_VER=170;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -14718,15 +14718,6 @@ function cloudToken(){
 function cloudGist(){
   try{ return (localStorage.getItem('timer_cloud_gist') || '').trim(); }catch(e){ return ''; }
 }
-function saveCloudGist(){
-  var el = document.getElementById('cloudGistInput');
-  var v = el ? (el.value || '').trim() : '';
-  try{
-    if(v) localStorage.setItem('timer_cloud_gist', v);
-    else localStorage.removeItem('timer_cloud_gist');
-  }catch(e){}
-  setTokenState(v ? '片段已保存' : '未设置片段（不会同步）', !v);
-}
 function cloudReady(){ return !!(cloudToken() && cloudGist()); }
 function cloudHeaders(){
   // 令牌走请求头，不再拼进 URL（避免进入历史/日志/Referer）
@@ -14743,6 +14734,10 @@ function saveCloudToken(){
   const v = el ? (el.value || '').trim() : '';
   if(!v){ setTokenState('请先粘贴令牌', true); return; }
   try{ localStorage.setItem('timer_cloud_token', v); }catch(e){ setTokenState('本机存储不可用', true); return; }
+  /* 同步保存片段 ID：之前这里漏了，导致填了 ID 也存不下来 */
+  var gi = document.getElementById('cloudGistInput');
+  var gv = gi ? (gi.value || '').trim() : '';
+  if(gv){ try{ localStorage.setItem('timer_cloud_gist', gv); }catch(e){} }
   if(!cloudGist()){ setTokenState('令牌已保存；还需填片段 ID 才能同步', true); return; }
   setTokenState('已保存，正在拉取云端数据…');
   setCloudState('saving');
@@ -15018,13 +15013,6 @@ const BLOCK_COLORS = [
   ['#EDDAE0', '#D8BBC4', '#BA99A5']    // 藕荷
 ];
 
-function matMul(A, B){
-  const C = [[0,0,0],[0,0,0],[0,0,0]];
-  for(let i=0;i<3;i++) for(let j=0;j<3;j++){
-    C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j] + A[i][2]*B[2][j];
-  }
-  return C;
-}
 const _R = [[0,0,0],[0,0,0],[0,0,0]];
 const _AbsR = [[0,0,0],[0,0,0],[0,0,0]];
 /* 撒落 + 滑落散开 */
@@ -16443,23 +16431,7 @@ function drawVine(){ return; /* 藤蔓功能已取消 */
     ctx.lineWidth = 0.45; ctx.strokeStyle = 'rgba(92,124,90,.30)'; ctx.stroke();
     ctx.restore();
   }
-  function tendril(x, y, ang, len){
-    var px = x, py = y, a = ang, r = 3 + rnd() * 2.2;
-    ctx.beginPath(); ctx.moveTo(px, py);
-    for(var i = 0; i < 7; i++){
-      a += (rnd() - 0.5) * 0.3;
-      px += Math.cos(a) * (len / 7); py += Math.sin(a) * (len / 7);
-      ctx.lineTo(px, py);
-    }
-    for(var k = 0; k < 18; k++){
-      a += 0.42; r *= 0.955;
-      px += Math.cos(a) * r * 0.55; py += Math.sin(a) * r * 0.55;
-      ctx.lineTo(px, py);
-    }
-    ctx.lineWidth = 0.85; ctx.strokeStyle = stemCol + '0.34)'; ctx.lineCap = 'round'; ctx.stroke();
-  }
-
-  /* ---------- 按行归组已解锁卡片 ---------- */
+    /* ---------- 按行归组已解锁卡片 ---------- */
   var rows = [], curRow = null;
   for(var i2 = 0; i2 <= idxLast; i2++){
     var rc = cardEls[i2].getBoundingClientRect();
@@ -16605,30 +16577,7 @@ function drawVine(){ return; /* 藤蔓功能已取消 */
 
   /* ---------- 绘制 ---------- */
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  function strokePts(pts, lw, color){
-    if(!pts || pts.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(var i = 1; i < pts.length; i++){
-      var p0 = pts[i - 1], p1 = pts[i];
-      ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
-    }
-    var lp = pts[pts.length - 1];
-    ctx.lineTo(lp.x, lp.y);
-    ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
-  }
-  function strokeSegs(pts, lw, color){
-    if(!pts || pts.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x1, pts[0].y1);
-    for(var i = 0; i < pts.length; i++){
-      /* 折枝：直接连线，保留折角 */
-      ctx.lineTo(pts[i].x2, pts[i].y2);
-    }
-    ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
-  }
-
-  /* ---------- 树枝：根部在框后，末端搭在框面 ---------- */
+      /* ---------- 树枝：根部在框后，末端搭在框面 ---------- */
   var twigs = [];
   for(var r3 = 0; r3 < rows.length; r3++){
     var row3 = rows[r3];
@@ -16704,15 +16653,6 @@ var _downAt = 0;
 var _addAt = 0;
 var _scrollInTouch = 0;
 /* 面板关闭后短暂拦截所有点击，防止穿透到下层（任务卡片标签/添加按钮） */
-function blockClicks(ms){
-  try{
-    var g = document.createElement('div');
-    g.id = '__clickBlock';
-    g.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:999998;background:transparent';
-    document.body.appendChild(g);
-    setTimeout(function(){ try{ if(g.parentNode) g.parentNode.removeChild(g); }catch(e){} }, ms || 600);
-  }catch(e){}
-}
 /* ===== 操作日志：只留在内存并上传云端 Gist，不占本地存储 ===== */
 window.__opLog = window.__opLog || [];
 function logOp(msg){
@@ -16870,22 +16810,6 @@ function finishAdd(id){
   }
 }
 
-function doAddTask(name){
-  try{
-    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); return ''; }
-    var _nid = uid();
-    db.tasks.push({ id:_nid, name: name.slice(0,16), tag: _newTag || '' });
-    var el = document.getElementById('newTask');
-    if(el) el.value = '';
-    resetNewTag();
-    save(); renderAll(false);
-    if(typeof toast==='function') toast('已添加「' + name.slice(0,16) + '」');
-    return _nid;
-  }catch(e){
-    if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
-    return '';
-  }
-}
 /* ===== 自定义任务选择器：替代 select 系统控件 ===== */
 function setRecTask(id){
   var hid = document.getElementById('recTask');
@@ -17063,9 +16987,6 @@ function _uiCancel(){ _uiClose(_uiHasInput ? null : false); }
 function _uiTapMask(){ if(document.getElementById('uiCancel').style.display !== 'none') _uiCancel(); }
 function uiAlert(msg, okText){
   return new Promise(function(res){ _uiOpen({ msg:msg, cancel:false, okText:okText || '知道了', resolve:function(){ res(); } }); });
-}
-function uiConfirm(msg, okText){
-  return new Promise(function(res){ _uiOpen({ msg:msg, okText:okText || '确定', resolve:function(v){ res(v === true); } }); });
 }
 function uiPrompt(msg, def, maxlength){
   return new Promise(function(res){
@@ -17676,25 +17597,6 @@ function hm(ms){
   if(m > 0) return m + 'm';
   return sec > 0 ? sec + 's' : '0m';
 }
-function timelineHTML(){
-  var ds = dayStartOf(Date.now()), de = ds + DAY, segs = [];
-  for(var i = 0; i < db.sessions.length; i++){
-    var _g = recSegs(db.sessions[i]);
-    for(var _j = 0; _j < _g.length; _j++){ var a = Math.max(_g[_j].s, ds), b = Math.min(_g[_j].e, de); if(b > a) segs.push({ a:a, b:b }); }
-  }
-  if(db.running){ var _rg = runningSegs(); for(var _k = 0; _k < _rg.length; _k++){ var a2 = Math.max(_rg[_k].s, ds), b2 = Math.min(_rg[_k].e, de); if(b2 > a2) segs.push({ a:a2, b:b2, run:true }); } }
-  var blocks = '';
-  for(var k = 0; k < segs.length; k++){
-    var sg = segs[k];
-    var left = (sg.a - ds) / DAY * 100, w = Math.max(0.4, (sg.b - sg.a) / DAY * 100);
-    blocks += '<div class="tl-block' + (sg.run ? ' run' : '') + '" style="left:' + left.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></div>';
-  }
-  var ticks = '';
-  [0,6,12,18,24].forEach(function(h){ ticks += '<div class="tl-tick" style="left:' + (h / 24 * 100) + '%"><span>' + h + '</span></div>'; });
-  var empty = segs.length ? '' : '<div class="tl-empty">今天还没有计时记录</div>';
-  return '<div class="card" style="padding:18px 16px 14px"><div class="ov-t">今日时间轴</div>'
-    + '<div class="tl-wrap">' + blocks + '</div><div class="tl-axis">' + ticks + '</div>' + empty + '</div>';
-}
 function tagShareHTML(){
   var perTag = {}, total = 0;
   var tagOf = function(id){ for(var k = 0; k < db.tasks.length; k++){ if(db.tasks[k].id === id) return db.tasks[k].tag || ''; } return ''; };
@@ -17908,14 +17810,6 @@ function renderCalDetail(){
 /* ---------- 番茄钟 ---------- */
 var _pomoTimer = null, _pomoEnd = 0;
 function pomoMin(){ var v = parseInt(localStorage.getItem('timer_pomo_min') || '30', 10); return (v >= 10 && v <= 180) ? v : 30; }
-function savePomoMin(){
-  var el = document.getElementById('pomoMinInput');
-  var v = parseInt((el && el.value) || '', 10);
-  if(!(v >= 10 && v <= 180)){ toast('请输入 10–180 分钟'); return; }
-  try{ localStorage.setItem('timer_pomo_min', String(v)); }catch(e){}
-  if(el) el.value = v;
-  toast('默认专注时长已设为 ' + v + ' 分钟');
-}
 function updatePomoBadge(){
   var el = document.getElementById('pomoBadge');
   if(!el) return;
@@ -17931,23 +17825,7 @@ function stopPomodoro(silent){
   if(el) el.classList.remove('on');
   if(!silent) toast('专注已结束');
 }
-function openPomoPick(){
-  if(_pomoTimer){ stopPomodoro(); return; }
-  if(!db.running){ toast('先点一个任务开始计时，再设专注时长'); return; }
-  var box = document.getElementById('pomoPick');
-  box.classList.remove('hide');
-  var cur = pomoMin();
-  var btns = box.querySelectorAll('.pomo-pick-opts button');
-  for(var i = 0; i < btns.length; i++){
-    btns[i].classList.toggle('cur', parseInt(btns[i].getAttribute('data-min'), 10) === cur);
-  }
-}
 function closePomoPick(){ document.getElementById('pomoPick').classList.add('hide'); }
-function pickPomo(mins){
-  closePomoPick();
-  try{ localStorage.setItem('timer_pomo_min', String(mins)); }catch(e){}
-  startPomodoro(mins);
-}
 function startPomodoro(mins){
   if(_pomoTimer){ stopPomodoro(); return; }
   if(!db.running){ toast('先点一个任务开始计时，再设专注时长'); return; }
@@ -18363,15 +18241,6 @@ function renderDetail(taskId){
 }
 /* ---------- 补录 / 编辑记录 ---------- */
 var _recEdit = null;
-function toLocalInput(ts){
-  var d = new Date(ts), p = function(n){ return String(n).padStart(2, '0'); };
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
-}
-function fromLocalInput(v){
-  if(!v) return NaN;
-  var t = new Date(v).getTime();
-  return isFinite(t) ? t : NaN;
-}
 function openRecEditor(mode, opts){
   opts = opts || {};
   var mask = document.getElementById('recMask');
@@ -18521,23 +18390,6 @@ async function loadHandle(){
       q.onerror = () => rej(q.error);
     });
   }catch(e){ return null; }
-}
-
-async function pickBackupFile(){
-  if(!window.showSaveFilePicker){
-    uiAlert('当前环境不支持「自动备份到文件」。\n\n请用下面的「立即导出备份」，文件会保存到手机的「下载」文件夹，之后用「选择备份文件导入」恢复即可。');
-    return;
-  }
-  try{
-    const h = await window.showSaveFilePicker({
-      suggestedName: '时间累积_自动备份.json',
-      types: [{ description: 'JSON 数据', accept: { 'application/json': ['.json'] } }]
-    });
-    _bkHandle = h;
-    await saveHandle(h);
-    await writeBackupNow();
-    uiAlert('已绑定！以后每次数据变化都会自动写入这个文件。\n浏览器清缓存、换浏览器都不影响，导入该文件即可恢复。');
-  }catch(e){ if(e.name !== 'AbortError') uiAlert('绑定失败：' + e.message); }
 }
 
 async function writeBackupNow(){
