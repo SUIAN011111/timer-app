@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 168,
+  "pageVersion": 169,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "首页：日期移到「今日累计」同行，删除下方总累计（统计页已有）。"
+  "notes": "统计增强：新增连续天数、最长单次、活跃天数；本周统计页加入近12周热力图（参考主流时间管理应用）。"
 }

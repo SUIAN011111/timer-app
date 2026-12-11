@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=168;
+<script>window.__splashHold=true;window.__BUILD_VER=169;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -395,6 +395,23 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .cloud-tag.on{background:rgba(143,199,168,.16);color:#4E8F6E}
 .cloud-tag.err{background:rgba(200,120,110,.12);color:#C05A4A}
 .cloud-tag.saving{background:rgba(220,180,120,.16);color:#A9834A}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 0}
+.ms-item{background:var(--card);border-radius:18px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+.ms-item b{display:block;font-size:19px;font-weight:750;color:#4a423d;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.ms-item span{display:block;font-size:11.5px;color:#A79C94;margin-top:3px}
+.hm-card{padding:16px}
+.hm-title{font-size:14px;font-weight:650;color:#6B625C;margin-bottom:12px;display:flex;align-items:baseline;gap:8px}
+.hm-sub{font-size:11px;font-weight:500;color:#B3A9A1}
+.hm-wrap{display:flex;flex-direction:column;gap:10px}
+.hm-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(7,1fr);gap:4px;grid-auto-flow:column}
+.hm-c{display:block;width:100%;aspect-ratio:1;border-radius:3px;background:rgba(150,130,120,.08)}
+.hm-l1{background:rgba(232,180,168,.35)}
+.hm-l2{background:rgba(232,180,168,.58)}
+.hm-l3{background:rgba(226,160,146,.8)}
+.hm-l4{background:#D98E7E}
+.hm-none{background:transparent}
+.hm-legend{display:flex;align-items:center;gap:5px;justify-content:flex-end;font-size:10.5px;color:#B3A9A1}
+.hm-legend .hm-c{width:10px;height:10px;aspect-ratio:auto;border-radius:2px}
 .year-acc>summary{font-weight:700}
 .year-acc>.acc-body>.month-acc{margin-left:0}
 .year-acc>.acc-body>.month-acc>summary .acc-t{font-weight:600;color:#6B625C}
@@ -17591,6 +17608,68 @@ function msInRange(a, b){
   return t;
 }
 function msOnDay(dayTs){ var ds = dayStartOf(dayTs); return msInRange(ds, ds + DAY); }
+/* ===== 统计增强：连续天数 / 最长单次 / 活跃天数 / 热力图 ===== */
+function statsExtras(){
+  var daySet = {}, longest = 0, activeDays = 0;
+  for(var i = 0; i < db.sessions.length; i++){
+    var ss = db.sessions[i];
+    var dur = recMs(ss);
+    if(dur > longest) longest = dur;
+    if(dur <= 0) continue;
+    /* segs 形如 [{s,e},{s,e}]，逐段落到所属日期 */
+    var segs = Array.isArray(ss.segs) ? ss.segs : (ss.s != null ? [{s: ss.s, e: ss.e}] : []);
+    for(var j = 0; j < segs.length; j++){
+      var a = segs[j].s, b = segs[j].e;
+      if(a == null || b == null) continue;
+      var d0 = dayStartOf(a), d1 = dayStartOf(b);
+      for(var d = d0; d <= d1; d += DAY) daySet[d] = 1;
+    }
+  }
+  if(db.running){
+    var rm = runningMs();
+    if(rm > longest) longest = rm;
+    daySet[dayStartOf(Date.now())] = 1;
+  }
+  for(var k in daySet) activeDays++;
+  var streak = 0, cursor = dayStartOf(Date.now());
+  if(!daySet[cursor]) cursor -= DAY;
+  while(daySet[cursor]){ streak++; cursor -= DAY; }
+  return { streak: streak, longest: longest, activeDays: activeDays };
+}
+/* 近 12 周热力图（GitHub 风格）：每列一周，每行一天 */
+function heatmapHTML(){
+  var WEEKS = 12;
+  var today = dayStartOf(Date.now());
+  var dow = (new Date(today).getDay() + 6) % 7;
+  var start = today - dow * DAY - (WEEKS - 1) * 7 * DAY;
+  var totals = {}, maxMs = 0;
+  for(var i = 0; i < WEEKS * 7; i++){
+    var ds = start + i * DAY;
+    if(ds > today) continue;
+    var v = msInRange(ds, ds + DAY);
+    totals[ds] = v;
+    if(v > maxMs) maxMs = v;
+  }
+  var cells = '';
+  for(var r = 0; r < 7; r++){
+    for(var c = 0; c < WEEKS; c++){
+      var ts = start + (c * 7 + r) * DAY;
+      var d = new Date(ts);
+      var label = (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      if(ts > today){ cells += '<i class="hm-c hm-none"></i>'; continue; }
+      var v2 = totals[ts] || 0;
+      var lv = 0;
+      if(v2 > 0){
+        var ratio = maxMs > 0 ? v2 / maxMs : 0;
+        lv = ratio > 0.75 ? 4 : (ratio > 0.5 ? 3 : (ratio > 0.25 ? 2 : 1));
+      }
+      cells += '<i class="hm-c hm-l' + lv + '" title="' + label + ' ' + (v2 > 0 ? hm(v2) : '无记录') + '"></i>';
+    }
+  }
+  return '<div class="hm-wrap"><div class="hm-grid">' + cells + '</div>'
+    + '<div class="hm-legend"><span>少</span><i class="hm-c hm-l0"></i><i class="hm-c hm-l1"></i><i class="hm-c hm-l2"></i><i class="hm-c hm-l3"></i><i class="hm-c hm-l4"></i><span>多</span></div></div>';
+}
+
 function hm(ms){
   var sec = Math.round(ms / 1000), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
   if(h > 0) return h + 'h' + (m > 0 ? m + 'm' : '');
@@ -17694,6 +17773,12 @@ function renderStatsOv(){
          + '<div class="bar-track"><div class="bar-fill" style="height:' + hh + '%"></div></div><div class="bar-lb">' + d.lb + '</div></div>';
   }
   html += '<div class="card" style="padding:18px 16px 12px"><div class="ov-t">近 7 天</div><div class="bar-chart">' + bars + '</div></div>';
+  var _ex = statsExtras();
+  html += '<div class="mini-stats">'
+    + '<div class="ms-item"><b>' + _ex.streak + '</b><span>连续天数</span></div>'
+    + '<div class="ms-item"><b>' + hm(_ex.longest) + '</b><span>最长单次</span></div>'
+    + '<div class="ms-item"><b>' + _ex.activeDays + '</b><span>活跃天数</span></div>'
+    + '</div>';
   html += tagShareHTML();
   html += '<div class="ov-act"><button class="ov-btn" onclick="shareReport()">生成分享图片</button></div>';
   box.innerHTML = html;
@@ -18004,11 +18089,13 @@ function renderTrend(){
   } else if(thisWeek > 0){
     diffCls = 'up'; diffTxt = '新增';
   }
+  var ex = statsExtras();
   box.innerHTML = '<div class="trend-cmp">'
-    + '<div><b>本周</b><span>' + fmt(thisWeek) + '</span></div>'
-    + '<div><b>本月累计</b><span>' + fmt(monthV) + '</span></div>'
-    + '<div><b>全部累计</b><span>' + fmt(totalAllMs()) + '</span></div>'
-    + '</div>';
+    + '<div><b>连续天数</b><span>' + ex.streak + ' 天</span></div>'
+    + '<div><b>最长单次</b><span>' + hm(ex.longest) + '</span></div>'
+    + '<div><b>活跃天数</b><span>' + ex.activeDays + ' 天</span></div>'
+    + '</div>'
+    + '<div class="card hm-card"><div class="hm-title">近 12 周<span class="hm-sub">颜色越深，当天投入越多</span></div>' + heatmapHTML() + '</div>';
 }
 
 function renderStats(){
