@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=170;
+<script>window.__splashHold=true;window.__BUILD_VER=171;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -80,7 +80,7 @@ header{position:sticky;top:0;z-index:20;
 header::after{content:'';position:absolute;left:0;right:0;bottom:-20px;height:20px;
   background:linear-gradient(180deg,rgba(253,249,246,.75),rgba(253,249,246,0));pointer-events:none}
 .hd-row{display:flex;align-items:flex-end;justify-content:space-between;position:relative;padding-right:46px}
-.hd-title{font-size:12px;font-weight:600;letter-spacing:.6px;color:#A2938A;display:flex;align-items:center;gap:6px}
+.hd-title{font-size:12px;font-weight:600;letter-spacing:.6px;color:#A2938A;display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .hd-title::before{content:'';width:5px;height:5px;border-radius:50%;flex:none;
   background:linear-gradient(135deg,#EFC0B4,#CE978A);box-shadow:0 0 0 3px rgba(232,180,168,.16)}
 .hd-total{font-feature-settings:'tnum' 1;font-size:37px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-1.1px;
@@ -399,25 +399,13 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .ms-item{background:var(--card);border-radius:18px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
 .ms-item b{display:block;font-size:19px;font-weight:750;color:#4a423d;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
 .ms-item span{display:block;font-size:11.5px;color:#A79C94;margin-top:3px}
-.hm-card{padding:16px}
-.hm-title{font-size:14px;font-weight:650;color:#6B625C;margin-bottom:12px;display:flex;align-items:baseline;gap:8px}
-.hm-sub{font-size:11px;font-weight:500;color:#B3A9A1}
-.hm-wrap{display:flex;flex-direction:column;gap:10px}
-.hm-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(7,1fr);gap:4px;grid-auto-flow:column}
-.hm-c{display:block;width:100%;aspect-ratio:1;border-radius:3px;background:rgba(150,130,120,.08)}
-.hm-l1{background:rgba(232,180,168,.35)}
-.hm-l2{background:rgba(232,180,168,.58)}
-.hm-l3{background:rgba(226,160,146,.8)}
-.hm-l4{background:#D98E7E}
-.hm-none{background:transparent}
-.hm-legend{display:flex;align-items:center;gap:5px;justify-content:flex-end;font-size:10.5px;color:#B3A9A1}
-.hm-legend .hm-c{width:10px;height:10px;aspect-ratio:auto;border-radius:2px}
 .year-acc>summary{font-weight:700}
 .year-acc>.acc-body>.month-acc{margin-left:0}
 .year-acc>.acc-body>.month-acc>summary .acc-t{font-weight:600;color:#6B625C}
 .set-link{cursor:pointer}
 .set-arrow{color:#C0B8B0;font-size:17px;font-weight:500;line-height:1}
-.wk-back{padding:2px 0 10px}
+.wk-back{height:55px;display:flex;align-items:center;margin:12px 0 6px;box-sizing:border-box}
+body.on-stats #page-stats .wk-back{margin-top:0}
 .wk-back button{border:none;background:transparent;color:#8A807A;font-size:14px;font-weight:600;padding:6px 2px;cursor:pointer}
 .stats-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(150,130,120,.12)}
 .trend-card{background:var(--card);border-radius:20px;padding:16px 16px 12px;margin:12px 0;box-shadow:var(--shadow)}
@@ -817,6 +805,25 @@ header{position:relative !important;top:auto !important;background:transparent !
 .hd-row{padding-right:0}
 
 /* 统计页日历 */
+.cal-ym{display:flex;align-items:center;gap:3px;border:none;background:none;padding:4px 8px;margin:0;color:#4A423C;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px;border-radius:9px;transition:background .18s}
+.cal-ym:active{background:rgba(150,130,120,.08)}
+.cal-ym b{font-size:15px;font-weight:700}
+.cal-ym svg{color:#A79B92;margin-top:1px}
+.ym-mask{position:fixed;inset:0;background:rgba(58,48,43,.30);z-index:9000;display:flex;align-items:flex-end}
+.ym-mask.hide{display:none}
+.ym-sheet{width:100%;background:#FDFBF9;border-radius:22px 22px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));animation:ymUp .25s cubic-bezier(.22,.8,.3,1)}
+@keyframes ymUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.ym-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px}
+.ym-hd span{font-size:14.5px;font-weight:650;color:#4A423C}
+.ym-btn{border:none;background:none;font-size:14.5px;color:#9A9089;padding:7px 8px;border-radius:9px}
+.ym-btn:active{background:rgba(150,130,120,.08)}
+.ym-ok{color:#CE978A;font-weight:750}
+.ym-body{position:relative;display:flex;height:220px;overflow:hidden;padding:0 22px 6px}
+.ym-ind{position:absolute;left:22px;right:22px;top:88px;height:44px;border-radius:12px;background:rgba(232,180,168,.13);pointer-events:none}
+.ym-col{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:88px 0;text-align:center;position:relative;z-index:2}
+.ym-col::-webkit-scrollbar{display:none}
+.ym-item{height:44px;line-height:44px;scroll-snap-align:center;font-size:16px;color:#BCB2AA;font-variant-numeric:tabular-nums;transition:color .16s,font-size .16s}
+.ym-item.on{color:#4A423C;font-weight:700}
 .cal-box{margin-top:10px}
 .cal-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
 .cal-hd b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px}
@@ -17506,6 +17513,9 @@ function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
   var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), wk = document.getElementById('statsWeek');
+  /* 本周统计页：Tab 栏让位给「返回」，保证卡片位置与总览一致 */
+  var tabs = document.querySelector('#page-stats .stats-tabs');
+  if(tabs) tabs.classList.toggle('hide', t === 'week');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
   if(wk) wk.classList.toggle('hide', t !== 'week');
@@ -17557,40 +17567,6 @@ function statsExtras(){
   while(daySet[cursor]){ streak++; cursor -= DAY; }
   return { streak: streak, longest: longest, activeDays: activeDays };
 }
-/* 近 12 周热力图（GitHub 风格）：每列一周，每行一天 */
-function heatmapHTML(){
-  var WEEKS = 12;
-  var today = dayStartOf(Date.now());
-  var dow = (new Date(today).getDay() + 6) % 7;
-  var start = today - dow * DAY - (WEEKS - 1) * 7 * DAY;
-  var totals = {}, maxMs = 0;
-  for(var i = 0; i < WEEKS * 7; i++){
-    var ds = start + i * DAY;
-    if(ds > today) continue;
-    var v = msInRange(ds, ds + DAY);
-    totals[ds] = v;
-    if(v > maxMs) maxMs = v;
-  }
-  var cells = '';
-  for(var r = 0; r < 7; r++){
-    for(var c = 0; c < WEEKS; c++){
-      var ts = start + (c * 7 + r) * DAY;
-      var d = new Date(ts);
-      var label = (d.getMonth() + 1) + '月' + d.getDate() + '日';
-      if(ts > today){ cells += '<i class="hm-c hm-none"></i>'; continue; }
-      var v2 = totals[ts] || 0;
-      var lv = 0;
-      if(v2 > 0){
-        var ratio = maxMs > 0 ? v2 / maxMs : 0;
-        lv = ratio > 0.75 ? 4 : (ratio > 0.5 ? 3 : (ratio > 0.25 ? 2 : 1));
-      }
-      cells += '<i class="hm-c hm-l' + lv + '" title="' + label + ' ' + (v2 > 0 ? hm(v2) : '无记录') + '"></i>';
-    }
-  }
-  return '<div class="hm-wrap"><div class="hm-grid">' + cells + '</div>'
-    + '<div class="hm-legend"><span>少</span><i class="hm-c hm-l0"></i><i class="hm-c hm-l1"></i><i class="hm-c hm-l2"></i><i class="hm-c hm-l3"></i><i class="hm-c hm-l4"></i><span>多</span></div></div>';
-}
-
 function hm(ms){
   var sec = Math.round(ms / 1000), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
   if(h > 0) return h + 'h' + (m > 0 ? m + 'm' : '');
@@ -17687,6 +17663,70 @@ function renderStatsOv(){
 }
 /* ================= 日历：按月查看，点日期看当日学习 ================= */
 var calY = 0, calM = 0, calSel = 0;
+/* ===== 年月滚轮选择器 ===== */
+var _ymY = [], _ymYidx = 0, _ymMidx = 0;
+function ymYears(){
+  var nowY = new Date().getFullYear(), minY = nowY;
+  for(var i = 0; i < db.sessions.length; i++){
+    var segs = db.sessions[i].segs || [];
+    for(var j = 0; j < segs.length; j++){
+      var y = new Date(segs[j].s).getFullYear();
+      if(y && y < minY) minY = y;
+    }
+  }
+  minY = Math.min(minY, calY, nowY - 8);   /* 至少往前留 8 年，方便回看 */
+  var maxY = Math.max(nowY, calY) + 1;
+  var arr = [];
+  for(var y2 = minY; y2 <= maxY; y2++) arr.push(y2);
+  return arr;
+}
+function openYM(){
+  var mask = document.getElementById('ymMask');
+  if(!mask) return;
+  _ymY = ymYears();
+  var cy = document.getElementById('ymYear'), cm = document.getElementById('ymMonth');
+  cy.innerHTML = _ymY.map(function(y){ return '<div class="ym-item">' + y + '年</div>'; }).join('');
+  cm.innerHTML = [1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){ return '<div class="ym-item">' + m + '月</div>'; }).join('');
+  _ymYidx = Math.max(0, _ymY.indexOf(calY));
+  _ymMidx = calM;
+  bindYMScroll(cy); bindYMScroll(cm);
+  mask.classList.remove('hide');
+  requestAnimationFrame(function(){
+    cy.scrollTop = _ymYidx * 44;
+    cm.scrollTop = _ymMidx * 44;
+    paintYM(cy, _ymYidx); paintYM(cm, _ymMidx);
+  });
+}
+function paintYM(col, idx){
+  var items = col.children;
+  for(var i = 0; i < items.length; i++) items[i].classList.toggle('on', i === idx);
+}
+function bindYMScroll(col){
+  if(col.__ymBound) return;
+  col.__ymBound = 1;
+  var t = null;
+  col.addEventListener('scroll', function(){
+    var idx = Math.round(col.scrollTop / 44);
+    paintYM(col, idx);
+    clearTimeout(t);
+    t = setTimeout(function(){
+      var i2 = Math.max(0, Math.min(col.children.length - 1, Math.round(col.scrollTop / 44)));
+      col.scrollTop = i2 * 44;   /* 吸附对齐 */
+    }, 90);
+  }, { passive: true });
+}
+function closeYM(){
+  var mask = document.getElementById('ymMask');
+  if(mask) mask.classList.add('hide');
+}
+function applyYM(){
+  var cy = document.getElementById('ymYear'), cm = document.getElementById('ymMonth');
+  var yi = Math.max(0, Math.min(_ymY.length - 1, Math.round((cy ? cy.scrollTop : 0) / 44)));
+  var mi = Math.max(0, Math.min(11, Math.round((cm ? cm.scrollTop : 0) / 44)));
+  calY = _ymY[yi]; calM = mi;
+  closeYM();
+  renderCal(); renderCalDetail();
+}
 function calInit(){
   if(calSel) return;
   var n = Date.now(); calSel = dayStartOf(n);
@@ -17720,7 +17760,7 @@ function renderCal(){
   var mSum = msInRange(mStart, mEnd), ySum = msInRange(yStart, yEnd);
   var html = '<div class="cal-box">'
     + '<div class="cal-hd"><button class="cal-nav" onclick="calNav(-1)">\u2039</button>'
-    + '<b>' + calY + '\u5e74' + (calM + 1) + '\u6708</b>'
+    + '<button class="cal-ym" onclick="openYM()"><b>' + calY + '\u5e74' + (calM + 1) + '\u6708</b><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>'
     + '<button class="cal-nav" onclick="calNav(1)">\u203a</button></div>'
     + '<div class="cal-sum">'
     + '<span>\u672c\u6708 <b>' + hm(mSum) + '</b></span>'
@@ -17972,8 +18012,7 @@ function renderTrend(){
     + '<div><b>连续天数</b><span>' + ex.streak + ' 天</span></div>'
     + '<div><b>最长单次</b><span>' + hm(ex.longest) + '</span></div>'
     + '<div><b>活跃天数</b><span>' + ex.activeDays + ' 天</span></div>'
-    + '</div>'
-    + '<div class="card hm-card"><div class="hm-title">近 12 周<span class="hm-sub">颜色越深，当天投入越多</span></div>' + heatmapHTML() + '</div>';
+    + '</div>';
 }
 
 function renderStats(){
@@ -19151,5 +19190,19 @@ setTimeout(function(){ checkUpdate(true); }, 2000);
   }, {passive:true});
 })();
 </script>
+<div id="ymMask" class="ym-mask hide" onclick="if(event.target===this)closeYM()">
+  <div class="ym-sheet">
+    <div class="ym-hd">
+      <button class="ym-btn" onclick="closeYM()">取消</button>
+      <span>选择年月</span>
+      <button class="ym-btn ym-ok" onclick="applyYM()">确定</button>
+    </div>
+    <div class="ym-body">
+      <div class="ym-ind"></div>
+      <div class="ym-col" id="ymYear"></div>
+      <div class="ym-col" id="ymMonth"></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>

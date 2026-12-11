@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 170,
+  "pageVersion": 171,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "代码精简：移除15个未被调用的旧函数（专注垒块、CSV导出、时间轴、旧备份等）；修复云同步片段ID未保存的缺陷。"
+  "notes": "移除热力图；本周统计页与总览卡片位置对齐；首页日期与时间行距加宽；日历支持点击年月用滚轮选择。"
 }
