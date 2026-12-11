@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 174,
+  "pageVersion": 175,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "令牌输入框改为可长按粘贴（去掉密码框限制）；粘贴按钮加超时兜底提示。"
+  "notes": "年月滚轮两列各占一半，整块区域吸收触摸不再穿透背景；打开时锁定页面滚动。"
 }
