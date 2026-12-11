@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 161,
+  "pageVersion": 162,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "精简界面：设置页隐藏今日累计；总览移除今日时间轴与导出CSV；趋势移除与近7天重复的14天柱状图。"
+  "notes": "统计改版：本周累计卡片可点进「本周统计」子页（含本周/上周/本月/全部累计 + 日历）；明细按月分组折叠。"
 }

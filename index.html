@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=161;
+<script>window.__splashHold=true;window.__BUILD_VER=162;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -284,7 +284,7 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .acc{margin:12px 0;background:#fff;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.04);overflow:hidden}
 .acc>summary{list-style:none;cursor:pointer;padding:15px 18px;display:flex;justify-content:space-between;align-items:center}
 .acc>summary::-webkit-details-marker{display:none}
-.acc>summary::after{content:'▾';margin-left:8px;color:#b3ada4;font-size:12px;transition:transform .2s}
+.acc>summary::after{content:'';width:0;height:0;border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-top:5.5px solid #b8b2a9;margin-left:8px;flex:none;transition:transform .2s}
 .acc[open]>summary::after{transform:rotate(180deg)}
 .acc-t{color:#6b6660;font-size:14.5px;flex:1}
 .acc-v{font-weight:700;font-size:17px;color:#3E3733;font-variant-numeric:tabular-nums}
@@ -382,6 +382,8 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .run-warn{margin:0 0 10px;font-size:12px;color:#C98B85;background:rgba(224,175,168,.14);border-radius:12px;padding:9px 12px;text-align:center;border:.5px solid rgba(224,175,168,.2)}
 .stats-tabs{display:flex;gap:6px;margin:12px 0 6px;padding:4px;background:rgba(150,130,120,.055);border-radius:14px}
 .stats-tab{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--ink2);transition:background .2s,color .2s,box-shadow .2s;cursor:pointer}
+.wk-back{padding:2px 0 10px}
+.wk-back button{border:none;background:transparent;color:#8A807A;font-size:14px;font-weight:600;padding:6px 2px;cursor:pointer}
 .stats-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(150,130,120,.12)}
 .trend-card{background:var(--card);border-radius:20px;padding:16px 16px 12px;margin:12px 0;box-shadow:var(--shadow)}
 .trend-t{font-size:14px;font-weight:650;color:#4a443f;margin-bottom:14px}
@@ -907,13 +909,14 @@ body.on-ach #page-ach .page-hd{display:none}
     <div class="stats-tabs">
       <div class="stats-tab on" data-t="ov" onclick="statsTab('ov')">总览</div>
       <div class="stats-tab" data-t="dt" onclick="statsTab('dt')">明细</div>
-      <div class="stats-tab" data-t="cal" onclick="statsTab('cal')">日历</div>
-      <div class="stats-tab" data-t="trend" onclick="statsTab('trend')">趋势</div>
     </div>
     <div id="statsOv"></div>
     <div id="statsList" class="hide"></div>
-    <div id="statsCal" class="hide"></div>
-    <div id="statsTrend" class="hide"></div>
+    <div id="statsWeek" class="hide">
+      <div class="wk-back"><button onclick="statsTab('ov')">← 返回统计</button></div>
+      <div id="statsTrend"></div>
+      <div id="statsCal"></div>
+    </div>
   </section>
 
   <section id="page-set" class="hide">
@@ -17520,15 +17523,16 @@ let _statsTab = 'ov';
 function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
-  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), cl = document.getElementById('statsCal'), tr = document.getElementById('statsTrend');
+  var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), wk = document.getElementById('statsWeek');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
-  if(cl) cl.classList.toggle('hide', t !== 'cal');
-  if(tr) tr.classList.toggle('hide', t !== 'trend');
-  var _subs = { ov:'总览', dt:'明细', cal:'日历', trend:'趋势' };
+  if(wk) wk.classList.toggle('hide', t !== 'week');
+  var _subs = { ov:'总览', dt:'明细', week:'本周统计' };
   var sub = document.getElementById('statsSub'); if(sub) sub.textContent = _subs[t] || '总览';
-  if(t === 'cal' && !keepScroll){ calInit(); renderCal(); renderCalDetail(); }
-  if(t === 'trend') renderTrend();
+  if(t === 'week'){
+    renderTrend();
+    calInit(); renderCal(); renderCalDetail();
+  }
   // 只有用户真正点击 tab 时才回顶；renderStats 内部刷新不滚动页面
   if(!keepScroll) window.scrollTo(0, 0);
 }
@@ -17617,7 +17621,7 @@ function renderStatsOv(){
   var diffTxt = lastWeek > 0 ? (diff >= 0 ? '↑ ' + diff.toFixed(0) + '%' : '↓ ' + Math.abs(diff).toFixed(0) + '%') : '暂无对比';
   var diffCls = lastWeek > 0 ? (diff >= 0 ? 'up' : 'down') : '';
   var html = '';
-  html += '<div class="sum-card"><div class="sum-main"><div class="sum-lb">本周累计</div><div class="sum-v">' + hm(thisWeek) + '</div>'
+  html += '<div class="sum-card" onclick="statsTab(\'week\')" style="cursor:pointer"><div class="sum-main"><div class="sum-lb">本周累计 ›</div><div class="sum-v">' + hm(thisWeek) + '</div>'
        + '<div class="sum-diff ' + diffCls + '">较上周 ' + diffTxt + '</div></div>'
        + '<div class="sum-side"><div class="sum-mini"><span class="sum-mlb">日均</span><span class="sum-mv">' + hm(avg) + '</span></div>'
        + '<div class="sum-mini"><span class="sum-mlb">本月</span><span class="sum-mv">' + hm(thisMonth) + '</span></div></div></div>';
@@ -17953,8 +17957,7 @@ function renderStats(){
   renderStatsOv();
   renderStatsList();
   statsTab(_statsTab, true);
-  if(_statsTab === 'cal') renderCalDetail();
-  if(_statsTab === 'trend') renderTrend();
+  if(_statsTab === 'week') renderCalDetail();
 }
 
 function renderStatsList(){
@@ -17990,50 +17993,66 @@ function renderStatsList(){
     return;
   }
   let html = headCard;
-  for(const k of days.slice(0, 60)){
-    const ds = new Date(k + 'T00:00:00').getTime();
-    let sum = 0, rows = '';
-    const aliveIds = {};
-    for(const t of db.tasks){
-      aliveIds[t.id] = 1;
-      const v = durOnDay(t.id, ds);
-      if(v > 0){
-        sum += v;
-        rows += `<div class="swipe-wrap srow" data-t="${t.id}" data-d="${k}">`
-          + `<div class="day-row"><span>${esc(t.name)}</span><span>${fmt(v)}</span></div>`
-          + `<div class="swipe-del" onclick="delDayTask('${t.id}','${k}')"><span>删除</span></div>`
-          + `</div>`;
+  /* 按月分组折叠：外层月份合计，内层逐日明细 */
+  const byMonth = {};
+  for(const k of days.slice(0, 400)){
+    const mk = k.slice(0, 7);
+    (byMonth[mk] || (byMonth[mk] = [])).push(k);
+  }
+  const monthKeys = Object.keys(byMonth).sort().reverse();
+  for(let mi = 0; mi < monthKeys.length; mi++){
+    const mk = monthKeys[mi];
+    let mSum = 0, mHtml = '';
+    for(const k of byMonth[mk]){
+      const ds = new Date(k + 'T00:00:00').getTime();
+      let sum = 0, rows = '';
+      const aliveIds = {};
+      for(const t of db.tasks){
+        aliveIds[t.id] = 1;
+        const v = durOnDay(t.id, ds);
+        if(v > 0){
+          sum += v;
+          rows += `<div class="swipe-wrap srow" data-t="${t.id}" data-d="${k}">`
+            + `<div class="day-row"><span>${esc(t.name)}</span><span>${fmt(v)}</span></div>`
+            + `<div class="swipe-del" onclick="delDayTask('${t.id}','${k}')"><span>删除</span></div>`
+            + `</div>`;
+        }
       }
-    }
-    // 已删除任务的记录仍然展示，不丢数据
-    const orphanIds = {};
-    for(const ss of db.sessions){
-      if(aliveIds[ss.t]) continue;
-      const ov = recMsInRange(ss, ds, ds + 86400000);
-      if(ov > 0) orphanIds[ss.t] = (orphanIds[ss.t] || 0) + ov;
-    }
-    for(const oid in orphanIds){
-      const v = orphanIds[oid];
-      if(v > 0){
-        sum += v;
-        const nm = (db.archived && db.archived[oid]) ? db.archived[oid] : '已删除任务';
-        rows += `<div class="swipe-wrap srow" data-t="${oid}" data-d="${k}">`
-          + `<div class="day-row"><span style="opacity:.6">${esc(nm)}</span><span>${fmt(v)}</span></div>`
-          + `<div class="swipe-del" onclick="delDayTask('${oid}','${k}')"><span>删除</span></div>`
-          + `</div>`;
+      // 已删除任务的记录仍然展示，不丢数据
+      const orphanIds = {};
+      for(const ss of db.sessions){
+        if(aliveIds[ss.t]) continue;
+        const ov = recMsInRange(ss, ds, ds + 86400000);
+        if(ov > 0) orphanIds[ss.t] = (orphanIds[ss.t] || 0) + ov;
       }
+      for(const oid in orphanIds){
+        const v = orphanIds[oid];
+        if(v > 0){
+          sum += v;
+          const nm = (db.archived && db.archived[oid]) ? db.archived[oid] : '已删除任务';
+          rows += `<div class="swipe-wrap srow" data-t="${oid}" data-d="${k}">`
+            + `<div class="day-row"><span style="opacity:.6">${esc(nm)}</span><span>${fmt(v)}</span></div>`
+            + `<div class="swipe-del" onclick="delDayTask('${oid}','${k}')"><span>删除</span></div>`
+            + `</div>`;
+        }
+      }
+      if(!rows) continue;
+      const d = new Date(ds);
+      const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+      mSum += sum;
+      mHtml += `
+      <div class="day">
+        <div class="day-hd">
+          <div class="day-date">${d.getMonth()+1}月${d.getDate()}日 ${wd}</div>
+          <div class="day-sum">${fmt(sum)}</div>
+        </div>
+        ${rows}
+      </div>`;
     }
-    if(!rows) continue;
-    const d = new Date(ds);
-    const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
-    html += `
-    <div class="day">
-      <div class="day-hd">
-        <div class="day-date">${d.getMonth()+1}月${d.getDate()}日 ${wd}</div>
-        <div class="day-sum">${fmt(sum)}</div>
-      </div>
-      ${rows}
-    </div>`;
+    if(!mHtml) continue;
+    const my = mk.slice(0, 4), mm = parseInt(mk.slice(5, 7), 10);
+    const openAttr = (mi === 0) ? ' open' : '';
+    html += `<details class="acc month-acc"${openAttr}><summary><span class="acc-t">${my}年${mm}月</span><span class="acc-v">${fmt(mSum)}</span></summary><div class="acc-body">${mHtml}</div></details>`;
   }
   box.innerHTML = html || '<div class="empty">还没有记录</div>';
   bindSwipeDelete(box);
