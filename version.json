@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 176,
+  "pageVersion": 177,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "近7天空数据日只留一条底线不再铺灰底；记录保存标签快照，任务删除后仍能正确归类时间分配。"
+  "notes": "成就之山：右上角计数可点开居中弹窗，104 块等距碎块组成山体，解锁越多点亮越多；分享图片支持点空白处关闭。"
 }

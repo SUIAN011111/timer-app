@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=176;
+<script>window.__splashHold=true;window.__BUILD_VER=177;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -821,6 +821,18 @@ header{position:relative !important;top:auto !important;background:transparent !
 .ym-item.on{color:#4A423C;font-weight:700}
 .paste-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:rgba(150,130,120,.10);color:#7A716A;font-size:12px;font-weight:650;padding:5px 11px;border-radius:9px;-webkit-tap-highlight-color:transparent}
 .paste-btn:active{background:rgba(150,130,120,.18)}
+.ach-sub-btn{border:none;background:rgba(150,130,120,.08);color:#8A7F78;font-size:12.5px;font-weight:650;padding:5px 12px;border-radius:99px;letter-spacing:.3px;-webkit-tap-highlight-color:transparent;transition:background .18s}
+.ach-sub-btn:active{background:rgba(150,130,120,.16)}
+.achmtn-mask{position:fixed;inset:0;background:rgba(58,48,43,.34);z-index:9200;display:flex;align-items:center;justify-content:center;padding:22px;overscroll-behavior:contain}
+.achmtn-mask.hide{display:none}
+.achmtn-card{width:100%;max-width:326px;background:#FDFBF9;border-radius:22px;padding:14px 14px 10px;box-shadow:0 18px 50px rgba(80,60,50,.24);animation:mtnIn .28s cubic-bezier(.22,.9,.3,1)}
+@keyframes mtnIn{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.achmtn-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 6px}
+.achmtn-hd span{font-size:14.5px;font-weight:700;color:#4A423C;letter-spacing:.3px}
+.achmtn-x{border:none;background:rgba(150,130,120,.08);width:26px;height:26px;border-radius:50%;color:#8A807A;font-size:15px;line-height:1;padding:0 0 2px}
+.achmtn-cv{display:block;width:100%;border-radius:14px;background:linear-gradient(180deg,#FDF8F5,#FAF3EF)}
+.achmtn-ft{text-align:center;font-size:12px;color:#A79C94;padding:8px 0 2px;letter-spacing:.2px}
+.achmtn-ft b{color:#C9877C;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
 .cal-box{margin-top:10px}
 .cal-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
 .cal-hd b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px}
@@ -935,7 +947,7 @@ body.on-ach #page-ach .page-hd{display:none}
 
 
   <section id="page-ach" class="hide" style="position:relative">
-    <div class="ach-meta"><span class="page-hd-sub" id="achSub">0 / 0</span></div>
+    <div class="ach-meta"><button class="ach-sub-btn" id="achSub" onclick="openAchMtn()">0 / 0</button></div>
     <div class="ach-bar"><div class="ach-bar-in" id="achBarIn"></div></div>
     <div id="achGrid" class="ach-grid"></div>
   </section>
@@ -1069,8 +1081,8 @@ body.on-ach #page-ach .page-hd{display:none}
     </div>
   </div>
 
-    <div id="shareMask" class="share-mask hide">
-    <img id="shareImg" alt="统计报表">
+    <div id="shareMask" class="share-mask hide" onclick="if(event.target===this)closeShare()">
+    <img id="shareImg" alt="统计报表" onclick="event.stopPropagation()">
     <div class="share-actions">
       <button style="background:#F2EDE8;color:#6B625C" onclick="closeShare()">关闭</button>
       <button style="background:#E8B4A8;color:#fff" onclick="downloadShare()">保存图片</button>
@@ -17456,6 +17468,145 @@ function achIconSVG(item, unlocked){
     + '<ellipse cx="50" cy="86" rx="40" ry="3.5" fill="#000" opacity=".05"/></svg>';
 }
 
+
+/* ================= 成就之山：104 块碎块拼成的山 ================= */
+function achMtnCells(n){
+  /* 在等距网格里按「离中心距离」挑 n 个格子，形成近似圆形的山体 */
+  /* 菱形底座（|i|+|j| <= R）：等距投影下正好是一块完整的山脚 */
+  var R = 1;
+  while(1 + 2 * R * (R + 1) < n) R++;
+  var cand = [];
+  for(var i = -R; i <= R; i++){
+    for(var j = -R; j <= R; j++){
+      var ring = Math.abs(i) + Math.abs(j);
+      if(ring > R) continue;
+      cand.push({ i: i, j: j, s: ring, d: Math.sqrt(i * i + j * j) });
+    }
+  }
+  /* 先内层后外层，同层按离中心远近：切出来的山脚最规整 */
+  cand.sort(function(a, b){ return (a.s - b.s) || (a.d - b.d); });
+  var picked = cand.slice(0, n);
+  for(var m = 0; m < picked.length; m++){
+    var t = R > 0 ? picked[m].s / R : 0;
+    /* 越靠中心越高，形成尖顶 */
+    picked[m].h = Math.max(0, Math.round((1 - Math.pow(t, 1.6)) * 6));
+  }
+  return picked;
+}
+
+function drawAchMtn(){
+  var cv = document.getElementById('achMtnCanvas');
+  if(!cv) return;
+  var all = allLandmarks();
+  var meters = Math.floor(totalMinutesAll() / 10) * 10;
+  var total = all.length;
+  var unlockedCount = 0;
+  for(var a = 0; a < all.length; a++) if(meters >= all[a].h) unlockedCount++;
+
+  var W = cv.parentNode.clientWidth - 28;
+  if(W < 200) W = 260;
+  var H = Math.round(W * 0.82);
+  var dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.height = H + 'px';
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  var cells = achMtnCells(total);
+  /* 按高度从低到高排序：底部先点亮，山一点点长起来 */
+  /* 按山体扫描顺序点亮：从后往前，亮块连成一片，不会东一块西一块 */
+  var order = cells.slice().sort(function(a, b){ return ((a.i + a.j) - (b.i + b.j)) || (a.i - b.i); });
+  var litSet = {};
+  for(var q = 0; q < unlockedCount && q < order.length; q++){
+    litSet[order[q].i + ',' + order[q].j] = 1;
+  }
+
+  var span = 2 * Math.ceil(Math.sqrt(total / 2)) + 2;   /* 菱形横向格数 */
+  var bw = W / (span * 0.92);
+  if(bw < 15) bw = 15;
+  if(bw > 30) bw = 30;
+  var bh = bw * 0.5;
+  var ch = bw * 1.05;         /* 单块厚度：拉开层次，山才有立体感 */
+  var cx = W / 2, cy = H * 0.72;
+
+  /* 绘制顺序：先远后近（i+j 小的先画） */
+  var drawList = cells.slice().sort(function(a, b){ return (a.i + a.j) - (b.i + b.j) || a.h - b.h; });
+
+  var C = {
+    lit:  { top: '#F7C3B8', left: '#E39A8D', right: '#CE7F72', edge: 'rgba(180,110,100,.22)' },
+    dim:  { top: '#F2ECE7', left: '#E4DCD6', right: '#D6CDC6', edge: 'rgba(150,130,120,.09)' }
+  };
+
+  for(var n = 0; n < drawList.length; n++){
+    var c = drawList[n];
+    var lit = !!litSet[c.i + ',' + c.j];
+    var col = lit ? C.lit : C.dim;
+    var x = cx + (c.i - c.j) * (bw / 2);
+    var y = cy + (c.i + c.j) * (bh / 2) - c.h * ch;
+
+    /* 顶面 */
+    ctx.beginPath();
+    ctx.moveTo(x, y - bh);
+    ctx.lineTo(x + bw / 2, y);
+    ctx.lineTo(x, y + bh);
+    ctx.lineTo(x - bw / 2, y);
+    ctx.closePath();
+    ctx.fillStyle = col.top;
+    ctx.fill();
+    /* 左面 */
+    ctx.beginPath();
+    ctx.moveTo(x - bw / 2, y);
+    ctx.lineTo(x, y + bh);
+    ctx.lineTo(x, y + bh + ch);
+    ctx.lineTo(x - bw / 2, y + ch);
+    ctx.closePath();
+    ctx.fillStyle = col.left;
+    ctx.fill();
+    /* 右面 */
+    ctx.beginPath();
+    ctx.moveTo(x + bw / 2, y);
+    ctx.lineTo(x, y + bh);
+    ctx.lineTo(x, y + bh + ch);
+    ctx.lineTo(x + bw / 2, y + ch);
+    ctx.closePath();
+    ctx.fillStyle = col.right;
+    ctx.fill();
+    /* 细描边，增加精致感 */
+    ctx.strokeStyle = col.edge;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y - bh);
+    ctx.lineTo(x + bw / 2, y);
+    ctx.lineTo(x, y + bh);
+    ctx.lineTo(x - bw / 2, y);
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  var num = document.getElementById('achMtnNum');
+  if(num) num.textContent = unlockedCount;
+  var allEl = document.getElementById('achMtnAll');
+  if(allEl) allEl.textContent = total;
+}
+
+function openAchMtn(){
+  var mask = document.getElementById('achMtnMask');
+  if(!mask) return;
+  mask.classList.remove('hide');
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(function(){ requestAnimationFrame(drawAchMtn); });
+}
+function closeAchMtn(){
+  var mask = document.getElementById('achMtnMask');
+  if(mask) mask.classList.add('hide');
+  document.body.style.overflow = '';
+}
+window.addEventListener('resize', function(){
+  var m = document.getElementById('achMtnMask');
+  if(m && !m.classList.contains('hide')) drawAchMtn();
+});
+
 function renderAch(){
   requestAnimationFrame(function(){ requestAnimationFrame(drawVine); });
   const all = allLandmarks();
@@ -19212,6 +19363,13 @@ setTimeout(function(){ checkUpdate(true); }, 2000);
       <div class="ym-col" id="ymYear"></div>
       <div class="ym-col" id="ymMonth"></div>
     </div>
+  </div>
+</div>
+<div id="achMtnMask" class="achmtn-mask hide" onclick="if(event.target===this)closeAchMtn()">
+  <div class="achmtn-card">
+    <div class="achmtn-hd"><span>成就之山</span><button class="achmtn-x" onclick="closeAchMtn()">×</button></div>
+    <canvas id="achMtnCanvas" class="achmtn-cv"></canvas>
+    <div class="achmtn-ft">已点亮 <b id="achMtnNum">0</b> / <span id="achMtnAll">104</span> 块</div>
   </div>
 </div>
 </body>
