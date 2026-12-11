@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=164;
+<script>window.__splashHold=true;window.__BUILD_VER=165;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -937,6 +937,16 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="set-item"><span>清除演示数据</span><button onclick="clearDemo600()">清除</button></div>
       <div class="set-item"><span>查看云端操作记录</span><button onclick="showCloudLog()">查看</button></div>
     </div>
+    <div class="set-card" style="padding:14px 16px">
+      <div style="font-size:14px;font-weight:650;margin-bottom:10px">导入 / 恢复数据</div>
+      <textarea id="importBox" placeholder="把导出的 JSON 粘贴到这里，然后点“导入覆盖”"></textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn" onclick="document.getElementById('importFile').click()">选择备份文件导入</button>
+        <button class="btn" style="background:#F5F0ED;color:#5A534D" onclick="doImport()">粘贴导入</button>
+        <button class="btn danger" onclick="clearAll(event)">清空全部</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importFromFile(this)">
+    </div>
   </section>
 
   <section id="page-set" class="hide">
@@ -959,16 +969,6 @@ body.on-ach #page-ach .page-hd{display:none}
         <button onclick="clearCloudToken()" style="flex:1;padding:9px 0;border:1px solid #E6E1D8;border-radius:12px;background:#fff;color:#8A807A;font-size:13px;font-weight:650">清除</button>
       </div>
       <div id="cloudTokenState" style="font-size:12px;color:#A9A39B;margin-top:8px">未设置（本机不同步）</div>
-    </div>
-    <div class="set-card" style="padding:14px 16px">
-      <div style="font-size:14px;font-weight:650;margin-bottom:10px">导入 / 恢复数据</div>
-      <textarea id="importBox" placeholder="把导出的 JSON 粘贴到这里，然后点“导入覆盖”"></textarea>
-      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn" onclick="document.getElementById('importFile').click()">选择备份文件导入</button>
-        <button class="btn" style="background:#F5F0ED;color:#5A534D" onclick="doImport()">粘贴导入</button>
-        <button class="btn danger" onclick="clearAll(event)">清空全部</button>
-      </div>
-      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importFromFile(this)">
     </div>
   </section>
 
