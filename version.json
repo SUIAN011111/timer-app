@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 171,
+  "pageVersion": 172,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "移除热力图；本周统计页与总览卡片位置对齐；首页日期与时间行距加宽；日历支持点击年月用滚轮选择。"
+  "notes": "取消连续天数/最长单次/活跃天数三指标；补录入口移到添加任务下方；本周统计页用覆盖式布局与总览完全对齐。"
 }

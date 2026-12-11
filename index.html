@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=171;
+<script>window.__splashHold=true;window.__BUILD_VER=172;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -388,24 +388,22 @@ textarea{width:100%;height:130px;border:1px solid #EDE8E1;border-radius:14px;pad
 .egg-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#E8B4AE;pointer-events:none;animation:eggDot .9s ease-out forwards}
 @keyframes eggDot{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.3)}}
 .run-warn{margin:0 0 10px;font-size:12px;color:#C98B85;background:rgba(224,175,168,.14);border-radius:12px;padding:9px 12px;text-align:center;border:.5px solid rgba(224,175,168,.2)}
-.stats-tabs{display:flex;gap:6px;margin:12px 0 6px;padding:4px;background:rgba(150,130,120,.055);border-radius:14px}
+.stats-tabs-wrap{position:relative;margin:12px 0 6px}
+body.on-stats #page-stats .stats-tabs-wrap{margin-top:0}
+.stats-tabs{display:flex;gap:6px;margin:0;padding:4px;background:rgba(150,130,120,.055);border-radius:14px}
 .stats-tab{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--ink2);transition:background .2s,color .2s,box-shadow .2s;cursor:pointer}
 .cloud-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .cloud-tag{font-size:11.5px;font-weight:650;padding:3px 10px;border-radius:99px;background:rgba(150,130,120,.09);color:#9C9189;cursor:pointer;flex:none;transition:.2s}
 .cloud-tag.on{background:rgba(143,199,168,.16);color:#4E8F6E}
 .cloud-tag.err{background:rgba(200,120,110,.12);color:#C05A4A}
 .cloud-tag.saving{background:rgba(220,180,120,.16);color:#A9834A}
-.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 0}
-.ms-item{background:var(--card);border-radius:18px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
-.ms-item b{display:block;font-size:19px;font-weight:750;color:#4a423d;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-.ms-item span{display:block;font-size:11.5px;color:#A79C94;margin-top:3px}
 .year-acc>summary{font-weight:700}
 .year-acc>.acc-body>.month-acc{margin-left:0}
 .year-acc>.acc-body>.month-acc>summary .acc-t{font-weight:600;color:#6B625C}
 .set-link{cursor:pointer}
 .set-arrow{color:#C0B8B0;font-size:17px;font-weight:500;line-height:1}
-.wk-back{height:55px;display:flex;align-items:center;margin:12px 0 6px;box-sizing:border-box}
-body.on-stats #page-stats .wk-back{margin-top:0}
+.wk-back{position:absolute;inset:0;display:flex;align-items:center;padding-left:2px}
+.wk-back.hide{display:none}
 .wk-back button{border:none;background:transparent;color:#8A807A;font-size:14px;font-weight:600;padding:6px 2px;cursor:pointer}
 .stats-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(150,130,120,.12)}
 .trend-card{background:var(--card);border-radius:20px;padding:16px 16px 12px;margin:12px 0;box-shadow:var(--shadow)}
@@ -415,10 +413,6 @@ body.on-stats #page-stats .wk-back{margin-top:0}
 .trend-col i{display:block;width:100%;max-width:16px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#E8B4A8,#D99C90);min-height:2px;transition:height .3s}
 .trend-col.empty i{background:#EFE7E1}
 .trend-col span{font-size:9px;color:#B3A9A1;margin-top:5px;white-space:nowrap}
-.trend-cmp{display:flex;gap:10px;margin-top:4px}
-.trend-cmp>div{flex:1;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
-.trend-cmp b{display:block;font-size:11.5px;color:#A39A92;font-weight:600;margin-bottom:4px}
-.trend-cmp span{font-size:16px;font-weight:700;color:#3E3733}
 .trend-diff{font-size:12.5px;font-weight:700;color:#8A807A;align-self:center;text-align:center}
 .trend-diff.up{color:#7BAE8E}
 .trend-diff.down{color:#D99C90}
@@ -561,7 +555,7 @@ body.on-stats #page-stats .wk-back{margin-top:0}
 .rec-btns button{flex:1;padding:11px 0;border-radius:13px;font-size:14px;font-weight:650;border:none}
 .rec-cancel{background:#F2EDE8;color:#6B625C}
 .rec-ok{background:#E8B4A8;color:#fff}
-.rec-add-btn{width:100%;padding:10px 0;border:1px dashed #DCCFC6;border-radius:14px;background:#FCFAF7;color:#8A807A;font-size:13.5px;font-weight:600;margin:2px 0 10px}
+.rec-add-btn{width:100%;padding:10px 0;border:1px dashed #DCCFC6;border-radius:14px;background:#FCFAF7;color:#8A807A;font-size:13.5px;font-weight:600;margin:12px 0 10px}
 .dt-edit{border:none;background:#F4EEE9;color:#7A716A;font-size:12px;font-weight:650;padding:5px 10px;border-radius:9px;margin-left:8px}
 .dt-note{font-size:12px;color:#A39A92;margin-top:3px;line-height:1.4}
 .hm{position:fixed;inset:0;z-index:99997;background:rgba(48,42,36,.42);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .22s}
@@ -920,8 +914,6 @@ body.on-ach #page-ach .page-hd{display:none}
 
     <div id="taskList"></div>
 
-    <button class="rec-add-btn" onclick="openRecEditor('add')">＋ 补录一段时间</button>
-
     <div class="add">
       <div class="add-in">
         <span class="add-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CBBFB7" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -931,6 +923,8 @@ body.on-ach #page-ach .page-hd{display:none}
       </div>
       <button class="add-btn" onmousedown="event.preventDefault()" onclick="addTask()">添加</button>
     </div>
+
+    <button class="rec-add-btn" onclick="openRecEditor('add')">＋ 补录一段时间</button>
     </section>
 
 
@@ -945,14 +939,16 @@ body.on-ach #page-ach .page-hd{display:none}
 
   <section id="page-stats" class="hide">
     <div class="page-hd"><span>统计</span><span class="page-hd-sub" id="statsSub">总览</span></div>
-    <div class="stats-tabs">
-      <div class="stats-tab on" data-t="ov" onclick="statsTab('ov')">总览</div>
-      <div class="stats-tab" data-t="dt" onclick="statsTab('dt')">明细</div>
+    <div class="stats-tabs-wrap">
+      <div class="stats-tabs">
+        <div class="stats-tab on" data-t="ov" onclick="statsTab('ov')">总览</div>
+        <div class="stats-tab" data-t="dt" onclick="statsTab('dt')">明细</div>
+      </div>
+      <div class="wk-back hide" id="wkBack"><button onclick="statsTab('ov')">← 返回统计</button></div>
     </div>
     <div id="statsOv"></div>
     <div id="statsList" class="hide"></div>
     <div id="statsWeek" class="hide">
-      <div class="wk-back"><button onclick="statsTab('ov')">← 返回统计</button></div>
       <div id="statsWeekHero"></div>
       <div id="statsTrend"></div>
       <div id="statsCal"></div>
@@ -17513,9 +17509,12 @@ function statsTab(t, keepScroll){
   _statsTab = t;
   document.querySelectorAll('.stats-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-t') === t); });
   var ov = document.getElementById('statsOv'), ls = document.getElementById('statsList'), wk = document.getElementById('statsWeek');
-  /* 本周统计页：Tab 栏让位给「返回」，保证卡片位置与总览一致 */
+  /* 本周统计页：Tab 栏保持占位（只隐藏内容），返回条绝对覆盖同一区域，
+     两者高度天然一致，卡片位置与总览完全相同 */
   var tabs = document.querySelector('#page-stats .stats-tabs');
-  if(tabs) tabs.classList.toggle('hide', t === 'week');
+  var back = document.getElementById('wkBack');
+  if(tabs) tabs.style.visibility = (t === 'week') ? 'hidden' : '';
+  if(back) back.classList.toggle('hide', t !== 'week');
   if(ov) ov.classList.toggle('hide', t !== 'ov');
   if(ls) ls.classList.toggle('hide', t !== 'dt');
   if(wk) wk.classList.toggle('hide', t !== 'week');
@@ -17651,12 +17650,6 @@ function renderStatsOv(){
          + '<div class="bar-track"><div class="bar-fill" style="height:' + hh + '%"></div></div><div class="bar-lb">' + d.lb + '</div></div>';
   }
   html += '<div class="card" style="padding:18px 16px 12px"><div class="ov-t">近 7 天</div><div class="bar-chart">' + bars + '</div></div>';
-  var _ex = statsExtras();
-  html += '<div class="mini-stats">'
-    + '<div class="ms-item"><b>' + _ex.streak + '</b><span>连续天数</span></div>'
-    + '<div class="ms-item"><b>' + hm(_ex.longest) + '</b><span>最长单次</span></div>'
-    + '<div class="ms-item"><b>' + _ex.activeDays + '</b><span>活跃天数</span></div>'
-    + '</div>';
   html += tagShareHTML();
   html += '<div class="ov-act"><button class="ov-btn" onclick="shareReport()">生成分享图片</button></div>';
   box.innerHTML = html;
@@ -17981,38 +17974,7 @@ function downloadShare(){
 
 function renderTrend(){
   var box = document.getElementById('statsTrend');
-  if(!box) return;
-  var today = dayStartOf(Date.now());
-  var days = [], vals = [];
-  for(var i = 13; i >= 0; i--){ var d = today - i * DAY; days.push(d); vals.push(msOnDay(d)); }
-  var maxV = 1;
-  for(var k = 0; k < vals.length; k++) if(vals[k] > maxV) maxV = vals[k];
-  var bars = '';
-  for(var j = 0; j < days.length; j++){
-    var dt = new Date(days[j]);
-    var hPct = vals[j] > 0 ? Math.max(3, vals[j] / maxV * 100) : 0;
-    var lbl = (dt.getMonth() + 1) + '/' + dt.getDate();
-    bars += '<div class="trend-col' + (vals[j] ? '' : ' empty') + '" title="' + lbl + ' ' + fmt(vals[j]) + '">'
-      + '<i style="height:' + hPct.toFixed(1) + '%"></i><span>' + lbl + '</span></div>';
-  }
-  var wk = weekStartTs();
-  var thisWeek = msInRange(wk, wk + 7 * DAY);
-  var lastWeek = msInRange(wk - 7 * DAY, wk);
-  var monthV = msInRange(monthStartTs(), monthStartTs() + 32 * DAY);
-  var diffPct = 0, diffCls = '', diffTxt = '—';
-  if(lastWeek > 0){
-    diffPct = Math.round((thisWeek - lastWeek) / lastWeek * 100);
-    diffCls = diffPct > 0 ? 'up' : (diffPct < 0 ? 'down' : '');
-    diffTxt = (diffPct > 0 ? '+' : '') + diffPct + '%';
-  } else if(thisWeek > 0){
-    diffCls = 'up'; diffTxt = '新增';
-  }
-  var ex = statsExtras();
-  box.innerHTML = '<div class="trend-cmp">'
-    + '<div><b>连续天数</b><span>' + ex.streak + ' 天</span></div>'
-    + '<div><b>最长单次</b><span>' + hm(ex.longest) + '</span></div>'
-    + '<div><b>活跃天数</b><span>' + ex.activeDays + ' 天</span></div>'
-    + '</div>';
+  if(box) box.innerHTML = '';
 }
 
 function renderStats(){
