@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=194;
+<script>window.__splashHold=true;window.__BUILD_VER=195;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -124,6 +124,12 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-20px;height:20
   border:none;background:rgba(255,255,255,.82);color:#7A9A88;font-size:16px;line-height:1;
   box-shadow:0 2px 8px rgba(90,70,50,.10);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
 .replay-btn:active{transform:scale(.92)}
+.demo-btn{position:absolute;left:12px;bottom:12px;z-index:5;height:26px;padding:0 10px;border-radius:13px;
+  border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.72);backdrop-filter:blur(6px);
+  color:#8A6F66;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;
+  transition:transform .18s ease,background .18s ease;font-family:inherit}
+.demo-btn:active{transform:scale(.94)}
+.demo-btn.on{background:#FF8C69;border-color:#FF8C69;color:#fff}
 .grow-info{padding:2px 18px 16px;text-align:center}
 .grow-title{font-size:15px;font-weight:650;color:#4A3E3B;letter-spacing:.3px}
 .grow-sub{font-size:12.5px;color:#9C8A86;margin-top:5px;line-height:1.5}
@@ -911,6 +917,7 @@ body.on-ach #page-ach .page-hd{display:none}
     <!-- 方块堆 -->
     <div class="grow-card" style="position:relative">
       <button class="replay-btn" onclick="window.__replayAnim && window.__replayAnim()" aria-label="重播">↻</button>
+      <button class="demo-btn" id="demoBtn" onclick="window.__demoBlocks && window.__demoBlocks()" aria-label="200块演示">200 块演示</button>
       <img class="grow-photo" id="growPhoto" alt="">
       <div class="grow-photo-mask"></div>
       <canvas id="blockCanvas"></canvas>
@@ -15923,7 +15930,7 @@ function updateMesh3D(st, n){
 /* ---------- 2D 路径的真物理：cannon 纯 JS，逐块轻放，不依赖 WebGL ---------- */
 var _physCache = {};
 var _physInfo = {ok: false, n: 0};
-var PHYS_2D_MAX = 150;   /* 逐块物理的块数上限：超过则走静态网格（同步物理会卡 2 秒以上） */
+var PHYS_2D_MAX = 200;   /* 逐块物理的块数上限：200 块约 1 秒，超过则走静态网格 */
 function simBlocksPhys(n){
   if(_physCache[n]) return _physCache[n];
   if(!window.CANNON || n <= 0 || n > PHYS_2D_MAX){ _physInfo = {ok: false, n: n}; return null; }
@@ -16210,6 +16217,7 @@ function renderBlocks(force){
 
   // 每累计 20 分钟 1 块（每块 4 米，5 分钟 1 米）；超过 2400 块降级伪物理
   let n = Math.floor(totalAllMs() / 1200000);
+  if(window.__demoN > 0) n = window.__demoN;
 
   if(!B3D){
     B3D = initB3D(canvas);
@@ -19620,6 +19628,19 @@ function closeHM(){
 })();
 
 /* 重播：按真实撒落位置，把每块从堆顶上方重新砸一次 */
+window.__demoN = 0;
+window.__demoBlocks = function(){
+  window.__demoN = window.__demoN ? 0 : 200;
+  var btn = document.getElementById('demoBtn');
+  if(btn) btn.classList.toggle('on', !!window.__demoN);
+  try{
+    /* 强制两条路径都重绘 */
+    if(typeof B3D !== 'undefined' && B3D){ B3D.count = -1; B3D.animFrom = 0; B3D._settled = null; }
+    if(typeof _blocksCacheN !== 'undefined') _blocksCacheN = -1;
+    if(typeof renderBlocks === 'function') renderBlocks();
+  }catch(e){ try{ console.error('demo fail', e); }catch(_e){} }
+};
+
 window.__replayAnim = function(){
   try{
     // 先退出"垒起"状态，否则物理/下落动画会被冻结

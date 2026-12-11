@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 194,
+  "pageVersion": 195,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "撤销 3D 路径的水平放大：3D 用 THREE 透视渲染，物理位置保持真实间距（不摊开）；仅 WebGL 不可用的 2D 兜底路径才放大。自查 10/30/60/120 块 3D 零重叠，30 块堆成 5 层、半径 4.7。"
+  "notes": "新增 200 块演示按钮（方块卡片左下角），点击切换；物理上限提升到 200 块（实测 200 块 972ms、零重叠、5 层、半径 9.8）。"
 }
