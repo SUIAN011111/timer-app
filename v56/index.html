@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=163;
+<script>window.__splashHold=true;window.__BUILD_VER=164;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -935,6 +935,7 @@ body.on-ach #page-ach .page-hd{display:none}
       <div class="set-item"><span>复制数据到剪贴板</span><button onclick="copyData()">复制</button></div>
       <div class="set-item"><span>载入演示数据（600 分钟）</span><button onclick="loadDemo600()">载入</button></div>
       <div class="set-item"><span>清除演示数据</span><button onclick="clearDemo600()">清除</button></div>
+      <div class="set-item"><span>查看云端操作记录</span><button onclick="showCloudLog()">查看</button></div>
     </div>
   </section>
 
@@ -14832,9 +14833,41 @@ function cloudPullAndMerge(){
     window.__afterSplashRun(function(){ try{ renderAll(true); }catch(e){} });
     if(added > 0){ setCloudState('ok'); toast('已从云端合并 ' + added + ' 项'); }
     else setCloudState('ok');
+    try{ cloudLogLoad(); }catch(e){}
   });
 }
 
+
+/* 查看云端操作记录：拉取 Gist 里的 oplog.json，复制到剪贴板方便反馈 */
+function showCloudLog(){
+  try{
+    if(typeof cloudReady !== 'function' || !cloudReady()){ toast('需先配置云同步（Gitee 令牌 + 片段 ID）'); return; }
+    toast('正在读取云端记录…');
+    fetch(CLOUD.base + cloudGist() + '?t=' + Date.now(), { headers: cloudHeaders() })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var f = d && d.files && d.files['oplog.json'];
+        if(!f || !f.content){ toast('云端暂无操作记录'); return; }
+        var o = null; try{ o = JSON.parse(f.content); }catch(e){}
+        var logs = (o && Array.isArray(o.logs)) ? o.logs : [];
+        if(!logs.length){ toast('云端暂无操作记录'); return; }
+        var txt = logs.slice(0, 120).join('\n');
+        var done = function(){ toast('已复制最近 ' + Math.min(logs.length,120) + ' 条记录'); };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, fallback); }
+          else fallback();
+        }catch(e){ fallback(); }
+        function fallback(){
+          var ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+          document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败'); }
+          ta.remove();
+        }
+      })
+      .catch(function(){ toast('读取失败，请检查网络'); });
+  }catch(e){ toast('读取失败'); }
+}
 
 /* ================= 时间工具 ================= */
 function dayStartOf(ts){ const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
@@ -15890,6 +15923,7 @@ window.addEventListener('resize', function(){
 /* ================= 操作 ================= */
 function startTimer(id){
   if(db.running && db.running.t === id) return;
+  try{ var _t0 = db.tasks.find(function(x){ return x.id === id; }); logOp('▶ 开始计时｜任务="' + (_t0 ? _t0.name : id) + '"'); }catch(e){}
   if(db.running){
     const prevT = db.tasks.find(x => x.id === db.running.t);
     const prevMs = runningMs();
@@ -15912,6 +15946,7 @@ function isPaused(){ return !!(db.running && !db.running.cur); }
 function togglePause(){
   var r = db.running;
   if(!r) return;
+  try{ var _t2 = db.tasks.find(function(x){ return x.id === r.t; }); logOp((r.cur ? '⏸ 暂停计时' : '▶ 继续计时') + '｜任务="' + (_t2 ? _t2.name : '') + '"'); }catch(e){}
   var now = Date.now();
   r.segs = r.segs || [];
   if(r.cur){                      // 正在跑 → 暂停：把这一段收口，暂停时间不计入
@@ -15925,6 +15960,7 @@ function togglePause(){
 }
 function stopTimer(){
   if(!db.running) return;
+  try{ var _t1 = db.tasks.find(function(x){ return x.id === db.running.t; }); logOp('■ 停止计时｜任务="' + (_t1 ? _t1.name : '') + '"'); }catch(e){}
   const r = db.running;
   const now = Date.now();
   r.segs = r.segs || [];
@@ -16633,12 +16669,57 @@ function blockClicks(ms){
     setTimeout(function(){ try{ if(g.parentNode) g.parentNode.removeChild(g); }catch(e){} }, ms || 600);
   }catch(e){}
 }
+/* ===== 操作日志：只留在内存并上传云端 Gist，不占本地存储 ===== */
+window.__opLog = window.__opLog || [];
 function logOp(msg){
   try{
-    var t = new Date();
-    var hh = ('0'+t.getHours()).slice(-2), mm = ('0'+t.getMinutes()).slice(-2), ss = ('0'+t.getSeconds()).slice(-2);
-    window.__opLog.unshift(hh+':'+mm+':'+ss+'  '+msg);
-    if(window.__opLog.length > 14) window.__opLog.length = 14;
+    var t = new Date(), p2 = function(n){ return ('0' + n).slice(-2); };
+    var stamp = t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()) + ' '
+              + p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds());
+    window.__opLog.unshift(stamp + '  ' + msg);
+    if(window.__opLog.length > 200) window.__opLog.length = 200;
+    scheduleCloudLog();
+  }catch(e){}
+}
+var _clTimer = null, _clBusy = false, _clDirty = false;
+/* 节流：20 秒内多次操作只上传一次 */
+function scheduleCloudLog(){
+  try{
+    if(typeof cloudReady !== 'function' || !cloudReady()) return;
+    _clDirty = true;
+    if(_clTimer || _clBusy) return;
+    _clTimer = setTimeout(function(){ _clTimer = null; flushCloudLog(); }, 20000);
+  }catch(e){}
+}
+function flushCloudLog(){
+  try{
+    if(!_clDirty || _clBusy) return;
+    if(typeof cloudReady !== 'function' || !cloudReady()) return;
+    _clDirty = false; _clBusy = true;
+    var body = { files: {} };
+    body.files['oplog.json'] = { content: JSON.stringify({ ts: Date.now(), logs: window.__opLog }) };
+    fetch(CLOUD.base + cloudGist(), { method:'PATCH', headers: cloudHeaders(), body: JSON.stringify(body) })
+      .then(function(){ _clBusy = false; if(_clDirty) scheduleCloudLog(); })
+      .catch(function(){ _clBusy = false; _clDirty = true; });
+  }catch(e){ _clBusy = false; }
+}
+/* 启动时把云端历史日志拉回来合并，避免刷新后丢失 */
+function cloudLogLoad(){
+  try{
+    if(typeof cloudReady !== 'function' || !cloudReady()) return;
+    fetch(CLOUD.base + cloudGist() + '?t=' + Date.now(), { headers: cloudHeaders() })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var f = d && d.files && d.files['oplog.json'];
+        if(!f || !f.content) return;
+        var old = null; try{ old = JSON.parse(f.content); }catch(e){ return; }
+        if(!old || !Array.isArray(old.logs)) return;
+        var seen = {}; window.__opLog.forEach(function(x){ seen[x] = 1; });
+        old.logs.forEach(function(x){ if(typeof x === 'string' && !seen[x]){ window.__opLog.push(x); seen[x] = 1; } });
+        window.__opLog.sort(); window.__opLog.reverse();
+        if(window.__opLog.length > 200) window.__opLog.length = 200;
+      })
+      .catch(function(){});
   }catch(e){}
 }
 
@@ -16952,11 +17033,12 @@ function uiPrompt(msg, def, maxlength){
 function renameTask(id){
   const t = db.tasks.find(x => x.id === id); if(!t) return;
   uiPrompt('修改任务名称', t.name, 16).then(function(v){
-    if(v && v.trim()){ t.name = v.trim().slice(0,16); save(); renderAll(false); }
+    if(v && v.trim()){ try{ logOp('✏ 重命名｜"' + t.name + '" → "' + v.trim().slice(0,16) + '"'); }catch(e){} t.name = v.trim().slice(0,16); save(); renderAll(false); }
   });
 }
 function delTask(id){
   const t = db.tasks.find(x => x.id === id); if(!t) return;
+  try{ logOp('🗑 删除任务｜"' + t.name + '"'); }catch(e){}
   const bakTasks = db.tasks.slice();
   const bakArch = Object.assign({}, db.archived || {});
   const bakRun = db.running;
@@ -18009,6 +18091,7 @@ function renderStatsList(){
 
 /* 删除某任务在某一天的全部记录（跨天记录按天裁剪，保留其它天） */
 function delDayTask(taskId, dayStr){
+  try{ var _t3 = db.tasks.find(function(x){ return x.id === taskId; }); logOp('🗑 删除记录｜任务="' + (_t3 ? _t3.name : taskId) + '" 日期=' + dayStr); }catch(e){}
   const ds = new Date(dayStr + 'T00:00:00').getTime();
   const de = ds + 86400000;
   if(!isFinite(ds)) return;
@@ -18486,6 +18569,7 @@ function doImport(){
   if(applyImport(obj, '粘贴')) document.getElementById('importBox').value = '';
 }
 function clearAll(ev){
+  try{ logOp('⚠ 清空全部数据（点击确认按钮）'); }catch(e){}
   const btn = (ev && ev.target) || document.querySelector('[onclick^="clearAll"]');
   if(!btn || btn.dataset.arm !== '1'){
     if(btn){
