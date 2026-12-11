@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 155,
+  "pageVersion": 156,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "去掉添加后的平滑滚动（它会在下次点击时仍在移动，导致点到滑过来的任务标签）；键盘收起后等布局稳定再弹面板。"
+  "notes": "用按下瞬间命中的元素判断意图：按在添加按钮上即使页面被键盘带偏也照常添加；按下不在标签上则不触发改标签。"
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=155;
+<script>window.__splashHold=true;window.__BUILD_VER=156;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16231,6 +16231,11 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
 function openTaskTagPop(id, el){
   if(document.getElementById('tagPopMask')) return;   /* 面板已开：忽略穿透点击 */
   if(Date.now() - _lastPickAt < 450) return;           /* 刚选完标签的余波，忽略 */
+  /* 按下时命中的不是这个标签 → 是键盘收起把页面顶上来的漂移，忽略 */
+  if(_downHit && (Date.now() - _downAt) < 900 && _downHit !== el && !(el.contains && el.contains(_downHit))){
+    tr('⚠忽略漂移点击', '按下=' + elDesc(_downHit) + ' 标签=' + elDesc(el));
+    return;
+  }
   var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
   logOp('⚠ 点了任务卡片的标签（不是新增流程）｜任务="' + t.name + '"');
   tr('⚠进了改标签', 'task="' + t.name + '"');
@@ -16603,6 +16608,9 @@ var _pendingTaskName = '';
 window.__opLog = [];
 var _lastPickAt = 0;
 var _panelPending = false;
+var _downHit = null;
+var _downAt = 0;
+var _addAt = 0;
 /* 面板关闭后短暂拦截所有点击，防止穿透到下层（任务卡片标签/添加按钮） */
 function blockClicks(ms){
   try{
@@ -16668,7 +16676,25 @@ document.addEventListener('touchstart', function(e){
     var t = e.touches && e.touches[0];
     if(!t) return;
     var hit = document.elementFromPoint(t.clientX, t.clientY);
+    _downHit = hit; _downAt = Date.now();
     tr('▼触摸', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit));
+  }catch(err){}
+}, true);
+
+/* 抬起时若页面被键盘收起带偏了，仍按「按下时」的意图执行 */
+document.addEventListener('touchend', function(e){
+  try{
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if(!t || !_downHit) return;
+    var upHit = document.elementFromPoint(t.clientX, t.clientY);
+    var wasAdd = _downHit.closest && _downHit.closest('.add-btn');
+    var isAdd = upHit && upHit.closest && upHit.closest('.add-btn');
+    if(wasAdd && !isAdd){
+      tr('⚠滚动漂移', '按下=添加按钮 抬起=' + elDesc(upHit) + ' → 仍执行添加');
+      try{ e.preventDefault(); }catch(err){}
+      addTask();
+    }
+    setTimeout(function(){ _downHit = null; }, 600);
   }catch(err){}
 }, true);
 document.addEventListener('touchend', function(e){
@@ -16695,6 +16721,8 @@ window.addEventListener('scroll', function(){
   }catch(e){}
 }, { passive: true });
 function addTask(){
+  if(Date.now() - _addAt < 300){ logOp('添加防抖，忽略'); return; }
+  _addAt = Date.now();
   /* 刚选完标签时，这一下的 click 可能又落到「添加」按钮上，忽略掉 */
   if(Date.now() - _lastPickAt < 450){
     logOp('忽略重复点击（刚选完标签 ' + (Date.now() - _lastPickAt) + 'ms）');
