@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 167,
+  "pageVersion": 168,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "明细改为三级折叠：年 → 月 → 日，各层显示合计。"
+  "notes": "首页：日期移到「今日累计」同行，删除下方总累计（统计页已有）。"
 }
