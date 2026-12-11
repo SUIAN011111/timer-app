@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=152;
+<script>window.__splashHold=true;window.__BUILD_VER=153;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16233,6 +16233,7 @@ function openTaskTagPop(id, el){
   if(Date.now() - _lastPickAt < 450) return;           /* 刚选完标签的余波，忽略 */
   var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
   logOp('⚠ 点了任务卡片的标签（不是新增流程）｜任务="' + t.name + '"');
+  tr('⚠进了改标签', 'task="' + t.name + '"');
   openTagPop(el, t.tag || '', function(v){
     t.tag = v; save(); renderAll(false);
     if(typeof toast === 'function') toast(v ? '标签：' + v : '已清除标签');
@@ -16619,6 +16620,69 @@ function logOp(msg){
     if(window.__opLog.length > 14) window.__opLog.length = 14;
   }catch(e){}
 }
+
+/* ===== 详细轨迹日志：记录每次点击的位置、命中的元素、当时的界面状态 ===== */
+window.__trace = window.__trace || [];
+function elDesc(el){
+  if(!el) return 'null';
+  var d = el.tagName || '?';
+  if(el.id) d += '#' + el.id;
+  var cls = (el.className && typeof el.className === 'string') ? el.className.trim().split(/\s+/).slice(0,2).join('.') : '';
+  if(cls) d += '.' + cls;
+  var txt = (el.textContent || '').trim().slice(0, 10);
+  if(txt) d += '[' + txt + ']';
+  return d;
+}
+function tr(type, detail){
+  try{
+    var t = new Date();
+    var hh = ('0'+t.getHours()).slice(-2), mm = ('0'+t.getMinutes()).slice(-2), ss = ('0'+t.getSeconds()).slice(-2);
+    var _n = document.querySelectorAll('#taskList .swipe-wrap').length;
+    var _pgEl = document.querySelector('.page.on') || document.querySelector('[id^="page-"].on');
+    var _pg = _pgEl ? (_pgEl.id || 'on') : '?';
+    var _vis = 0;
+    document.querySelectorAll('#taskList .swipe-wrap').forEach(function(w){
+      var r = w.getBoundingClientRect();
+      if(r.top < 844 && r.bottom > 0) _vis++;
+    });
+    var st = '面板=' + (document.getElementById('tagPopMask') ? '开' : '关')
+           + ' 列表=' + _n + '(可见' + _vis + ')'
+           + ' 页=' + _pg
+           + ' 滚动=' + Math.round(window.scrollY || 0)
+           + ' 提示="' + (((document.getElementById('__toast') || {}).textContent) || '').slice(0,18) + '"';
+    window.__trace.unshift(hh + ':' + mm + ':' + ss + '  ' + type + (detail ? '｜' + detail : '') + '  〔' + st + '〕');
+    if(window.__trace.length > 150) window.__trace.length = 150;
+    try{ localStorage.setItem('__trace_v1', JSON.stringify(window.__trace)); }catch(e){}
+  }catch(e){}
+}
+/* 恢复上次的轨迹（刷新不丢） */
+try{
+  var _sv = localStorage.getItem('__trace_v1');
+  if(_sv){ window.__trace = JSON.parse(_sv) || []; }
+}catch(e){}
+
+/* 全局捕获触摸与点击（capture 阶段，先于业务逻辑） */
+document.addEventListener('touchstart', function(e){
+  try{
+    var t = e.touches && e.touches[0];
+    if(!t) return;
+    var hit = document.elementFromPoint(t.clientX, t.clientY);
+    tr('▼触摸', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit));
+  }catch(err){}
+}, true);
+document.addEventListener('touchend', function(e){
+  try{
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if(!t) return;
+    var hit = document.elementFromPoint(t.clientX, t.clientY);
+    tr('▲抬起', 'x=' + Math.round(t.clientX) + ' y=' + Math.round(t.clientY) + ' 命中=' + elDesc(hit));
+  }catch(err){}
+}, true);
+document.addEventListener('click', function(e){
+  try{
+    tr('●点击', 'x=' + Math.round(e.clientX) + ' y=' + Math.round(e.clientY) + ' 目标=' + elDesc(e.target));
+  }catch(err){}
+}, true);
 function addTask(){
   /* 刚选完标签时，这一下的 click 可能又落到「添加」按钮上，忽略掉 */
   if(Date.now() - _lastPickAt < 450){
@@ -16635,6 +16699,7 @@ function addTask(){
   try{
     newId = uid();
     db.tasks.push({ id:newId, name: name.slice(0,16), tag: _newTag || '' });
+    tr('＋建任务', 'name="' + name.slice(0,16) + '" id=' + newId);
     if(el) el.value = '';
     save();
     logOp('任务已建立（界面未刷新）id=' + newId + '｜任务数=' + db.tasks.length);
@@ -16677,6 +16742,7 @@ function finishAdd(id){
   try{
     renderAll(false);
     logOp('✅ 界面已刷新，任务数=' + db.tasks.length);
+    tr('✔收尾', 'id=' + id + ' 列表已渲染');
     /* 兜底：80ms 后再刷一次，防止首次渲染被其它流程覆盖 */
     setTimeout(function(){
       try{ renderAll(false); }catch(e){}
@@ -17971,7 +18037,28 @@ function renderSet(){
       var cnt = document.getElementById('dbCount');
       if(cnt && cnt.parentNode) cnt.parentNode.insertBefore(lg, cnt.nextSibling);
     }
-    lg.textContent = '最近操作：\n' + ((window.__opLog && window.__opLog.length) ? window.__opLog.join('\n') : '（暂无）');
+    lg.textContent = '操作轨迹（最新在上）：\n' + ((window.__trace && window.__trace.length) ? window.__trace.slice(0,40).join('\n') : '（暂无）');
+    if(!document.getElementById('__copyTrace')){
+      var cb = document.createElement('button');
+      cb.id = '__copyTrace';
+      cb.textContent = '复制全部轨迹';
+      cb.style.cssText = 'margin:6px 0 10px;padding:7px 14px;border:none;border-radius:9px;background:#C9908A;color:#fff;font-size:12px';
+      cb.onclick = function(){
+        var txt = (window.__trace || []).join('\n');
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(txt).then(function(){ toast('轨迹已复制'); }, function(){ fallback(); });
+          } else { fallback(); }
+        }catch(e){ fallback(); }
+        function fallback(){
+          var ta = document.createElement('textarea');
+          ta.value = txt; document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); toast('轨迹已复制'); }catch(e){ toast('复制失败'); }
+          ta.remove();
+        }
+      };
+      lg.parentNode.insertBefore(cb, lg);
+    }
   }catch(e){}
   document.getElementById('dbCount').textContent =
     db.sessions.length + ' 条记录 / ' + db.tasks.length + ' 个任务' +
@@ -17988,6 +18075,7 @@ function renderSet(){
 
 
 function toast(msg, opts){
+  try{ tr('🔔提示', String(msg).slice(0,40)); }catch(e){}
   opts = opts || {};
   var el = document.getElementById('__toast');
   if(!el){
