@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=184;
+<script>window.__splashHold=true;window.__BUILD_VER=185;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15066,11 +15066,11 @@ const PHYS_MAX = 2400;   // 超过这个块数才降级为伪物理（兜底防�
 
 /* 物理档位：块越多 → 精度降低、落块加快、时间倍率提高（保证不卡死、不等太久） */
 function physTier(n){
-  if(n <= 300)  return { iter: 12, gap: 52, ts: 2.2, sub: 6, per: 1 };
-  if(n <= 600)  return { iter: 11, gap: 34, ts: 3.5, sub: 6, per: 1 };
-  if(n <= 900)  return { iter: 10, gap: 26, ts: 4.5, sub: 6, per: 1 };
-  if(n <= 1500) return { iter: 9,  gap: 18, ts: 5.5, sub: 6, per: 1 };
-  if(n <= 2400) return { iter: 8,  gap: 12, ts: 6.0, sub: 6, per: 1 };
+  if(n <= 300)  return { iter: 18, gap: 52, ts: 2.2, sub: 6, per: 1 };
+  if(n <= 600)  return { iter: 16, gap: 34, ts: 3.5, sub: 6, per: 1 };
+  if(n <= 900)  return { iter: 14, gap: 26, ts: 4.5, sub: 6, per: 1 };
+  if(n <= 1500) return { iter: 12, gap: 18, ts: 5.5, sub: 6, per: 1 };
+  if(n <= 2400) return { iter: 10, gap: 12, ts: 6.0, sub: 6, per: 1 };
   return null;
 }
 const BLOCK_COLORS = [
@@ -15160,6 +15160,27 @@ function getBlocks(n){
       b.ry = Math.random() * Math.PI * 2;
       b.rz = (Math.random() - 0.5) * 0.12;
     }
+  }
+  /* 松弛分离：把水平方向互相穿插的块推开，保证静态布局也不重叠 */
+  for(let _it = 0; _it < 14; _it++){
+    let _moved = 0;
+    for(let _i = 0; _i < out.length; _i++){
+      for(let _j = _i + 1; _j < out.length; _j++){
+        const _A = out[_i], _B = out[_j];
+        const _dy = _B.y - _A.y;
+        if(_dy > 0.86 || _dy < -0.86) continue;   /* 不同层不处理 */
+        const _dx = _B.x - _A.x, _dz = _B.z - _A.z;
+        const _ox = 0.96 - Math.abs(_dx), _oz = 0.96 - Math.abs(_dz);
+        if(_ox <= 0 || _oz <= 0) continue;
+        const _d = Math.hypot(_dx, _dz) || 0.001;
+        const _push = Math.min(_ox, _oz) * 0.52;
+        const _ux = _dx / _d, _uz = _dz / _d;
+        _A.x -= _ux * _push; _A.z -= _uz * _push;
+        _B.x += _ux * _push; _B.z += _uz * _push;
+        _moved++;
+      }
+    }
+    if(!_moved) break;
   }
   _blocksCache = out;
   _blocksCacheN = n;
@@ -15311,7 +15332,7 @@ function initB3D(canvas){
       /* 沙漏式释放：按【物理时间】节流，保证相邻两块的物理间距 > 1 格，避免穿模重叠 */
       var _thisDt = Math.min(0.06, rawDt * P.ts);
       P.physClock = (P.physClock || 0) + _thisDt;
-      var _gapPhys = P.gapPhys || 0.105;
+      var _gapPhys = P.gapPhys || 0.20;
       if(P.releaseIdx < P.bodies.length && P.physClock - (P.lastReleasePhys || 0) >= _gapPhys){
         P.lastReleasePhys = P.physClock;
         const ridx = P.releaseIdx++;
@@ -15324,7 +15345,7 @@ function initB3D(canvas){
         nb.position.set(Math.cos(rang) * rrad, _sy, Math.sin(rang) * rrad);
         nb.quaternion.set(0, 0, 0, 1);
         /* 向下初速度加大到 11：一个释放间隔内至少下落 1.1 格，块与块不会在出生点附近叠住 */
-        nb.velocity.set(0, -11, 0);
+        nb.velocity.set(0, -5, 0);
         nb.angularVelocity.set(0, 0, 0);
         nb.__frozen = false;
         nb.type = CANNON.Body.DYNAMIC;
@@ -15362,7 +15383,7 @@ function initB3D(canvas){
         P.world.step(1 / 60, _stepDt, P.sub);
         var _pcost = performance.now() - _pt0;
         // 自适应：太贵 → 提倍率 + 降子步；很轻 → 缓慢回升
-        if(_pcost > 40 && P.sub > 2){ P.sub = Math.max(2, P.sub - 1); }
+        if(_pcost > 40 && P.sub > 4){ P.sub = Math.max(4, P.sub - 1); }
         else if(_pcost > 26 && P.ts < 12){ P.ts = Math.min(12, P.ts * 1.08); }
         else if(_pcost < 9 && P.sub < (P.subMax || 6)){ P.sub = Math.min(P.subMax || 6, P.sub + 1); }
         else if(_pcost < 7 && P.ts > 2.2){ P.ts = Math.max(2.2, P.ts * 0.995); }
@@ -15765,7 +15786,7 @@ function updateMesh3D(st, n){
     st.animT0 = performance.now();
   }
 
-  // 初始化实时物理世界：沙漏式逐个落下（超过 300 块则不启动物理，避免手机卡死）
+  // 初始化实时物理世界：沙漏式逐个落下（超过 PHYS_MAX=2400 块才降级伪物理）
   if(usePhys) try{
     var world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
     world.broadphase = (CANNON.SAPBroadphase ? new CANNON.SAPBroadphase(world) : new CANNON.NaiveBroadphase());
@@ -15805,13 +15826,22 @@ function updateMesh3D(st, n){
     window.__phys = { world: world, bodies: bodies, spoutY: _spout, last: performance.now(), releaseIdx: 0,
       lastRelease: performance.now(),
       /* physClock 累计已推进的物理秒数；gapPhys 是两块之间的物理时间间隔（0.105s ≈ 下落 1.1 格） */
-      physClock: 0, lastReleasePhys: 0, gapPhys: 0.105,
+      physClock: 0, lastReleasePhys: 0, gapPhys: 0.20,
       releaseGap: (tier ? tier.gap : 34),
       ts: (tier ? tier.ts : 2.2),
       sub: (tier ? tier.sub : 6),
       subMax: (tier ? tier.sub : 6),
       per: 1 };
-  }catch(e){ console.error('phys init fail', e); }
+  }catch(e){
+    console.error('phys init fail', e);
+    window.__phys = null;
+    /* 物理引擎没起来：立刻退回伪物理下落动画，不能停在静态布局 */
+    usePhys = false;
+    st.animFrom = 0; st._settled = null;
+    try{ prepDropAnim(st); }catch(_){}
+    st.animT0 = performance.now();
+    try{ if(typeof toast === 'function') toast('物理引擎未就绪，已切换轻量动画'); }catch(_){}
+  }
   if(!usePhys) window.__phys = null;
   window.__blocksSimDone = !usePhys;
 
@@ -16021,7 +16051,7 @@ function renderBlocks(force){
   const rect = canvas.getBoundingClientRect();
   if(rect.width < 2 || rect.height < 2) return;
 
-  // 每累计 20 分钟 1 块（每块 10 米）；不设上限（超过 300 块自动转静态展示）
+  // 每累计 20 分钟 1 块（每块 4 米，5 分钟 1 米）；超过 2400 块降级伪物理
   let n = Math.floor(totalAllMs() / 1200000);
 
   if(!B3D){
