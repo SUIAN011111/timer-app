@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 150,
+  "pageVersion": 151,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "添加任务改为：后台先建任务不刷新界面，选完标签才统一刷新显示。"
+  "notes": "选完标签后 450ms 内忽略重复点击，避免面板关闭后 click 落到「添加」按钮导致重复建任务。"
 }

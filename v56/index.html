@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=150;
+<script>window.__splashHold=true;window.__BUILD_VER=151;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16019,6 +16019,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
   function pickVal(val){
     if(picked) return;
     picked = true;
+    _lastPickAt = Date.now();          /* 记下这一刻，供防重复点击使用 */
     mask.remove();
     try{ onPick(val); }catch(err){ if(typeof toast === 'function') toast('选择标签出错：' + err.message); }
   }
@@ -16166,6 +16167,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
       return;
     }
     picked = true;
+    _lastPickAt = Date.now();
     mask.remove();
     if(typeof onDismiss === 'function'){ try{ onDismiss(); }catch(err){} }
   }, { passive: false });
@@ -16226,6 +16228,7 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
 }
 function openTaskTagPop(id, el){
   if(document.getElementById('tagPopMask')) return;   /* 面板已开：忽略穿透点击 */
+  if(Date.now() - _lastPickAt < 450) return;           /* 刚选完标签的余波，忽略 */
   var t = db.tasks.find(function(x){ return x.id === id; }); if(!t) return;
   logOp('⚠ 点了任务卡片的标签（不是新增流程）｜任务="' + t.name + '"');
   openTagPop(el, t.tag || '', function(v){
@@ -16595,6 +16598,7 @@ function clearDemo600(){
 }
 var _pendingTaskName = '';
 window.__opLog = [];
+var _lastPickAt = 0;
 function logOp(msg){
   try{
     var t = new Date();
@@ -16604,6 +16608,11 @@ function logOp(msg){
   }catch(e){}
 }
 function addTask(){
+  /* 刚选完标签时，这一下的 click 可能又落到「添加」按钮上，忽略掉 */
+  if(Date.now() - _lastPickAt < 450){
+    logOp('忽略重复点击（刚选完标签 ' + (Date.now() - _lastPickAt) + 'ms）');
+    return;
+  }
   const el = document.getElementById('newTask');
   const name = (el.value || '').trim();
   logOp('点添加｜输入框="' + name + '"｜已有标签="' + _newTag + '"');
