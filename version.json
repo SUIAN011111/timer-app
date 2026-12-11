@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 157,
+  "pageVersion": 158,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "点添加时阻止输入框失焦，键盘不再收起，页面不会因视口变化滚动 298px；日志加毫秒时间戳和按压时长。"
+  "notes": "修复点击后闪屏：日志不再强制重排、写盘改延迟批量、去掉多余的二次渲染和点击拦截层。"
 }

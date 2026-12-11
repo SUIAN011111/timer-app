@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=157;
+<script>window.__splashHold=true;window.__BUILD_VER=158;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16018,7 +16018,6 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
     picked = true;
     _lastPickAt = Date.now();          /* 记下这一刻，供防重复点击使用 */
     mask.remove();
-    blockClicks(600);
     try{ onPick(val); }catch(err){ if(typeof toast === 'function') toast('选择标签出错：' + err.message); }
   }
   var hint = document.createElement('div');
@@ -16167,7 +16166,6 @@ function openTagPop(anchorEl, cur, onPick, onDismiss){
     picked = true;
     _lastPickAt = Date.now();
     mask.remove();
-    blockClicks(600);
     if(typeof onDismiss === 'function'){ try{ onDismiss(); }catch(err){} }
   }, { passive: false });
 
@@ -16645,22 +16643,18 @@ function tr(type, detail){
     var t = new Date();
     var hh = ('0'+t.getHours()).slice(-2), mm = ('0'+t.getMinutes()).slice(-2), ss = ('0'+t.getSeconds()).slice(-2);
     var ms3 = ('00' + t.getMilliseconds()).slice(-3);
-    var _n = document.querySelectorAll('#taskList .swipe-wrap').length;
-    var _pgEl = document.querySelector('.page.on') || document.querySelector('[id^="page-"].on');
-    var _pg = _pgEl ? (_pgEl.id || 'on') : '?';
-    var _vis = 0;
-    document.querySelectorAll('#taskList .swipe-wrap').forEach(function(w){
-      var r = w.getBoundingClientRect();
-      if(r.top < 844 && r.bottom > 0) _vis++;
-    });
     var st = '面板=' + (document.getElementById('tagPopMask') ? '开' : '关')
-           + ' 列表=' + _n + '(可见' + _vis + ')'
-           + ' 页=' + _pg
            + ' 滚动=' + Math.round(window.scrollY || 0)
            + ' 提示="' + (((document.getElementById('__toast') || {}).textContent) || '').slice(0,18) + '"';
     window.__trace.unshift(hh + ':' + mm + ':' + ss + '.' + ms3 + '  ' + type + (detail ? '｜' + detail : '') + '  〔' + st + '〕');
     if(window.__trace.length > 150) window.__trace.length = 150;
-    try{ localStorage.setItem('__trace_v1', JSON.stringify(window.__trace)); }catch(e){}
+    /* 延迟批量写盘，避免每次点击都做同步 IO 造成卡顿 */
+    if(!window.__traceTimer){
+      window.__traceTimer = setTimeout(function(){
+        window.__traceTimer = 0;
+        try{ localStorage.setItem('__trace_v1', JSON.stringify(window.__trace)); }catch(e){}
+      }, 1500);
+    }
   }catch(e){}
 }
 /* 恢复上次的轨迹（刷新不丢） */
@@ -16789,10 +16783,6 @@ function finishAdd(id){
     renderAll(false);
     logOp('✅ 界面已刷新，任务数=' + db.tasks.length);
     tr('✔收尾', 'id=' + id + ' 列表已渲染');
-    /* 兜底：80ms 后再刷一次，防止首次渲染被其它流程覆盖 */
-    setTimeout(function(){
-      try{ renderAll(false); }catch(e){}
-    }, 80);
     if(typeof toast === 'function'){
       toast(t ? ('已添加「' + t.name + '」' + (t.tag ? ' · ' + t.tag : '')) : '已添加');
     }
