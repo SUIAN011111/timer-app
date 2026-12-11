@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 177,
+  "pageVersion": 178,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "成就之山：右上角计数可点开居中弹窗，104 块等距碎块组成山体，解锁越多点亮越多；分享图片支持点空白处关闭。"
+  "notes": "修复成就实景照片加载：失败后可自动重试，不再一次失败就永久显示暂无实景图；加载中给出提示。"
 }
