@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=192;
+<script>window.__splashHold=true;window.__BUILD_VER=193;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15350,6 +15350,8 @@ function initB3D(canvas){
           if(window.__phys){
             var _P = window.__phys;
             _txt = '真物理 ' + _P.releaseIdx + '/' + _P.bodies.length + ' · 子步' + _P.sub + ' · 倍率' + (_P.ts||0).toFixed(1);
+          } else if(window.__physBlk){
+            _txt = '真物理位置 · ' + window.__physBlk + ' 块（cannon 计算）';
           } else if(window.__blocksSimDone){
             var _env = 'C:' + (typeof window.CANNON) + ' T:' + (typeof window.THREE);
             _txt = (window.__physErr ? ('失败：' + window.__physErr.slice(0, 50)) : '轻量动画（物理未启动）') + ' [' + _env + ']';
@@ -15753,6 +15755,17 @@ function updateMesh3D(st, n){
   if(n === 0){ st.dirty = true; return; }
 
   const blocks = getBlocks(n);
+  /* 真物理位置：cannon 逐块轻放算好的最终坐标，3D/2D 两条路径统一使用 */
+  var _physBlk = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
+  window.__physBlk = (_physBlk && _physBlk.length === n) ? n : 0;
+  if(_physBlk && _physBlk.length === n){
+    for(var _pi = 0; _pi < n; _pi++){
+      blocks[_pi].x = _physBlk[_pi].x;
+      blocks[_pi].y = _physBlk[_pi].y;
+      blocks[_pi].z = _physBlk[_pi].z;
+      blocks[_pi].rx = 0; blocks[_pi].ry = 0; blocks[_pi].rz = 0;
+    }
+  }
   /* 命中物理结果缓存：直接用第一次跑完的位置，跳过物理，伪物理重播 */
   var _cachedPhys = null;   // 停用位置缓存：改为每次跑真实物理并录制过程，回放真实沙漏动画
   if(_cachedPhys){
@@ -15822,7 +15835,7 @@ function updateMesh3D(st, n){
 
   // 实时物理：按块数分档降精度/提速；超过 PHYS_MAX 才降级伪物理
   var tier = physTier(n);
-  var usePhys = !!tier && !_cachedPhys;
+  var usePhys = !!tier && !_cachedPhys && !(_physBlk && _physBlk.length === n);
   if(usePhys){
     st.animFrom = -1;
     st.animT0 = 0;
@@ -15953,7 +15966,8 @@ function simBlocksPhys(n){
     var out = [];
     for(var k = 0; k < n; k++){
       var bb = bodies[k];
-      out.push({x: bb.position.x, y: bb.position.y, z: bb.position.z,
+      /* 水平放大 1.3：等距投影会把前后块压成上下重叠，拉开间距后屏幕上不再叠 */
+      out.push({x: bb.position.x * 1.3, y: bb.position.y, z: bb.position.z * 1.3,
                 rx: 0, ry: 0, rz: 0, ci: k % 6, ly: 0, oi: 0});
     }
     _physCache[n] = out;
@@ -15970,7 +15984,7 @@ function layoutScene2D(n, W, H, blocksIn){
   const pts = blocks.map(b => ({
     b: b,
     x: (b.x - b.z) * 0.866,
-    y: (b.x + b.z) * 0.5 - b.y
+    y: (b.x + b.z) * 0.7 - b.y
   }));
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for(const p of pts){
