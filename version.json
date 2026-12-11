@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 158,
+  "pageVersion": 159,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复点击后闪屏：日志不再强制重排、写盘改延迟批量、去掉多余的二次渲染和点击拦截层。"
+  "notes": "修复方块落下时重叠：释放点垂直按14层错开(层距1.35>边长)，水平小幅散开，避免空中叠在一起。"
 }
