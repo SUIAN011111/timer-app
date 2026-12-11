@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=187;
+<script>window.__splashHold=true;window.__BUILD_VER=188;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15325,7 +15325,8 @@ function initB3D(canvas){
             var _P = window.__phys;
             _txt = '真物理 ' + _P.releaseIdx + '/' + _P.bodies.length + ' · 子步' + _P.sub + ' · 倍率' + (_P.ts||0).toFixed(1);
           } else if(window.__blocksSimDone){
-            _txt = '轻量动画（物理未启动）';
+            var _env = 'C:' + (typeof window.CANNON) + ' T:' + (typeof window.THREE);
+            _txt = (window.__physErr ? ('失败：' + window.__physErr.slice(0, 50)) : '轻量动画（物理未启动）') + ' [' + _env + ']';
           } else {
             _txt = '物理未初始化';
           }
@@ -15855,12 +15856,13 @@ function updateMesh3D(st, n){
   }catch(e){
     console.error('phys init fail', e);
     window.__phys = null;
+    window.__physErr = (e && e.message) ? e.message : String(e);
     /* 物理引擎没起来：立刻退回伪物理下落动画，不能停在静态布局 */
     usePhys = false;
     st.animFrom = 0; st._settled = null;
     try{ prepDropAnim(st); }catch(_){}
     st.animT0 = performance.now();
-    try{ if(typeof toast === 'function') toast('物理引擎未就绪，已切换轻量动画'); }catch(_){}
+    try{ if(typeof toast === 'function') toast('物理引擎未就绪：' + window.__physErr.slice(0, 50)); }catch(_){}
   }
   if(!usePhys) window.__phys = null;
   window.__blocksSimDone = !usePhys;

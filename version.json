@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 187,
+  "pageVersion": 188,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "诊断加强：进入首页 1.6 秒后主动弹出物理引擎状态提示，同时方块区下方显示实时状态小字。"
+  "notes": "诊断增强：显示物理初始化错误信息与 CANNON/THREE 加载状态。"
 }
