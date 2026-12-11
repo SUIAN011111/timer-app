@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=189;
+<script>window.__splashHold=true;window.__BUILD_VER=190;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15121,8 +15121,8 @@ function getBlocks(n){
   for(let k = 0; k < L; k++) ph.push([Math.random()*6.283, Math.random()*6.283, Math.random()*6.283]);
   for(let layer = 0; layer < L; layer++){
     const cnt = counts[layer];
-    const rL = Math.sqrt(cnt * 2.05 / Math.PI);
-    const y = 0.5 + layer * 1.00;
+    const rL = Math.sqrt(cnt * 1.30 / Math.PI);
+    const y = 0.5 + layer * 1.03;
     const off = Math.random() * Math.PI * 2;
     const p1 = ph[layer][0], p2 = ph[layer][1], p3 = ph[layer][2];
     for(let i = 0; i < cnt; i++){
@@ -15132,11 +15132,11 @@ function getBlocks(n){
       const shape = 1 + 0.11*Math.sin(3*a + p1) + 0.07*Math.sin(5*a + p2) + 0.04*Math.sin(8*a + p3);
       rr *= shape * (0.95 + Math.random() * 0.10);
       // 高度起伏：小丘与浅坑
-      const hh = 0.10*Math.sin(2.7*a + p1*1.3) + 0.06*Math.sin(6.1*a + p2);
+      const hh = 0.035*Math.sin(2.7*a + p1*1.3) + 0.02*Math.sin(6.1*a + p2);
       out.push({
-        x: Math.cos(a) * rr + (Math.random() - 0.5) * 0.12,
-        y: y + hh + (Math.random() - 0.5) * 0.10,
-        z: Math.sin(a) * rr + (Math.random() - 0.5) * 0.12,
+        x: Math.cos(a) * rr + (Math.random() - 0.5) * 0.05,
+        y: y + hh + (Math.random() - 0.5) * 0.03,
+        z: Math.sin(a) * rr + (Math.random() - 0.5) * 0.05,
         rx: (Math.random() - 0.5) * 0.10,
         ry: Math.random() * Math.PI * 2,
         rz: (Math.random() - 0.5) * 0.10,
@@ -15156,28 +15156,31 @@ function getBlocks(n){
       const a = Math.random() * Math.PI * 2;
       const r = maxR * (1.0 + Math.random() * 0.22);
       b.x = Math.cos(a) * r; b.z = Math.sin(a) * r;
-      b.y = 0.5 + (Math.random() < 0.25 ? 1.0 : 0);
+      b.y = 0.5 + (Math.random() < 0.25 ? 1.03 : 0);
       b.rx = (Math.random() - 0.5) * 0.12;
       b.ry = Math.random() * Math.PI * 2;
       b.rz = (Math.random() - 0.5) * 0.12;
     }
   }
-  /* 松弛分离：把水平方向互相穿插的块推开，保证静态布局也不重叠 */
-  for(let _it = 0; _it < 14; _it++){
+  /* 松弛分离（3D）：块与块之间按最小穿透轴推开，保证实体不互相插入 */
+  for(let _it = 0; _it < 12; _it++){
     let _moved = 0;
     for(let _i = 0; _i < out.length; _i++){
       for(let _j = _i + 1; _j < out.length; _j++){
         const _A = out[_i], _B = out[_j];
-        const _dy = _B.y - _A.y;
-        if(_dy > 0.86 || _dy < -0.86) continue;   /* 不同层不处理 */
-        const _dx = _B.x - _A.x, _dz = _B.z - _A.z;
-        const _ox = 0.96 - Math.abs(_dx), _oz = 0.96 - Math.abs(_dz);
-        if(_ox <= 0 || _oz <= 0) continue;
-        const _d = Math.hypot(_dx, _dz) || 0.001;
-        const _push = Math.min(_ox, _oz) * 0.52;
-        const _ux = _dx / _d, _uz = _dz / _d;
-        _A.x -= _ux * _push; _A.z -= _uz * _push;
-        _B.x += _ux * _push; _B.z += _uz * _push;
+        const _dx = _B.x - _A.x, _dy = _B.y - _A.y, _dz = _B.z - _A.z;
+        const _ox = 1.04 - Math.abs(_dx), _oy = 1.04 - Math.abs(_dy), _oz = 1.04 - Math.abs(_dz);
+        if(_ox <= 0 || _oy <= 0 || _oz <= 0) continue;
+        if(_oy <= _ox && _oy <= _oz){
+          const _s = (_dy >= 0 ? 1 : -1) * _oy * 0.5;
+          _A.y -= _s; _B.y += _s;
+        } else if(_ox <= _oz){
+          const _s = (_dx >= 0 ? 1 : -1) * _ox * 0.5;
+          _A.x -= _s; _B.x += _s;
+        } else {
+          const _s = (_dz >= 0 ? 1 : -1) * _oz * 0.5;
+          _A.z -= _s; _B.z += _s;
+        }
         _moved++;
       }
     }
