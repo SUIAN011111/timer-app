@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=180;
+<script>window.__splashHold=true;window.__BUILD_VER=181;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15915,7 +15915,7 @@ var SPACE = [
 ];
 
 /* 每块 10 米 */
-function heightOf(n){ return n * 5; }
+function heightOf(n){ return n * 10; }
 
 /* 阶段文案：按累计高度对应真实山峰 / 大气分层 */
 function updateBlockText(n){
@@ -15984,8 +15984,8 @@ function renderBlocks(force){
   const rect = canvas.getBoundingClientRect();
   if(rect.width < 2 || rect.height < 2) return;
 
-  // 每累计 10 分钟 1 块；不设上限（超过 300 块自动转静态展示）
-  let n = Math.floor(totalAllMs() / 600000);
+  // 每累计 20 分钟 1 块（每块 10 米）；不设上限（超过 300 块自动转静态展示）
+  let n = Math.floor(totalAllMs() / 1200000);
 
   if(!B3D){
     B3D = initB3D(canvas);
@@ -18915,7 +18915,7 @@ setTimeout(function(){
 }, 700);
 
 /* ================= 高度详情（点击积木卡片） ================= */
-function blockCountNow(){ return Math.floor(totalAllMs() / 600000); }
+function blockCountNow(){ return Math.floor(totalAllMs() / 1200000); }
 
 var _ALL_LM = null;
 function allLandmarks(){
