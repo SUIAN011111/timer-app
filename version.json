@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 196,
+  "pageVersion": 197,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "演示块数改为 100 块（按钮文字同步更新）。"
+  "notes": "方块堆物理模块回退到 v100 原版：getBlocks/physTier/updateMesh3D/物理步进/2D渲染全部还原，移除后期加的 simBlocksPhys 覆盖与诊断小字。"
 }
