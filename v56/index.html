@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=175;
+<script>window.__splashHold=true;window.__BUILD_VER=176;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -432,6 +432,7 @@ body.on-stats #page-stats .stats-tabs-wrap{margin-top:0}
 .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
 .bar-v{font-size:9px;color:var(--ink3);margin-bottom:3px;height:12px;font-feature-settings:'tnum' 1}
 .bar-track{flex:1;width:100%;display:flex;align-items:flex-end;background:rgba(150,130,120,.05);border-radius:7px;overflow:hidden}
+.bar-track.empty{background:transparent;border-radius:0;border-bottom:1.5px solid rgba(150,130,120,.16);overflow:visible}
 .bar-fill{width:100%;background:linear-gradient(180deg,#EDC7C1,#DFA9A1);border-radius:7px;transition:height .5s cubic-bezier(.3,1,.5,1)}
 .bar-col.today .bar-fill{background:linear-gradient(180deg,#E8AFA6,#D68F86)}
 .bar-lb{font-size:10px;color:var(--ink3);margin-top:6px}
@@ -16027,6 +16028,10 @@ function togglePause(){
   markSeen();
   save(); renderLight();
 }
+function tagOfTask(id){
+  for(var i = 0; i < db.tasks.length; i++){ if(db.tasks[i].id === id) return db.tasks[i].tag || ''; }
+  return '';
+}
 function stopTimer(){
   if(!db.running) return;
   try{ var _t1 = db.tasks.find(function(x){ return x.id === db.running.t; }); logOp('■ 停止计时｜任务="' + (_t1 ? _t1.name : '') + '"'); }catch(e){}
@@ -16050,7 +16055,7 @@ function stopTimer(){
       }
       break;
     }
-    if(!merged) db.sessions.push({ t:r.t, segs:segs });
+    if(!merged) db.sessions.push({ t:r.t, segs:segs, tg: tagOfTask(r.t) });   /* 存标签快照，删任务后仍可归类 */
   } else {
     toast('不足 1 秒，未计入');
   }
@@ -17611,10 +17616,12 @@ function tagShareHTML(){
   var tagOf = function(id){ for(var k = 0; k < db.tasks.length; k++){ if(db.tasks[k].id === id) return db.tasks[k].tag || ''; } return ''; };
   for(var i = 0; i < db.sessions.length; i++){
     var s = db.sessions[i], dur = recMs(s); if(!dur) continue;
-    var tg = tagOf(s.t) || '未分类';
+    /* 优先用记录时存下的标签快照；任务被删了也还能归类 */
+    var tg = (s.tg != null && s.tg !== '') ? s.tg : tagOf(s.t);
+    if(!tg) tg = '未分类';
     perTag[tg] = (perTag[tg] || 0) + dur; total += dur;
   }
-  if(db.running){ var rd = runningMs(); if(rd){ var tg2 = tagOf(db.running.t) || '未分类'; perTag[tg2] = (perTag[tg2] || 0) + rd; total += rd; } }
+  if(db.running){ var rd = runningMs(); if(rd){ var tg2 = (db.running.tg != null && db.running.tg !== '') ? db.running.tg : tagOf(db.running.t); if(!tg2) tg2 = '未分类'; perTag[tg2] = (perTag[tg2] || 0) + rd; total += rd; } }
   var arr = Object.keys(perTag).map(function(k){ return { k:k, v:perTag[k] }; }).sort(function(a, b){ return b.v - a.v; });
   if(!arr.length || !total) return '';
   var colors = ['#DFA9A1','#D9C0A8','#B9C7D9','#C9B9D9','#A8C7B9','#D9B9C7'];
@@ -17680,8 +17687,13 @@ function renderStatsOv(){
   var bars = '';
   for(var j = 0; j < days.length; j++){
     var d = days[j], hh = Math.max(2, Math.round(d.v / maxv * 100));
-    bars += '<div class="bar-col' + (j === days.length - 1 ? ' today' : '') + '"><div class="bar-v">' + (d.v > 0 ? hm(d.v) : '') + '</div>'
-         + '<div class="bar-track"><div class="bar-fill" style="height:' + hh + '%"></div></div><div class="bar-lb">' + d.lb + '</div></div>';
+    var col = '<div class="bar-col' + (j === days.length - 1 ? ' today' : '') + '"><div class="bar-v">' + (d.v > 0 ? hm(d.v) : '') + '</div>';
+    if(d.v > 0){
+      col += '<div class="bar-track"><div class="bar-fill" style="height:' + hh + '%"></div></div>';
+    } else {
+      col += '<div class="bar-track empty"></div>';   /* 没记录就只留一条底线，不铺灰底 */
+    }
+    bars += col + '<div class="bar-lb">' + d.lb + '</div></div>';
   }
   html += '<div class="card" style="padding:18px 16px 12px"><div class="ov-t">近 7 天</div><div class="bar-chart">' + bars + '</div></div>';
   html += tagShareHTML();

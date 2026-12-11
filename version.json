@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 175,
+  "pageVersion": 176,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "年月滚轮两列各占一半，整块区域吸收触摸不再穿透背景；打开时锁定页面滚动。"
+  "notes": "近7天空数据日只留一条底线不再铺灰底；记录保存标签快照，任务删除后仍能正确归类时间分配。"
 }
