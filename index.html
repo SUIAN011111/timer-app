@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=197;
+<script>window.__splashHold=true;window.__BUILD_VER=198;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15595,17 +15595,51 @@ function toggleStack3D(){
   const n = st.count;
   try{
     if(!st.stack){
-      // 掉落动画没播完就点击：先直接置为最终位置，避免把中途状态记录成"原样"（复原后定格在半空）
+      // 下落没播完就点击：先把物理跑完并同步到稳定位置，避免把中途状态当成"原样"
       if(st.animT0){
         const dmF = st.dummy || new THREE.Object3D();
-        for(let fi2 = 0; fi2 < n; fi2++){
-          const bf = st.blocks[fi2];
-          if(!bf) continue;
-          dmF.position.set(bf.x, bf.y, bf.z);
-          dmF.rotation.set(bf.rx || 0, bf.ry || 0, bf.rz || 0);
-          dmF.scale.setScalar(1);
-          dmF.updateMatrix();
-          st.mesh.setMatrixAt(fi2, dmF.matrix);
+        var _P = window.__phys;
+        if(_P && _P.bodies && _P.bodies.length){
+          try{
+            // 未释放的块立即释放
+            while(_P.releaseIdx < _P.bodies.length){
+              const ridx = _P.releaseIdx++;
+              const nb = _P.bodies[ridx];
+              var rang = Math.random() * Math.PI * 2;
+              nb.position.set(Math.cos(rang) * 0.2, 13 + (ridx % 7) * 1.15, Math.sin(rang) * 0.2);
+              nb.quaternion.set(0, 0, 0, 1);
+              nb.velocity.set(0, 0, 0);
+              nb.angularVelocity.set(0, 0, 0);
+              nb.type = CANNON.Body.DYNAMIC;
+              nb.mass = 1;
+              nb.updateMassProperties();
+              nb.wakeUp();
+            }
+            // 跑物理到稳定（点击一次性开销，30 块约 0.3 秒）
+            var _steps = Math.min(300, 120 + n * 2);
+            for(var _s = 0; _s < _steps; _s++) _P.world.step(1 / 60, 1 / 60, 3);
+          }catch(_e){}
+          // 同步 mesh 到物理稳定位置
+          for(let fi2 = 0; fi2 < n; fi2++){
+            const bb = _P.bodies[fi2];
+            if(!bb) continue;
+            dmF.position.copy(bb.position);
+            dmF.quaternion.copy(bb.quaternion);
+            dmF.scale.setScalar(1);
+            dmF.updateMatrix();
+            st.mesh.setMatrixAt(fi2, dmF.matrix);
+          }
+        } else {
+          // 无物理（静态布局）：用布局最终坐标
+          for(let fi2 = 0; fi2 < n; fi2++){
+            const bf = st.blocks[fi2];
+            if(!bf) continue;
+            dmF.position.set(bf.x, bf.y, bf.z);
+            dmF.rotation.set(bf.rx || 0, bf.ry || 0, bf.rz || 0);
+            dmF.scale.setScalar(1);
+            dmF.updateMatrix();
+            st.mesh.setMatrixAt(fi2, dmF.matrix);
+          }
         }
         st.mesh.instanceMatrix.needsUpdate = true;
         st.animT0 = 0;

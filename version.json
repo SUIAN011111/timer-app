@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 197,
+  "pageVersion": 198,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "方块堆物理模块回退到 v100 原版：getBlocks/physTier/updateMesh3D/物理步进/2D渲染全部还原，移除后期加的 simBlocksPhys 覆盖与诊断小字。"
+  "notes": "修复下落期间点击：先把物理跑完并同步到稳定位置再垒起，复原后回到堆好的形态而不是半空瞬间。"
 }
