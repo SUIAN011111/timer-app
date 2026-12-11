@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 162,
+  "pageVersion": 163,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "统计改版：本周累计卡片可点进「本周统计」子页（含本周/上周/本月/全部累计 + 日历）；明细按月分组折叠。"
+  "notes": "设置页精简：移除自动备份/数据条数/刷新/专注时长；新增「导入恢复数据」子页；删除调试用操作轨迹日志及其存储。首页今日累计样式优化，移除「再学X分钟再高一块」提示。"
 }
