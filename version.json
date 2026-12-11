@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 199,
+  "pageVersion": 200,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "修复物理模式下落中点击：animT0 在物理模式下恒为 0，改为检测物理是否仍在释放/下落，命中则先跑完物理再垒起。"
+  "notes": "首页下落与重播统一：位置由 cannon 逐块轻放算出（零重叠），动画统一走伪下落（块从各自位置上方落下，按顺序逐个），不再用物理沙漏。"
 }
