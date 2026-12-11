@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 149,
+  "pageVersion": 150,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "改为先添加任务再补标签，任务不会再丢；面板打开时屏蔽穿透到任务卡片标签。"
+  "notes": "添加任务改为：后台先建任务不刷新界面，选完标签才统一刷新显示。"
 }

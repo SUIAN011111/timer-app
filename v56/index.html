@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=149;
+<script>window.__splashHold=true;window.__BUILD_VER=150;
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
 window.__afterSplash=[];
 window.__afterSplashRun=function(fn){ if(window.__splashHold){ window.__afterSplash.push(fn); } else { try{ fn(); }catch(e){ console.error(e); } } };
@@ -16608,45 +16608,76 @@ function addTask(){
   const name = (el.value || '').trim();
   logOp('点添加｜输入框="' + name + '"｜已有标签="' + _newTag + '"');
   if(!name){ el.focus(); logOp('→ 名字为空，只聚焦，不弹面板'); return; }
-  /* 先把任务加上（保证不丢），再弹面板补标签 */
-  var newId = doAddTask(name);
-  logOp('先添加任务 id=' + newId + '，再弹面板补标签');
-  if(!newId) return;
-  if(_newTag) return;                     /* 已有标签就不用弹了 */
+
+  /* ① 任务先在数据里建好（不会丢），但界面先不刷新 */
+  var newId = '';
+  try{
+    newId = uid();
+    db.tasks.push({ id:newId, name: name.slice(0,16), tag: _newTag || '' });
+    if(el) el.value = '';
+    save();
+    logOp('任务已建立（界面未刷新）id=' + newId + '｜任务数=' + db.tasks.length);
+  }catch(e){
+    if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
+    return;
+  }
+
+  /* 已经有标签：直接收尾 */
+  if(_newTag){ resetNewTag(); finishAdd(newId); return; }
+
+  /* ② 弹面板选标签，选完再一起刷新显示 */
   var btn = document.getElementById('newTaskTagBtn');
   if(btn && typeof openTagPop === 'function'){
+    var done = false;
     openTagPop(btn, '', function(v){
-      logOp('补标签="' + v + '"');
+      if(done) return; done = true;
+      logOp('选标签="' + v + '"，开始收尾');
       var t = db.tasks.find(function(x){ return x.id === newId; });
-      if(t){
-        t.tag = v || '';
-        save(); renderAll(false);
-        if(typeof toast === 'function') toast(v ? '已添加「' + t.name + '」· ' + v : '已添加「' + t.name + '」');
-      }
+      if(t) t.tag = v || '';
+      save();
+      resetNewTag();
+      finishAdd(newId);
+    }, function(){
+      /* 点空白关闭：不选标签也收尾 */
+      if(done) return; done = true;
+      logOp('点空白关闭，无标签收尾');
+      resetNewTag();
+      finishAdd(newId);
     });
+  } else {
+    resetNewTag();
+    finishAdd(newId);
   }
 }
+
+/* 收尾：这时候才刷新列表、提示、滚到新任务 */
+function finishAdd(id){
+  var t = db.tasks.find(function(x){ return x.id === id; });
+  try{
+    renderAll(false);
+    logOp('✅ 界面已刷新，任务数=' + db.tasks.length);
+    if(typeof toast === 'function'){
+      toast(t ? ('已添加「' + t.name + '」' + (t.tag ? ' · ' + t.tag : '')) : '已添加');
+    }
+    setTimeout(function(){
+      var node = document.querySelector('.swipe-wrap[data-id="' + id + '"]');
+      if(node && node.scrollIntoView) node.scrollIntoView({ block:'center', behavior:'smooth' });
+    }, 160);
+  }catch(e){
+    if(typeof toast==='function') toast('刷新失败：' + (e && e.message ? e.message : e));
+  }
+}
+
 function doAddTask(name){
   try{
-    logOp('doAddTask 入参="' + name + '"｜当前任务数=' + db.tasks.length);
-    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); logOp('→ 名字空，放弃添加'); return ''; }
+    if(!name || !name.trim()){ if(typeof toast==='function') toast('任务名是空的'); return ''; }
     var _nid = uid();
     db.tasks.push({ id:_nid, name: name.slice(0,16), tag: _newTag || '' });
     var el = document.getElementById('newTask');
     if(el) el.value = '';
     resetNewTag();
-    save();
-    renderAll(false);
-    logOp('✅ 添加成功，任务数=' + db.tasks.length);
+    save(); renderAll(false);
     if(typeof toast==='function') toast('已添加「' + name.slice(0,16) + '」');
-    /* 滚到新任务，避免加在列表末尾看不见 */
-    try{
-      var lastId = db.tasks[db.tasks.length - 1].id;
-      setTimeout(function(){
-        var node = document.querySelector('.swipe-wrap[data-id="' + lastId + '"]');
-        if(node && node.scrollIntoView) node.scrollIntoView({ block:'center', behavior:'smooth' });
-      }, 140);
-    }catch(e){}
     return _nid;
   }catch(e){
     if(typeof toast==='function') toast('添加失败：' + (e && e.message ? e.message : e));
