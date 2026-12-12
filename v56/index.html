@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=205;
+<script>window.__splashHold=true;window.__BUILD_VER=206;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15888,7 +15888,7 @@ function updateMesh3D(st, n){
       blocks[_ci].rx = _qe.x; blocks[_ci].ry = _qe.y; blocks[_ci].rz = _qe.z;
     }
   }
-  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const geo = new THREE.BoxGeometry(1.16, 1.16, 1.16);   // 块体略大于格距，视觉上贴合无缝
   const mat = new THREE.MeshLambertMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -18010,7 +18010,7 @@ function drawAchMtn(){
   }
 
   var span = 2 * Math.ceil(Math.sqrt(total / 2)) + 2;   /* 菱形横向格数 */
-  var bw = W / (span * 0.92);
+  var bw = W / (span * 1.02);   // 2D 块宽略大于间距，贴合无缝
   if(bw < 15) bw = 15;
   if(bw > 30) bw = 30;
   var bh = bw * 0.5;
