@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=204;
+<script>window.__splashHold=true;window.__BUILD_VER=205;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15199,9 +15199,9 @@ function getBlocks(n){
   idx = 0; guard = 0;
   while(total < n && guard++ < 100000){ counts[idx]++; total++; idx = (idx + 1) % L; }
 
-  const GAP = 1.36;        // 同层格距：比整齐版松，留出散落缝隙
-  const JIT = 0.13;        // 格内落点抖动半径
-  const MIN_DIST = 1.30;   // 任意两块中心距下限（允许边角轻微咬合，不算穿模）
+  const GAP = 1.22;        // 同层格距：比原版收紧，块更贴合
+  const JIT = 0.09;        // 格内落点抖动半径
+  const MIN_DIST = 1.18;   // 任意两块中心距下限（贴近但不完全重叠）
   const maxCnt = Math.max.apply(null, counts);
   const R = Math.ceil(Math.sqrt(maxCnt / Math.PI)) + 3;
 
@@ -15220,8 +15220,8 @@ function getBlocks(n){
   for(let layer = 0; layer < L; layer++){
     const cnt = counts[layer];
     /* 层间确定性整体偏移：打破竖直成柱的「直线感」，幅度受限，下层仍能托住 */
-    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.52;
-    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.52;
+    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.30;
+    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.30;
     const y0 = accY;
     for(let i = 0; i < cnt; i++){
       const c = cells[i];
@@ -15234,17 +15234,17 @@ function getBlocks(n){
       const r6 = _blkRnd(c.gx + 13, c.gz + 17, s + 6);
       out.push({
         x: c.x + shX + (r1 - 0.5) * 2 * JIT,
-        y: y0 + (r2 - 0.5) * 0.18,
+        y: y0 + (r2 - 0.5) * 0.10,
         z: c.z + shZ + (r3 - 0.5) * 2 * JIT,
-        rx: (r4 - 0.5) * 0.26,
+        rx: (r4 - 0.5) * 0.08,
         ry: r5 * Math.PI * 2,             // 朝向完全随机
-        rz: (r6 - 0.5) * 0.26,
+        rz: (r6 - 0.5) * 0.08,
         ci: Math.floor(_blkRnd(c.gx + 3, c.gz + 3, s + 8) * 6),
         ly: layer,
         oi: i
       });
     }
-    accY += 1.14 + _blkRnd(layer, 41, 9) * 0.16;   // 层距随机，层与层不齐
+    accY += 1.08 + _blkRnd(layer, 41, 9) * 0.06;   // 层距随机，层间贴近
   }
   while(out.length > n) out.pop();
 
