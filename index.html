@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=207;
+<script>window.__splashHold=true;window.__BUILD_VER=208;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15178,121 +15178,103 @@ function _blkRnd(a, b, c){
   return x - Math.floor(x);
 }
 
+function _brm(rx,ry,rz){
+  var cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+  return [[cy*cz,-cy*sz,sy],[sx*sy*cz+cx*sz,-sx*sy*sz+cx*cz,-sx*cy],[-cx*sy*cz+sx*sz,cx*sy*sz+sx*cz,cx*cy]];
+}
+function _bcol(R){ return [[R[0][0],R[1][0],R[2][0]],[R[0][1],R[1][1],R[2][1]],[R[0][2],R[1][2],R[2][2]]]; }
+/* OBB 精确穿透深度（SAT 15 轴）；返回 0 表示分离 */
+function _bsat(A,B,h){
+  var d=[B.x-A.x,B.y-A.y,B.z-A.z];
+  var aA=_bcol(A.R),aB=_bcol(B.R);
+  var axes=[aA[0],aA[1],aA[2],aB[0],aB[1],aB[2]];
+  for(var i=0;i<3;i++)for(var j=0;j<3;j++){
+    var c=[aA[i][1]*aB[j][2]-aA[i][2]*aB[j][1], aA[i][2]*aB[j][0]-aA[i][0]*aB[j][2], aA[i][0]*aB[j][1]-aA[i][1]*aB[j][0]];
+    var l=Math.sqrt(c[0]*c[0]+c[1]*c[1]+c[2]*c[2]); if(l>1e-6) axes.push([c[0]/l,c[1]/l,c[2]/l]);
+  }
+  var mp=Infinity;
+  for(var k=0;k<axes.length;k++){
+    var ax=axes[k];
+    var rA=h*(Math.abs(aA[0][0]*ax[0]+aA[0][1]*ax[1]+aA[0][2]*ax[2])+Math.abs(aA[1][0]*ax[0]+aA[1][1]*ax[1]+aA[1][2]*ax[2])+Math.abs(aA[2][0]*ax[0]+aA[2][1]*ax[1]+aA[2][2]*ax[2]));
+    var rB=h*(Math.abs(aB[0][0]*ax[0]+aB[0][1]*ax[1]+aB[0][2]*ax[2])+Math.abs(aB[1][0]*ax[0]+aB[1][1]*ax[1]+aB[1][2]*ax[2])+Math.abs(aB[2][0]*ax[0]+aB[2][1]*ax[1]+aB[2][2]*ax[2]));
+    var p=rA+rB-Math.abs(d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2]);
+    if(p<=0) return 0;
+    if(p<mp) mp=p;
+  }
+  return mp;
+}
+function _bhE(R,h,i){ var c=_bcol(R); return h*(Math.abs(c[0][i])+Math.abs(c[1][i])+Math.abs(c[2][i])); }
+
 function getBlocks(n){
-  /* p204: 受控随机自然堆叠。
-     骨架仍是「分层圆盘、逐层递减」（保证下宽上窄、整体不失控），但每块的
-       ① 落点：格内抖动 + 每层整体小偏移 + 格排序带噪声（边缘参差、不成网格/直线）
-       ② 朝向：ry 全随机，rx/rz 适度倾斜
-       ③ 层距：逐层随机，同层 y 也带轻微起伏
-     全是确定性随机；分离修正保证任意两块中心距 >= MIN_DIST，杜绝完全重叠与明显穿模；
-     上层格集合为下层子集 + 层间受限偏移，保证每块下方有支撑、不悬空。 */
+  /* v208 自然散落 + 零穿模。
+     立方体 90° 对称，ry 转任意角视觉完全一样，却把水平投影从 1.0 撑到 1.414，是穿模元凶 —— 所以 ry 只取 90° 倍数。
+     「不整齐」改由 rx/rz 倾斜(±6.9°) + 位置错落 + 层间错位实现。
+     每块按顺序落体到最高支撑面（不悬空），再用 OBB SAT 精确检测、沿水平中心连线分离（零穿模、贴合）。 */
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
-  const out = [];
-  // 层数：按立方体堆真实休止角(~35°)收敛，避免堆成又高又尖的锥
-  const L = Math.max(3, Math.round(Math.cbrt(5.5 * Math.max(n, 1)) * 0.70));
-  const weights = []; let wsum = 0;
-  for(let k = 0; k < L; k++){ const w = Math.pow(1 - k / L, 1.8); weights.push(w); wsum += w; }
-  const counts = weights.map(w => Math.max(1, Math.round(w / wsum * n)));
-  let total = 0; for(let i = 0; i < L; i++) total += counts[i];
-  let idx = 0, guard = 0;
-  while(total > n && guard++ < 100000){ if(counts[idx] > 1){ counts[idx]--; total--; } idx = (idx + 1) % L; }
-  idx = 0; guard = 0;
-  while(total < n && guard++ < 100000){ counts[idx]++; total++; idx = (idx + 1) % L; }
-
-  const GAP = 1.02;        // 同层格距：块边长 1.0，间隙 0.02，贴合无缝
-  const JIT = 0.04;        // 格内落点抖动半径
-  const BLK = 1.0;         // 块边长（与 3D 几何严格一致）——轴对齐零重叠的判据
-  const SEP = 1.006;       // 分离目标中心距：略大于边长，避免面贴合时 z-fighting
-  const maxCnt = Math.max.apply(null, counts);
-  const R = Math.ceil(Math.sqrt(maxCnt / Math.PI)) + 3;
-
-  /* 统一的格排序键：噪声由格坐标确定性生成，所有层共用同一套键。
-     counts 逐层递减 → 上层选中的格必为下层选中格的子集，正下方有支撑。 */
-  const cells = [];
-  for(let gx = -R; gx <= R; gx++) for(let gz = -R; gz <= R; gz++){
-    const x = gx * GAP, z = gz * GAP;
-    const nz = _blkRnd(gx, gz, 0);
-    const d = Math.hypot(x, z) + (nz - 0.5) * GAP * 0.62;   // 边缘参差、内部偶有空隙
-    cells.push({gx: gx, gz: gz, x: x, z: z, d: d});
-  }
-  cells.sort(function(a, b){ return a.d - b.d; });
-
-  let accY = 0.5;
-  for(let layer = 0; layer < L; layer++){
-    const cnt = counts[layer];
-    /* 层间确定性整体偏移：打破竖直成柱的「直线感」，幅度受限，下层仍能托住 */
-    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.24;
-    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.24;
-    const y0 = accY;
-    for(let i = 0; i < cnt; i++){
-      const c = cells[i];
-      const s = layer * 131 + i;
-      const r1 = _blkRnd(c.gx, c.gz, s + 1);
-      const r2 = _blkRnd(c.gx + 19, c.gz, s + 2);
-      const r3 = _blkRnd(c.gx, c.gz + 23, s + 3);
-      const r4 = _blkRnd(c.gx + 5, c.gz + 7, s + 4);
-      const r5 = _blkRnd(c.gx + 29, c.gz + 31, s + 5);
-      const r6 = _blkRnd(c.gx + 13, c.gz + 17, s + 6);
-      out.push({
-        x: c.x + shX + (r1 - 0.5) * 2 * JIT,
-        y: y0 + (r2 - 0.5) * 0.02,
-        z: c.z + shZ + (r3 - 0.5) * 2 * JIT,
-        rx: 0,
-        ry: 0,   // 轴对齐：立方体转 90° 倍数视觉等价，彻底消除旋转导致的 AABB 撑大穿模
-        rz: 0,
-        ci: Math.floor(_blkRnd(c.gx + 3, c.gz + 3, s + 8) * 6),
-        ly: layer,
-        oi: i
-      });
+  var S = 1.0, h = 0.5, out = [];
+  var J = 2.9 * Math.pow(Math.max(n,1)/30, 1/3);
+  var rounds = n<=40 ? 120 : (n<=80 ? 100 : (n<=150 ? 70 : (n<=220 ? 60 : 50)));
+  for(var i=0;i<n;i++){
+    var x = (_blkRnd(i,7,17)-0.5)*2*J;
+    var z = (_blkRnd(i,8,17)-0.5)*2*J;
+    var ry = Math.floor(_blkRnd(i,1,17)*4)*Math.PI/2;
+    var rx = (_blkRnd(i,2,17)-0.5)*0.24;
+    var rz = (_blkRnd(i,3,17)-0.5)*0.24;
+    var R = _brm(rx,ry,rz);
+    var b = {x:x, y:0, z:z, R:R, rx:rx, ry:ry, rz:rz};
+    var sup = 0;
+    for(var q=0;q<out.length;q++){
+      var o=out[q];
+      var hxA=_bhE(R,h,0),hzA=_bhE(R,h,2),hxB=_bhE(o.R,h,0),hzB=_bhE(o.R,h,2);
+      var ox=Math.min(x+hxA,o.x+hxB)-Math.max(x-hxA,o.x-hxB);
+      var oz=Math.min(z+hzA,o.z+hzB)-Math.max(z-hzA,o.z-hzB);
+      if(ox>0.45*S && oz>0.45*S){ var t=o.y+_bhE(o.R,h,1); if(t>sup) sup=t; }
     }
-    accY += 1.03;   // 层距 = 块边长 + 0.03，垂直方向贴合不穿模
-  }
-  while(out.length > n) out.pop();
-
-  /* 轴对齐零重叠修正：块不旋转，两个立方体不相交 ⇔ 在 x/y/z 任一轴上中心距 ≥ 边长。
-     对交叠对沿「重叠最浅」的轴推开到 SEP，改动最小、保持贴合；格桶邻域、多轮收敛。
-     数学上保证：任意两块最终满足 max(|dx|,|dy|,|dz|) ≥ SEP > 边长 ⇒ 零穿模。 */
-  for(let pass = 0; pass < 40; pass++){
-    const buckets = new Map();
-    const key = function(b){ return Math.round(b.x / GAP) + ',' + Math.round(b.z / GAP) + ',' + b.ly; };
-    for(let i = 0; i < out.length; i++){
-      const k = key(out[i]);
-      if(!buckets.has(k)) buckets.set(k, []);
-      buckets.get(k).push(i);
-    }
-    let moved = 0;
-    for(let i = 0; i < out.length; i++){
-      const a = out[i];
-      const bx = Math.round(a.x / GAP), bz = Math.round(a.z / GAP), ly = a.ly;
-      for(let dx = -1; dx <= 1; dx++) for(let dz = -1; dz <= 1; dz++) for(let dy = -1; dy <= 1; dy++){
-        const arr = buckets.get((bx + dx) + ',' + (bz + dz) + ',' + (ly + dy));
-        if(!arr) continue;
-        for(let q = 0; q < arr.length; q++){
-          const j = arr[q];
-          if(j <= i) continue;
-          const b = out[j];
-          const adx = Math.abs(b.x - a.x), ady = Math.abs(b.y - a.y), adz = Math.abs(b.z - a.z);
-          if(adx >= SEP || ady >= SEP || adz >= SEP) continue;   // 已在某轴分离
-          const ox = SEP - adx, oy = SEP - ady, oz = SEP - adz;
-          if(oy <= ox && oy <= oz){                 // 竖直最浅：沿 y 拉开（层距够时几乎不触发）
-            const sgn = (b.y >= a.y) ? 1 : -1;
-            a.y -= sgn * oy * 0.5; b.y += sgn * oy * 0.5;
-          }else if(ox <= oz){
-            const sgn = (b.x >= a.x) ? 1 : -1;
-            a.x -= sgn * ox * 0.5; b.x += sgn * ox * 0.5;
-          }else{
-            const sgn = (b.z >= a.z) ? 1 : -1;
-            a.z -= sgn * oz * 0.5; b.z += sgn * oz * 0.5;
-          }
-          moved++;
+    b.y = sup + _bhE(R,h,1);
+    for(var r=0;r<20;r++){
+      var ch=false;
+      for(var q2=0;q2<out.length;q2++){
+        var o2=out[q2], pen=_bsat(b,o2,h);
+        if(pen>0.004){
+          var dx=b.x-o2.x, dz=b.z-o2.z, hl=Math.sqrt(dx*dx+dz*dz)||0.001, push=(pen+0.004)*0.5;
+          b.x+=dx/hl*push; b.z+=dz/hl*push; ch=true;
         }
       }
+      if(!ch) break;
     }
-    if(!moved) break;
+    out.push(b);
   }
-
-  _blocksCache = out;
-  _blocksCacheN = n;
+  for(var round=0; round<rounds; round++){
+    var chg=false;
+    for(var i2=0;i2<out.length;i2++){
+      var a=out[i2]; var sup2=0;
+      for(var j2=0;j2<out.length;j2++){
+        if(j2===i2) continue; var bb=out[j2]; if(bb.y>=a.y) continue;
+        var hxA2=_bhE(a.R,h,0),hzA2=_bhE(a.R,h,2),hxB2=_bhE(bb.R,h,0),hzB2=_bhE(bb.R,h,2);
+        var ox2=Math.min(a.x+hxA2,bb.x+hxB2)-Math.max(a.x-hxA2,bb.x-hxB2);
+        var oz2=Math.min(a.z+hzA2,bb.z+hzB2)-Math.max(a.z-hzA2,bb.z-hzB2);
+        if(ox2>0.45*S && oz2>0.45*S){ var t2=bb.y+_bhE(bb.R,h,1); if(t2>sup2) sup2=t2; }
+      }
+      var ny=sup2+_bhE(a.R,h,1);
+      if(ny<a.y-0.004){ a.y=ny; chg=true; }
+    }
+    for(var i3=0;i3<out.length;i3++)for(var j3=i3+1;j3<out.length;j3++){
+      var pen2=_bsat(out[i3],out[j3],h);
+      if(pen2>0.004){
+        var dx2=out[j3].x-out[i3].x, dz2=out[j3].z-out[i3].z, hl2=Math.sqrt(dx2*dx2+dz2*dz2)||0.001, push2=(pen2+0.004)*0.5;
+        out[i3].x-=dx2/hl2*push2; out[i3].z-=dz2/hl2*push2; out[j3].x+=dx2/hl2*push2; out[j3].z+=dz2/hl2*push2; chg=true;
+      }
+    }
+    if(!chg) break;
+  }
+  for(var i4=0;i4<out.length;i4++){
+    var b4=out[i4];
+    b4.ci = Math.floor(_blkRnd(i4,13,17)*6);
+    b4.ly = Math.floor(b4.y / 1.0);
+    b4.oi = i4;
+  }
+  while(out.length>n) out.pop();
+  _blocksCache = out; _blocksCacheN = n;
   return out;
 }
 
