@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 200,
+  "pageVersion": 204,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "首页下落与重播统一：位置由 cannon 逐块轻放算出（零重叠），动画统一走伪下落（块从各自位置上方落下，按顺序逐个），不再用物理沙漏。"
+  "notes": "v204: 方块落地改为受控随机自然堆叠（分层圆盘骨架+确定性随机落点/朝向/层距+水平分离修正），零完全重叠、零悬空；2D 路径同步打散。"
 }
