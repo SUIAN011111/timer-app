@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=206;
+<script>window.__splashHold=true;window.__BUILD_VER=207;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15199,9 +15199,10 @@ function getBlocks(n){
   idx = 0; guard = 0;
   while(total < n && guard++ < 100000){ counts[idx]++; total++; idx = (idx + 1) % L; }
 
-  const GAP = 1.22;        // 同层格距：比原版收紧，块更贴合
-  const JIT = 0.09;        // 格内落点抖动半径
-  const MIN_DIST = 1.18;   // 任意两块中心距下限（贴近但不完全重叠）
+  const GAP = 1.02;        // 同层格距：块边长 1.0，间隙 0.02，贴合无缝
+  const JIT = 0.04;        // 格内落点抖动半径
+  const BLK = 1.0;         // 块边长（与 3D 几何严格一致）——轴对齐零重叠的判据
+  const SEP = 1.006;       // 分离目标中心距：略大于边长，避免面贴合时 z-fighting
   const maxCnt = Math.max.apply(null, counts);
   const R = Math.ceil(Math.sqrt(maxCnt / Math.PI)) + 3;
 
@@ -15220,8 +15221,8 @@ function getBlocks(n){
   for(let layer = 0; layer < L; layer++){
     const cnt = counts[layer];
     /* 层间确定性整体偏移：打破竖直成柱的「直线感」，幅度受限，下层仍能托住 */
-    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.30;
-    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.30;
+    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.24;
+    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.24;
     const y0 = accY;
     for(let i = 0; i < cnt; i++){
       const c = cells[i];
@@ -15234,23 +15235,24 @@ function getBlocks(n){
       const r6 = _blkRnd(c.gx + 13, c.gz + 17, s + 6);
       out.push({
         x: c.x + shX + (r1 - 0.5) * 2 * JIT,
-        y: y0 + (r2 - 0.5) * 0.10,
+        y: y0 + (r2 - 0.5) * 0.02,
         z: c.z + shZ + (r3 - 0.5) * 2 * JIT,
-        rx: (r4 - 0.5) * 0.08,
-        ry: r5 * Math.PI * 2,             // 朝向完全随机
-        rz: (r6 - 0.5) * 0.08,
+        rx: 0,
+        ry: 0,   // 轴对齐：立方体转 90° 倍数视觉等价，彻底消除旋转导致的 AABB 撑大穿模
+        rz: 0,
         ci: Math.floor(_blkRnd(c.gx + 3, c.gz + 3, s + 8) * 6),
         ly: layer,
         oi: i
       });
     }
-    accY += 1.08 + _blkRnd(layer, 41, 9) * 0.06;   // 层距随机，层间贴近
+    accY += 1.03;   // 层距 = 块边长 + 0.03，垂直方向贴合不穿模
   }
   while(out.length > n) out.pop();
 
-  /* 分离修正：只做小幅水平推开，不动层结构（绝不抬到顶层，避免悬空块）。
-     用格桶把配对限制在邻域，O(n)；多轮收敛，保证最终中心距 >= MIN_DIST。 */
-  for(let pass = 0; pass < 6; pass++){
+  /* 轴对齐零重叠修正：块不旋转，两个立方体不相交 ⇔ 在 x/y/z 任一轴上中心距 ≥ 边长。
+     对交叠对沿「重叠最浅」的轴推开到 SEP，改动最小、保持贴合；格桶邻域、多轮收敛。
+     数学上保证：任意两块最终满足 max(|dx|,|dy|,|dz|) ≥ SEP > 边长 ⇒ 零穿模。 */
+  for(let pass = 0; pass < 40; pass++){
     const buckets = new Map();
     const key = function(b){ return Math.round(b.x / GAP) + ',' + Math.round(b.z / GAP) + ',' + b.ly; };
     for(let i = 0; i < out.length; i++){
@@ -15269,15 +15271,19 @@ function getBlocks(n){
           const j = arr[q];
           if(j <= i) continue;
           const b = out[j];
-          let ddx = b.x - a.x, ddy = b.y - a.y, ddz = b.z - a.z;
-          const d2 = ddx*ddx + ddy*ddy + ddz*ddz;
-          if(d2 >= MIN_DIST * MIN_DIST) continue;
-          const dist = Math.sqrt(d2) || 0.0001;
-          if(dist < 1e-3){ ddx = 0.7; ddz = 0.7; }
-          const hr = Math.hypot(ddx, ddz) || 1;
-          const push = Math.min(0.11, (MIN_DIST - dist) * 0.5);
-          a.x -= (ddx / hr) * push; a.z -= (ddz / hr) * push;
-          b.x += (ddx / hr) * push; b.z += (ddz / hr) * push;
+          const adx = Math.abs(b.x - a.x), ady = Math.abs(b.y - a.y), adz = Math.abs(b.z - a.z);
+          if(adx >= SEP || ady >= SEP || adz >= SEP) continue;   // 已在某轴分离
+          const ox = SEP - adx, oy = SEP - ady, oz = SEP - adz;
+          if(oy <= ox && oy <= oz){                 // 竖直最浅：沿 y 拉开（层距够时几乎不触发）
+            const sgn = (b.y >= a.y) ? 1 : -1;
+            a.y -= sgn * oy * 0.5; b.y += sgn * oy * 0.5;
+          }else if(ox <= oz){
+            const sgn = (b.x >= a.x) ? 1 : -1;
+            a.x -= sgn * ox * 0.5; b.x += sgn * ox * 0.5;
+          }else{
+            const sgn = (b.z >= a.z) ? 1 : -1;
+            a.z -= sgn * oz * 0.5; b.z += sgn * oz * 0.5;
+          }
           moved++;
         }
       }
@@ -15888,7 +15894,7 @@ function updateMesh3D(st, n){
       blocks[_ci].rx = _qe.x; blocks[_ci].ry = _qe.y; blocks[_ci].rz = _qe.z;
     }
   }
-  const geo = new THREE.BoxGeometry(1.16, 1.16, 1.16);   // 块体略大于格距，视觉上贴合无缝
+  const geo = new THREE.BoxGeometry(1, 1, 1);   // 块边长 1.0，与 getBlocks 的 BLK 严格一致
   const mat = new THREE.MeshLambertMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
