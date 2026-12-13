@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=212;
+<script>window.__splashHold=true;window.__BUILD_VER=213;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15290,6 +15290,81 @@ function getBlocks(n){
   return out;
 }
 
+/* ===== v213 严格格点堆叠：零穿模、零悬空 =====
+   规则：
+   1) 层高严格 1.0（块高），层间零缝隙
+   2) 同层格距 1.06，块间水平最小间距 1.02 > 1（不穿模）
+   3) ry 只取 90° 倍数（立方体对称，视觉随机，水平投影仍是 1，不会撑到 1.414）
+   4) rx = rz = 0（不倾斜，避免边缘高低差造成假缝隙）
+   5) 上层点必须是下层已选点的子集（同格点对齐）→ 每块正下方必有块 → 零悬空
+   6) 抖动 ±0.018，保留手工感，不影响上面任何一条 */
+function _shuf(a){
+  const r = a.slice();
+  for(let i = r.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = r[i]; r[i] = r[j]; r[j] = t; }
+  return r;
+}
+function getBlocksStrict(n){
+  if(n === _blocksCacheN && _blocksCache) return _blocksCache;
+  const GAP = 1.06, JIT = 0.018;
+  function pts(r){
+    const a = [];
+    for(let i = -r; i <= r; i++) for(let j = -r; j <= r; j++){
+      if(i*i + j*j <= r*r + 0.1) a.push([i, j]);
+    }
+    return a;
+  }
+  function total(R){ let s = 0; for(let r = 0; r <= R; r++) s += pts(r).length; return s; }
+
+  /* 1) 找最小 R 使 total(R) >= n */
+  let R = 1;
+  while(total(R) < n) R++;
+  /* 2) 若 R 层总数超出太多，改用 R-1 层 + 外环补充（保持底盘宽、层数合理） */
+  let useRing = 0;
+  if(R > 1 && total(R) > n * 1.15){
+    const ringCnt = pts(R).length - pts(R-1).length;
+    if(total(R-1) + ringCnt >= n){
+      R = R - 1;
+      useRing = n - total(R);
+    }
+  }
+  /* 3) 分层：半径 R, R-1, ..., 0，每层完整圆盘（layers[0] 是底层） */
+  const layers = [];
+  for(let r = R; r >= 0; r--) layers.push(pts(r));
+  /* 4) 块数校正：多则从底层外圈删，少则加外环 */
+  const tot = total(R) + useRing;
+  const excess = tot - n;
+  if(excess > 0){
+    layers[0].sort(function(a, b){ return (b[0]*b[0] + b[1]*b[1]) - (a[0]*a[0] + a[1]*a[1]); });
+    layers[0] = layers[0].slice(excess);
+  }
+  if(useRing > 0){
+    const outer = pts(R + 1).filter(function(p){ return p[0]*p[0] + p[1]*p[1] > R*R + 0.1; });
+    layers[0] = layers[0].concat(_shuf(outer).slice(0, useRing));
+  }
+
+  /* 5) 生成块：同层格距 GAP，层高严格 1.0，ry 只取 90° 倍数，rx=rz=0 */
+  const out = [];
+  let ci = 0;
+  for(let k = 0; k < layers.length; k++){
+    const lp = layers[k];
+    for(let m = 0; m < lp.length; m++){
+      out.push({
+        x: lp[m][0] * GAP + (Math.random() - 0.5) * 2 * JIT,
+        y: k + 0.5,
+        z: lp[m][1] * GAP + (Math.random() - 0.5) * 2 * JIT,
+        rx: 0, rz: 0,
+        ry: Math.floor(Math.random() * 4) * Math.PI / 2,
+        ci: ci % 6, ly: k, oi: m
+      });
+      ci++;
+    }
+  }
+  _blocksCacheN = n; _blocksCache = out;
+  return out;
+}
+try{ getBlocks = getBlocksStrict; }catch(e){}
+
+
 /* ---------- 3D ---------- */
 let B3D = null;
 
@@ -15863,7 +15938,8 @@ function updateMesh3D(st, n){
 
   const blocks = getBlocks(n);
   /* 真物理位置：cannon 逐块轻放算好的最终坐标（首页与重播共用同一套，动画走伪下落） */
-  var _physBlk = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
+  /* v213: 用结构化布局 getBlocks（内置最小间距+支撑保证，零穿模零悬空） */
+  var _physBlk = null;
   if(_physBlk && _physBlk.length === n){
     for(var _pi = 0; _pi < n; _pi++){
       blocks[_pi].x = _physBlk[_pi].x;
@@ -15944,7 +16020,8 @@ function updateMesh3D(st, n){
 
   // 实时物理：按块数分档降精度/提速；超过 PHYS_MAX 才降级伪物理
   var tier = physTier(n);
-  var usePhys = !!tier && !_cachedPhys && !(_physBlk && _physBlk.length === n);
+  /* v213: 关闭实时物理，改走「结构化布局 + 物理感下落」，确保零穿模零悬空 */
+  var usePhys = false;
   if(usePhys){
     st.animFrom = -1;
     st.animT0 = 0;

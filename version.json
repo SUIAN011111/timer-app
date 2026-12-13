@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 212,
+  "pageVersion": 213,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "v212: 以 v204 为基座（成就系统最全、实景图内联），方块落下动画按 v200 恢复空中翻滚（spin 7.5）。"
+  "notes": "v213: 方块堆叠改为严格格点算法——零穿模零悬空（层高1.0、格距1.06、ry取90°倍数、上层为下层子集），下落保留 v200 空中翻滚。"
 }
