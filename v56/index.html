@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=213;
+<script>window.__splashHold=true;window.__BUILD_VER=216;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -1218,7 +1218,30 @@ body.on-ach #page-ach .page-hd{display:none}
     if(window.__b3d && window.__b3d.blocks && window.__b3d.count > 0){
       var _st3 = window.__b3d;
       // 有录像：直接回放真实物理过程（沙漏释放 → 堆坡）
-      if(false){
+      if(window.__phys){
+        /* v216: 保留 cannon 物理世界，重置到地下，由主界面重新真实掉落 */
+        try{
+          var _P = window.__phys;
+          for(var _bi = 0; _bi < _P.bodies.length; _bi++){
+            var _bd = _P.bodies[_bi];
+            _bd.position.set(0, -60 - _bi * 1.05, 0);
+            _bd.quaternion.set(0, 0, 0, 1);
+            _bd.velocity.set(0, 0, 0);
+            _bd.angularVelocity.set(0, 0, 0);
+            _bd.type = CANNON.Body.STATIC;
+            _bd.mass = 0;
+            _bd.updateMassProperties();
+            _bd.__frozen = false;
+            _bd.sleepState = 0;
+            _bd.wakeUp();
+          }
+          _P.releaseIdx = 0;
+          _P.lastRelease = performance.now();
+          _P.last = performance.now();
+          _P.snap = null;
+          _P.snapDone = false;
+          window.__blocksSimDone = false;
+        }catch(e){ console.error('phys reset fail', e); }
       } else {
       // 无录像：回到锥形布局，用沙漏伪物理回放（不依赖物理是否跑完）
       try{ window.__phys = null; }catch(e){}
@@ -15596,6 +15619,30 @@ function initB3D(canvas){
       st.mesh.instanceMatrix.needsUpdate = true;
       st.dirty = true;
 
+      /* v216: 物理稳定后按实际位置重新取景（塔再高也不裁切） */
+      if(!P._fitted && P.releaseIdx >= P.bodies.length){
+        var _aw3 = 0;
+        for(var _bj = 0; _bj < P.bodies.length; _bj++){
+          if(P.bodies[_bj].sleepState !== CANNON.Body.SLEEPING) _aw3++;
+        }
+        if(_aw3 === 0){
+          P._fitted = true;
+          var _mnx = 1e9, _mxx = -1e9, _mny = 1e9, _mxy = -1e9, _mnz = 1e9, _mxz = -1e9;
+          for(var _bk = 0; _bk < P.bodies.length; _bk++){
+            var _bp = P.bodies[_bk].position;
+            if(_bp.x < _mnx) _mnx = _bp.x; if(_bp.x > _mxx) _mxx = _bp.x;
+            if(_bp.y < _mny) _mny = _bp.y; if(_bp.y > _mxy) _mxy = _bp.y;
+            if(_bp.z < _mnz) _mnz = _bp.z; if(_bp.z > _mxz) _mxz = _bp.z;
+          }
+          var _sx2 = _mxx - _mnx + 1, _sy2 = _mxy - _mny + 1, _sz2 = _mxz - _mnz + 1;
+          st.center.set((_mnx + _mxx) / 2, (_mny + _mxy) / 2, (_mnz + _mxz) / 2);
+          var _rad2 = 0.5 * Math.sqrt(_sx2 * _sx2 + _sy2 * _sy2 + _sz2 * _sz2);
+          var _fov2 = st.camera.fov * Math.PI / 180;
+          st.dist = _rad2 / Math.tan(_fov2 / 2) * 1.10;
+          st.dirty = true;
+        }
+      }
+
       // 开屏后台模拟：全部释放且全部静止 → 标记完成
       if(window.__splashHold && P.releaseIdx >= P.bodies.length){
         var _aw2 = 0;
@@ -15951,8 +15998,7 @@ function updateMesh3D(st, n){
 
   const blocks = getBlocks(n);
   /* 真物理位置：cannon 逐块轻放算好的最终坐标（首页与重播共用同一套，动画走伪下落） */
-  /* v213: 用结构化布局 getBlocks（内置最小间距+支撑保证，零穿模零悬空） */
-  var _physBlk = null;
+  var _physBlk = (n > 0 && n <= PHYS_2D_MAX) ? simBlocksPhys(n) : null;
   if(_physBlk && _physBlk.length === n){
     for(var _pi = 0; _pi < n; _pi++){
       blocks[_pi].x = _physBlk[_pi].x;
@@ -16033,8 +16079,8 @@ function updateMesh3D(st, n){
 
   // 实时物理：按块数分档降精度/提速；超过 PHYS_MAX 才降级伪物理
   var tier = physTier(n);
-  /* v213: 关闭实时物理，改走「结构化布局 + 物理感下落」，确保零穿模零悬空 */
-  var usePhys = false;
+  /* v216: 启用 cannon 实时物理（用户要求真实物理模块） */
+  var usePhys = !!tier && !_cachedPhys;
   if(usePhys){
     st.animFrom = -1;
     st.animT0 = 0;
@@ -16056,6 +16102,20 @@ function updateMesh3D(st, n){
     var gnd = new CANNON.Body({ mass: 0, material: pmat, shape: new CANNON.Plane() });
     gnd.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     world.addBody(gnd);
+    /* v216: 隐形漏斗围栏 —— 物理自己堆成塔，而不是散一地（不渲染，只做碰撞边界） */
+    try{
+      var _wallR = Math.max(1.9, Math.sqrt(blocks.length) * 0.55);
+      var _segs = 16;
+      for(var _si = 0; _si < _segs; _si++){
+        var _sa = (_si / _segs) * Math.PI * 2;
+        var _sw = 2 * Math.PI * _wallR / _segs * 0.66;
+        var _wall = new CANNON.Body({ mass: 0, material: pmat, shape: new CANNON.Box(new CANNON.Vec3(_sw, 40, 0.32)) });
+        _wall.position.set(Math.cos(_sa) * _wallR, 22, Math.sin(_sa) * _wallR);
+        _wall.quaternion.setFromEuler(0, -_sa, 0);
+        world.addBody(_wall);
+      }
+      window.__wallR = _wallR;
+    }catch(e){}
     var shp = new CANNON.Box(new CANNON.Vec3(0.5, 0.5, 0.5));
     var bodies = [];
     // 全部先藏到地下（错开、不重叠），释放时才瞬移到中心点往下落

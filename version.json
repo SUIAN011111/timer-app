@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 215,
+  "pageVersion": 216,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "v215: 塔形堆叠（扩散半径收窄，H/R≈2.7），相机改包围球取景不再裁切；零穿模零悬空；下落保留 v200 翻滚。"
+  "notes": "v216: 启用 cannon 真实物理（重力+摩擦+休眠），隐形漏斗围栏约束成塔，相机按实际位置取景；下落为真实碰撞堆叠。"
 }
