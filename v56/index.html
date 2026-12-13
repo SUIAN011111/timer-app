@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__splashHold=true;window.__BUILD_VER=210;
+<script>window.__splashHold=true;window.__BUILD_VER=212;
 /* 清理历史调试数据（旧版轨迹日志） */
 try{ localStorage.removeItem('__trace_v1'); }catch(e){}
 window.__blocksSimDone=false;window.__splashBuildStarted=false;window.__buildReady=false;
@@ -15178,108 +15178,115 @@ function _blkRnd(a, b, c){
   return x - Math.floor(x);
 }
 
-function _brm(rx,ry,rz){
-  var cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
-  return [[cy*cz,-cy*sz,sy],[sx*sy*cz+cx*sz,-sx*sy*sz+cx*cz,-sx*cy],[-cx*sy*cz+sx*sz,cx*sy*sz+sx*cz,cx*cy]];
-}
-function _bcol(R){ return [[R[0][0],R[1][0],R[2][0]],[R[0][1],R[1][1],R[2][1]],[R[0][2],R[1][2],R[2][2]]]; }
-/* OBB 精确穿透深度（SAT 15 轴）；返回 0 表示分离 */
-function _bsat(A,B,h){
-  var d=[B.x-A.x,B.y-A.y,B.z-A.z];
-  var aA=_bcol(A.R),aB=_bcol(B.R);
-  var axes=[aA[0],aA[1],aA[2],aB[0],aB[1],aB[2]];
-  for(var i=0;i<3;i++)for(var j=0;j<3;j++){
-    var c=[aA[i][1]*aB[j][2]-aA[i][2]*aB[j][1], aA[i][2]*aB[j][0]-aA[i][0]*aB[j][2], aA[i][0]*aB[j][1]-aA[i][1]*aB[j][0]];
-    var l=Math.sqrt(c[0]*c[0]+c[1]*c[1]+c[2]*c[2]); if(l>1e-6) axes.push([c[0]/l,c[1]/l,c[2]/l]);
-  }
-  var mp=Infinity;
-  for(var k=0;k<axes.length;k++){
-    var ax=axes[k];
-    var rA=h*(Math.abs(aA[0][0]*ax[0]+aA[0][1]*ax[1]+aA[0][2]*ax[2])+Math.abs(aA[1][0]*ax[0]+aA[1][1]*ax[1]+aA[1][2]*ax[2])+Math.abs(aA[2][0]*ax[0]+aA[2][1]*ax[1]+aA[2][2]*ax[2]));
-    var rB=h*(Math.abs(aB[0][0]*ax[0]+aB[0][1]*ax[1]+aB[0][2]*ax[2])+Math.abs(aB[1][0]*ax[0]+aB[1][1]*ax[1]+aB[1][2]*ax[2])+Math.abs(aB[2][0]*ax[0]+aB[2][1]*ax[1]+aB[2][2]*ax[2]));
-    var p=rA+rB-Math.abs(d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2]);
-    if(p<=0) return 0;
-    if(p<mp) mp=p;
-  }
-  return mp;
-}
-function _bhE(R,h,i){ var c=_bcol(R); return h*(Math.abs(c[0][i])+Math.abs(c[1][i])+Math.abs(c[2][i])); }
-
 function getBlocks(n){
-  if(_physBlocks && _physN === n) return _physBlocks;
-  /* v208 自然散落 + 零穿模。
-     立方体 90° 对称，ry 转任意角视觉完全一样，却把水平投影从 1.0 撑到 1.414，是穿模元凶 —— 所以 ry 只取 90° 倍数。
-     「不整齐」改由 rx/rz 倾斜(±6.9°) + 位置错落 + 层间错位实现。
-     每块按顺序落体到最高支撑面（不悬空），再用 OBB SAT 精确检测、沿水平中心连线分离（零穿模、贴合）。 */
+  /* p204: 受控随机自然堆叠。
+     骨架仍是「分层圆盘、逐层递减」（保证下宽上窄、整体不失控），但每块的
+       ① 落点：格内抖动 + 每层整体小偏移 + 格排序带噪声（边缘参差、不成网格/直线）
+       ② 朝向：ry 全随机，rx/rz 适度倾斜
+       ③ 层距：逐层随机，同层 y 也带轻微起伏
+     全是确定性随机；分离修正保证任意两块中心距 >= MIN_DIST，杜绝完全重叠与明显穿模；
+     上层格集合为下层子集 + 层间受限偏移，保证每块下方有支撑、不悬空。 */
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
-  var S = 1.0, h = 0.5, out = [];
-  var J = 2.9 * Math.pow(Math.max(n,1)/30, 1/3);
-  var rounds = n<=40 ? 220 : (n<=80 ? 180 : (n<=150 ? 140 : (n<=220 ? 110 : 90)));
-  for(var i=0;i<n;i++){
-    var x = (_blkRnd(i,7,17)-0.5)*2*J;
-    var z = (_blkRnd(i,8,17)-0.5)*2*J;
-    var ry = _blkRnd(i,1,17)*Math.PI*2;   // 任意朝向：自然不整齐（配 OBB 精确分离保证不穿模）
-    var rx = (_blkRnd(i,2,17)-0.5)*0.24;
-    var rz = (_blkRnd(i,3,17)-0.5)*0.24;
-    var R = _brm(rx,ry,rz);
-    var b = {x:x, y:0, z:z, R:R, rx:rx, ry:ry, rz:rz};
-    var sup = 0;
-    for(var q=0;q<out.length;q++){
-      var o=out[q];
-      var hxA=_bhE(R,h,0),hzA=_bhE(R,h,2),hxB=_bhE(o.R,h,0),hzB=_bhE(o.R,h,2);
-      var ox=Math.min(x+hxA,o.x+hxB)-Math.max(x-hxA,o.x-hxB);
-      var oz=Math.min(z+hzA,o.z+hzB)-Math.max(z-hzA,o.z-hzB);
-      if(ox>0.45*S && oz>0.45*S){ var t=o.y+_bhE(o.R,h,1); if(t>sup) sup=t; }
+  const out = [];
+  // 层数：按立方体堆真实休止角(~35°)收敛，避免堆成又高又尖的锥
+  const L = Math.max(3, Math.round(Math.cbrt(5.5 * Math.max(n, 1)) * 0.70));
+  const weights = []; let wsum = 0;
+  for(let k = 0; k < L; k++){ const w = Math.pow(1 - k / L, 1.8); weights.push(w); wsum += w; }
+  const counts = weights.map(w => Math.max(1, Math.round(w / wsum * n)));
+  let total = 0; for(let i = 0; i < L; i++) total += counts[i];
+  let idx = 0, guard = 0;
+  while(total > n && guard++ < 100000){ if(counts[idx] > 1){ counts[idx]--; total--; } idx = (idx + 1) % L; }
+  idx = 0; guard = 0;
+  while(total < n && guard++ < 100000){ counts[idx]++; total++; idx = (idx + 1) % L; }
+
+  const GAP = 1.36;        // 同层格距：比整齐版松，留出散落缝隙
+  const JIT = 0.13;        // 格内落点抖动半径
+  const MIN_DIST = 1.30;   // 任意两块中心距下限（允许边角轻微咬合，不算穿模）
+  const maxCnt = Math.max.apply(null, counts);
+  const R = Math.ceil(Math.sqrt(maxCnt / Math.PI)) + 3;
+
+  /* 统一的格排序键：噪声由格坐标确定性生成，所有层共用同一套键。
+     counts 逐层递减 → 上层选中的格必为下层选中格的子集，正下方有支撑。 */
+  const cells = [];
+  for(let gx = -R; gx <= R; gx++) for(let gz = -R; gz <= R; gz++){
+    const x = gx * GAP, z = gz * GAP;
+    const nz = _blkRnd(gx, gz, 0);
+    const d = Math.hypot(x, z) + (nz - 0.5) * GAP * 0.62;   // 边缘参差、内部偶有空隙
+    cells.push({gx: gx, gz: gz, x: x, z: z, d: d});
+  }
+  cells.sort(function(a, b){ return a.d - b.d; });
+
+  let accY = 0.5;
+  for(let layer = 0; layer < L; layer++){
+    const cnt = counts[layer];
+    /* 层间确定性整体偏移：打破竖直成柱的「直线感」，幅度受限，下层仍能托住 */
+    const shX = (_blkRnd(layer, 7, 3) - 0.5) * 0.52;
+    const shZ = (_blkRnd(layer, 11, 5) - 0.5) * 0.52;
+    const y0 = accY;
+    for(let i = 0; i < cnt; i++){
+      const c = cells[i];
+      const s = layer * 131 + i;
+      const r1 = _blkRnd(c.gx, c.gz, s + 1);
+      const r2 = _blkRnd(c.gx + 19, c.gz, s + 2);
+      const r3 = _blkRnd(c.gx, c.gz + 23, s + 3);
+      const r4 = _blkRnd(c.gx + 5, c.gz + 7, s + 4);
+      const r5 = _blkRnd(c.gx + 29, c.gz + 31, s + 5);
+      const r6 = _blkRnd(c.gx + 13, c.gz + 17, s + 6);
+      out.push({
+        x: c.x + shX + (r1 - 0.5) * 2 * JIT,
+        y: y0 + (r2 - 0.5) * 0.18,
+        z: c.z + shZ + (r3 - 0.5) * 2 * JIT,
+        rx: (r4 - 0.5) * 0.26,
+        ry: r5 * Math.PI * 2,             // 朝向完全随机
+        rz: (r6 - 0.5) * 0.26,
+        ci: Math.floor(_blkRnd(c.gx + 3, c.gz + 3, s + 8) * 6),
+        ly: layer,
+        oi: i
+      });
     }
-    b.y = sup + _bhE(R,h,1);
-    for(var r=0;r<40;r++){
-      var ch=false;
-      for(var q2=0;q2<out.length;q2++){
-        var o2=out[q2], pen=_bsat(b,o2,h);
-        if(pen>0.004){
-          var dx=b.x-o2.x, dz=b.z-o2.z, hl=Math.sqrt(dx*dx+dz*dz), push=(pen+0.004)*0.5;
-          if(hl>0.05){ b.x+=dx/hl*push; b.z+=dz/hl*push; }
-          else { b.y+=pen+0.008; }
-          ch=true;
+    accY += 1.14 + _blkRnd(layer, 41, 9) * 0.16;   // 层距随机，层与层不齐
+  }
+  while(out.length > n) out.pop();
+
+  /* 分离修正：只做小幅水平推开，不动层结构（绝不抬到顶层，避免悬空块）。
+     用格桶把配对限制在邻域，O(n)；多轮收敛，保证最终中心距 >= MIN_DIST。 */
+  for(let pass = 0; pass < 6; pass++){
+    const buckets = new Map();
+    const key = function(b){ return Math.round(b.x / GAP) + ',' + Math.round(b.z / GAP) + ',' + b.ly; };
+    for(let i = 0; i < out.length; i++){
+      const k = key(out[i]);
+      if(!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(i);
+    }
+    let moved = 0;
+    for(let i = 0; i < out.length; i++){
+      const a = out[i];
+      const bx = Math.round(a.x / GAP), bz = Math.round(a.z / GAP), ly = a.ly;
+      for(let dx = -1; dx <= 1; dx++) for(let dz = -1; dz <= 1; dz++) for(let dy = -1; dy <= 1; dy++){
+        const arr = buckets.get((bx + dx) + ',' + (bz + dz) + ',' + (ly + dy));
+        if(!arr) continue;
+        for(let q = 0; q < arr.length; q++){
+          const j = arr[q];
+          if(j <= i) continue;
+          const b = out[j];
+          let ddx = b.x - a.x, ddy = b.y - a.y, ddz = b.z - a.z;
+          const d2 = ddx*ddx + ddy*ddy + ddz*ddz;
+          if(d2 >= MIN_DIST * MIN_DIST) continue;
+          const dist = Math.sqrt(d2) || 0.0001;
+          if(dist < 1e-3){ ddx = 0.7; ddz = 0.7; }
+          const hr = Math.hypot(ddx, ddz) || 1;
+          const push = Math.min(0.11, (MIN_DIST - dist) * 0.5);
+          a.x -= (ddx / hr) * push; a.z -= (ddz / hr) * push;
+          b.x += (ddx / hr) * push; b.z += (ddz / hr) * push;
+          moved++;
         }
       }
-      if(!ch) break;
     }
-    out.push(b);
+    if(!moved) break;
   }
-  for(var round=0; round<rounds; round++){
-    var chg=false;
-    for(var i2=0;i2<out.length;i2++){
-      var a=out[i2]; var sup2=0;
-      for(var j2=0;j2<out.length;j2++){
-        if(j2===i2) continue; var bb=out[j2]; if(bb.y>=a.y) continue;
-        var hxA2=_bhE(a.R,h,0),hzA2=_bhE(a.R,h,2),hxB2=_bhE(bb.R,h,0),hzB2=_bhE(bb.R,h,2);
-        var ox2=Math.min(a.x+hxA2,bb.x+hxB2)-Math.max(a.x-hxA2,bb.x-hxB2);
-        var oz2=Math.min(a.z+hzA2,bb.z+hzB2)-Math.max(a.z-hzA2,bb.z-hzB2);
-        if(ox2>0.45*S && oz2>0.45*S){ var t2=bb.y+_bhE(bb.R,h,1); if(t2>sup2) sup2=t2; }
-      }
-      var ny=sup2+_bhE(a.R,h,1);
-      if(ny<a.y-0.004){ a.y=ny; chg=true; }
-    }
-    for(var i3=0;i3<out.length;i3++)for(var j3=i3+1;j3<out.length;j3++){
-      var pen2=_bsat(out[i3],out[j3],h);
-      if(pen2>0.004){
-        var dx2=out[j3].x-out[i3].x, dz2=out[j3].z-out[i3].z, hl2=Math.sqrt(dx2*dx2+dz2*dz2), push2=(pen2+0.004)*0.5;
-        if(hl2>0.05){ out[i3].x-=dx2/hl2*push2; out[i3].z-=dz2/hl2*push2; out[j3].x+=dx2/hl2*push2; out[j3].z+=dz2/hl2*push2; }
-        else { var up2=(out[i3].y>=out[j3].y)?out[i3]:out[j3]; up2.y+=pen2+0.008; }
-        chg=true;
-      }
-    }
-    if(!chg) break;
-  }
-  for(var i4=0;i4<out.length;i4++){
-    var b4=out[i4];
-    b4.ci = Math.floor(_blkRnd(i4,13,17)*6);
-    b4.ly = Math.floor(b4.y / 1.0);
-    b4.oi = i4;
-  }
-  while(out.length>n) out.pop();
-  _blocksCache = out; _blocksCacheN = n;
+
+  _blocksCache = out;
+  _blocksCacheN = n;
   return out;
 }
 
@@ -15619,7 +15626,7 @@ function initB3D(canvas){
           const sz0 = _sz0i;
           dm.position.set(sx0 + (b.x - sx0) * kxz, b.y + yOff, sz0 + (b.z - sz0) * kxz);
           // 下落保持朝向基本稳定，仅轻微姿态调整；落地后靠自然倾斜静止，不做空中翻滚
-          const spin = (1 - kk) * 0.55;
+          const spin = (1 - kk) * 7.5;
           dm.rotation.set((b.rx || 0) * kk, (b.ry || 0) + spin, (b.rz || 0) * kk);
           dm.scale.setScalar(1);
           dm.updateMatrix();
@@ -15881,7 +15888,7 @@ function updateMesh3D(st, n){
       blocks[_ci].rx = _qe.x; blocks[_ci].ry = _qe.y; blocks[_ci].rz = _qe.z;
     }
   }
-  const geo = new THREE.BoxGeometry(1, 1, 1);   // 块边长 1.0，与 getBlocks 的 BLK 严格一致
+  const geo = new THREE.BoxGeometry(1, 1, 1);
   const mat = new THREE.MeshLambertMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -16250,124 +16257,6 @@ function renderBlocks2D(n){
 }
 
 /* ---------- 对外入口 ---------- */
-
-/* ===== v209 真物理布局：cannon 分帧模拟 + 本地缓存 =====
-   手机跑完整物理慢，所以每帧只花 ~10ms 推进，不卡界面；结果存 localStorage，下次秒开。 */
-var _physBlocks = null, _physN = -1, _physJob = null;
-
-function loadPhysCache(n){
-  try{
-    var s = localStorage.getItem('phys_v209_' + n);
-    if(!s) return null;
-    var a = JSON.parse(s);
-    if(!a || a.length !== n) return null;
-    var out = [];
-    for(var i=0;i<a.length;i++){ var o=a[i];
-      out.push({x:o[0],y:o[1],z:o[2],rx:o[3],ry:o[4],rz:o[5],ci:o[6],ly:o[7],oi:o[8]}); }
-    return out;
-  }catch(e){ return null; }
-}
-function savePhysCache(n, blocks){
-  try{
-    var a = [];
-    for(var i=0;i<blocks.length;i++){ var b=blocks[i];
-      a.push([Math.round(b.x*1000)/1000, Math.round(b.y*1000)/1000, Math.round(b.z*1000)/1000,
-        Math.round(b.rx*10000)/10000, Math.round(b.ry*10000)/10000, Math.round(b.rz*10000)/10000,
-        b.ci, b.ly, b.oi]); }
-    localStorage.setItem('phys_v209_' + n, JSON.stringify(a));
-  }catch(e){}
-}
-function physSpawn(job){
-  var C=job.C, h=job.h;
-  var ang=Math.random()*Math.PI*2, rad=Math.random()*0.45;
-  var b=new C.Body({mass:1, material:job.mat, shape:new C.Box(new C.Vec3(h,h,h)),
-    position:new C.Vec3(Math.cos(ang)*rad, job.topY+0.8, Math.sin(ang)*rad),
-    linearDamping:0.08, angularDamping:0.25});
-  b.quaternion.setFromEuler((Math.random()-0.5)*0.25, Math.random()*Math.PI*2, (Math.random()-0.5)*0.25);
-  job.world.addBody(b); job.bodies.push(b); job.settle=0;
-}
-function physClamp(job){
-  for(var k=0;k<job.bodies.length;k++){
-    var bb=job.bodies[k], r=Math.sqrt(bb.position.x*bb.position.x+bb.position.z*bb.position.z);
-    if(r>job.Rmax){ var s=job.Rmax/r; bb.position.x*=s; bb.position.z*=s; bb.velocity.x*=0.3; bb.velocity.z*=0.3; }
-  }
-}
-function physTick(job){
-  var t0=performance.now(), SETTLE=26, TAIL=120;
-  while(performance.now()-t0 < 10){
-    if(job.bodies.length < job.n){
-      job.world.step(job.dt); physClamp(job); job.settle++;
-      if(job.settle >= SETTLE){
-        var m=-Infinity;
-        for(var q=0;q<job.bodies.length;q++){ var y=job.bodies[q].position.y+job.h; if(y>m)m=y; }
-        job.topY=m; physSpawn(job);
-      }
-    } else {
-      job.world.step(job.dt); physClamp(job); job.tail++;
-      if(job.tail >= TAIL){ physFinish(job); return; }
-    }
-  }
-  if(job.cancel) return;
-  requestAnimationFrame(function(){ physTick(job); });
-}
-function physFinish(job){
-  var out=[], C=job.C;
-  for(var i=0;i<job.bodies.length;i++){
-    var b=job.bodies[i], e=new C.Vec3();
-    b.quaternion.toEuler(e);
-    out.push({x:b.position.x, y:b.position.y, z:b.position.z, rx:e.x, ry:e.y, rz:e.z,
-      ci:Math.floor(_blkRnd(i,13,17)*6), ly:Math.floor(b.position.y), oi:i});
-  }
-  savePhysCache(job.n, out);
-  if(_physJob === job) _physJob = null;
-  for(var c=0;c<job.cbs.length;c++){ try{ job.cbs[c](out); }catch(e2){} }
-}
-function startPhys(n, cb){
-  if(_physJob && _physJob.n === n){ _physJob.cbs.push(cb); return; }
-  if(!window.CANNON){ cb(null); return; }
-  if(_physJob){ _physJob.cancel = true; _physJob = null; }
-  var C = window.CANNON;
-  var world = new C.World({gravity:new C.Vec3(0,-9.82,0)});
-  world.broadphase = new C.SAPBroadphase(world);
-  world.solver.iterations = 16;
-  world.allowSleep = true;
-  var mat = new C.Material('b');
-  world.addContactMaterial(new C.ContactMaterial(mat,mat,{friction:0.9, restitution:0.0}));
-  var gnd = new C.Body({mass:0, material:mat, shape:new C.Plane()});
-  gnd.quaternion.setFromEuler(-Math.PI/2,0,0);
-  world.addBody(gnd);
-  var job = {n:n, C:C, world:world, bodies:[], mat:mat, h:0.5, dt:1/60, topY:0.5,
-    Rmax:Math.sqrt(n)+1.5, settle:0, tail:0, cbs:[cb], cancel:false};
-  _physJob = job;
-  physSpawn(job);
-  requestAnimationFrame(function(){ physTick(job); });
-}
-function applyPhysBlocks(blocks){
-  if(!B3D || !B3D.mesh || !B3D.mesh.count || B3D.mesh.count !== blocks.length) return;
-  var dummy = B3D.dummy || new THREE.Object3D();
-  var minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9,maxY=0;
-  for(var i=0;i<blocks.length;i++){
-    var b=blocks[i];
-    dummy.position.set(b.x,b.y,b.z);
-    dummy.rotation.set(b.rx||0,b.ry||0,b.rz||0);
-    dummy.updateMatrix();
-    B3D.mesh.setMatrixAt(i, dummy.matrix);
-    if(b.x<minX)minX=b.x; if(b.x>maxX)maxX=b.x;
-    if(b.z<minZ)minZ=b.z; if(b.z>maxZ)maxZ=b.z;
-    if(b.y+0.5>maxY)maxY=b.y+0.5;
-  }
-  B3D.mesh.instanceMatrix.needsUpdate = true;
-  B3D.blocks = blocks;
-  B3D.animT0 = 0; B3D.animFrom = -1;
-  if(isFinite(minX)&&isFinite(maxX)&&isFinite(maxY)){
-    var cx=(minX+maxX)/2, cz=(minZ+maxZ)/2;
-    var span=Math.max(maxX-minX, maxZ-minZ, maxY);
-    B3D.center.set(cx, maxY*0.45, cz);
-    B3D.dist = Math.max(12, Math.min(60, span*1.55));
-    B3D.dirty = true;
-  }
-}
-
 function renderBlocks(force){
   const canvas = document.getElementById('blockCanvas');
   if(!canvas) return;
@@ -18121,7 +18010,7 @@ function drawAchMtn(){
   }
 
   var span = 2 * Math.ceil(Math.sqrt(total / 2)) + 2;   /* 菱形横向格数 */
-  var bw = W / (span * 1.02);   // 2D 块宽略大于间距，贴合无缝
+  var bw = W / (span * 0.92);
   if(bw < 15) bw = 15;
   if(bw > 30) bw = 30;
   var bh = bw * 0.5;

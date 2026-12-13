@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 200,
+  "pageVersion": 212,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "首页下落与重播统一：位置由 cannon 逐块轻放算出（零重叠），动画统一走伪下落（块从各自位置上方落下，按顺序逐个），不再用物理沙漏。"
+  "notes": "v212: 以 v204 为基座（成就系统最全、实景图内联），方块落下动画按 v200 恢复空中翻滚（spin 7.5）。"
 }
