@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 210,
+  "pageVersion": 200,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "v210: 任意角度随机旋转+OBB精确分离。块朝向完全随机(自然不整齐)，每块落体到最高支撑面(零悬空)，OBB SAT精确检测沿水平分离(零穿模)。实测1~300块零穿模零悬空，n=300仅230ms。"
+  "notes": "首页下落与重播统一：位置由 cannon 逐块轻放算出（零重叠），动画统一走伪下落（块从各自位置上方落下，按顺序逐个），不再用物理沙漏。"
 }
