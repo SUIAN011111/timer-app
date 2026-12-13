@@ -15305,62 +15305,75 @@ function _shuf(a){
 }
 function getBlocksStrict(n){
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
-  const GAP = 1.06, JIT = 0.018;
-  function pts(r){
-    const a = [];
-    for(let i = -r; i <= r; i++) for(let j = -r; j <= r; j++){
-      if(i*i + j*j <= r*r + 0.1) a.push([i, j]);
+  const blocks = [];
+  /* 扩散半径随 n 缓慢增长，H/R 稳定在 1.4 左右（像山，不针塔也不大饼） */
+  const spreadK = 0.85 * Math.pow(Math.max(n, 1), -1 / 6);
+  const SPREAD = Math.sqrt(Math.max(n, 1)) * spreadK;
+  const CAND = 10, T = 2.0, SUP = 0.72;
+  /* 空间哈希：1×1 桶，查 3×3 邻域 */
+  const grid = new Map();
+  function bkey(ix, iz){ return ix + ',' + iz; }
+  /* 评估一个落点：返回 y（必然不穿模）+ 是否有足够支撑 */
+  function evalPoint(x, z){
+    let top = 0, supTop = -1;
+    const ix = Math.floor(x), iz = Math.floor(z);
+    for(let dx = -1; dx <= 1; dx++) for(let dz = -1; dz <= 1; dz++){
+      const arr = grid.get(bkey(ix + dx, iz + dz));
+      if(!arr) continue;
+      for(let m = 0; m < arr.length; m++){
+        const b = arr[m];
+        const ax = Math.abs(b.x - x), az = Math.abs(b.z - z);
+        if(ax < 1.0 && az < 1.0){
+          const t = b.y + 0.5;
+          if(t > top) top = t;
+          if(ax <= SUP && az <= SUP && t > supTop) supTop = t;
+        }
+      }
     }
-    return a;
+    const y = top + 0.5;
+    /* 有支撑：落地，或最高顶面本身是「重叠≥28%」的块 */
+    const ok = (top === 0) || (Math.abs(supTop - top) < 1e-9);
+    return { y: y, ok: ok };
   }
-  function total(R){ let s = 0; for(let r = 0; r <= R; r++) s += pts(r).length; return s; }
-
-  /* 1) 找最小 R 使 total(R) >= n */
-  let R = 1;
-  while(total(R) < n) R++;
-  /* 2) 若 R 层总数超出太多，改用 R-1 层 + 外环补充（保持底盘宽、层数合理） */
-  let useRing = 0;
-  if(R > 1 && total(R) > n * 1.15){
-    const ringCnt = pts(R).length - pts(R-1).length;
-    if(total(R-1) + ringCnt >= n){
-      R = R - 1;
-      useRing = n - total(R);
+  for(let i = 0; i < n; i++){
+    let bx = 0, bz = 0, bY = 0.5, bScore = Infinity, found = false;
+    for(let t = 0; t < CAND; t++){
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * SPREAD;
+      const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+      const r = evalPoint(x, z);
+      if(!r.ok) continue;
+      const score = r.y + Math.random() * T;
+      if(score < bScore){ bScore = score; bx = x; bz = z; bY = r.y; found = true; }
     }
-  }
-  /* 3) 分层：半径 R, R-1, ..., 0，每层完整圆盘（layers[0] 是底层） */
-  const layers = [];
-  for(let r = R; r >= 0; r--) layers.push(pts(r));
-  /* 4) 块数校正：多则从底层外圈删，少则加外环 */
-  const tot = total(R) + useRing;
-  const excess = tot - n;
-  if(excess > 0){
-    layers[0].sort(function(a, b){ return (b[0]*b[0] + b[1]*b[1]) - (a[0]*a[0] + a[1]*a[1]); });
-    layers[0] = layers[0].slice(excess);
-  }
-  if(useRing > 0){
-    const outer = pts(R + 1).filter(function(p){ return p[0]*p[0] + p[1]*p[1] > R*R + 0.1; });
-    layers[0] = layers[0].concat(_shuf(outer).slice(0, useRing));
-  }
-
-  /* 5) 生成块：同层格距 GAP，层高严格 1.0，ry 只取 90° 倍数，rx=rz=0 */
-  const out = [];
-  let ci = 0;
-  for(let k = 0; k < layers.length; k++){
-    const lp = layers[k];
-    for(let m = 0; m < lp.length; m++){
-      out.push({
-        x: lp[m][0] * GAP + (Math.random() - 0.5) * 2 * JIT,
-        y: k + 0.5,
-        z: lp[m][1] * GAP + (Math.random() - 0.5) * 2 * JIT,
-        rx: 0, rz: 0,
-        ry: Math.floor(Math.random() * 4) * Math.PI / 2,
-        ci: ci % 6, ly: k, oi: m
-      });
-      ci++;
+    if(!found){
+      /* 兜底：中心点逐层抬高，保证不重叠 */
+      bx = 0; bz = 0; bY = evalPoint(0, 0).y;
+      let guard = 0;
+      while(guard++ < 200){
+        let bad = false;
+        for(let m = 0; m < blocks.length; m++){
+          const b = blocks[m];
+          if(Math.abs(b.x) < 1 && Math.abs(b.y - bY) < 1 && Math.abs(b.z) < 1){ bad = true; break; }
+        }
+        if(!bad) break;
+        bY += 0.5;
+      }
     }
+    const blk = {
+      x: bx, y: bY, z: bz,
+      rx: 0, rz: 0,
+      ry: Math.floor(Math.random() * 4) * Math.PI / 2,
+      ci: i % 6, ly: Math.round(bY - 0.5), oi: i
+    };
+    blocks.push(blk);
+    const kk = bkey(Math.floor(bx), Math.floor(bz));
+    let arr = grid.get(kk);
+    if(!arr){ arr = []; grid.set(kk, arr); }
+    arr.push(blk);
   }
-  _blocksCacheN = n; _blocksCache = out;
-  return out;
+  _blocksCacheN = n; _blocksCache = blocks;
+  return blocks;
 }
 try{ getBlocks = getBlocksStrict; }catch(e){}
 
