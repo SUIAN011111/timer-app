@@ -15307,7 +15307,7 @@ function getBlocksStrict(n){
   if(n === _blocksCacheN && _blocksCache) return _blocksCache;
   const blocks = [];
   /* 扩散半径随 n 缓慢增长，H/R 稳定在 1.4 左右（像山，不针塔也不大饼） */
-  const spreadK = 0.85 * Math.pow(Math.max(n, 1), -1 / 6);
+  const spreadK = 0.68 * Math.pow(Math.max(n, 1), -1 / 6);
   const SPREAD = Math.sqrt(Math.max(n, 1)) * spreadK;
   const CAND = 10, T = 2.0, SUP = 0.72;
   /* 空间哈希：1×1 桶，查 3×3 邻域 */
@@ -16089,11 +16089,12 @@ function updateMesh3D(st, n){
   const sz = maxZ - minZ + 1;
   const sy = maxY;
 
-  st.center.set((minX + maxX) / 2, sy * 0.45, (minZ + maxZ) / 2);
+  st.center.set((minX + maxX) / 2, sy * 0.5, (minZ + maxZ) / 2);
 
-  const radius = Math.max(sx, sz, sy) * 0.56;
+  /* v215: 按包围球取景，塔形（高）也不会被裁掉 */
+  const radius = 0.5 * Math.sqrt(sx * sx + sy * sy + sz * sz);
   const fov = st.camera.fov * Math.PI / 180;
-  st.dist = radius / Math.tan(fov / 2) * 1.02;
+  st.dist = radius / Math.tan(fov / 2) * 1.08;
 
   st.dirty = true;
 }

@@ -1,7 +1,7 @@
 {
   "versionCode": 7,
   "versionName": "1.6",
-  "pageVersion": 214,
+  "pageVersion": 215,
   "apkUrl": "https://suian011111.github.io/timer-app/app.apk",
-  "notes": "v214: 堆叠改为「自然落点+支撑约束」——位置不规则自然堆叠，落点必须压住下方块≥28%，严格零穿模零悬空；H/R 稳定1.4；下落保留 v200 空中翻滚。"
+  "notes": "v215: 塔形堆叠（扩散半径收窄，H/R≈2.7），相机改包围球取景不再裁切；零穿模零悬空；下落保留 v200 翻滚。"
 }
